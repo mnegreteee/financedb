@@ -4748,8 +4748,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.6';
-const APP_VERSION_DATE = '28/11/26 - 17:09'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.59.7';
+const APP_VERSION_DATE = '28/11/26 - 17:20'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Arreglado: ya no te cierra la sesión de golpe mientras usas la app activamente. El contador de inactividad no se reiniciaba con clics dentro de ciertos botones (flechas de reordenar, editar/borrar en una fila, menú +) ni con el scroll de listas internas — ahora sí los detecta todos.';
 
 // ══════════════════════════════════════════════════════
@@ -28407,10 +28407,28 @@ function dmAplicarAdelanto(){
   const sel=pend.slice(0,n); const tot=sel.reduce((s,c)=>s+c.monto,0);
   if(!confirm('¿Adelantar '+n+' cuota'+(n>1?'s':'')+' de «'+d.nombre+'» por '+dmFmt(tot,d.currency)+'?')) return;
   const hoy=todayISO();
-  sel.forEach(c=>{ c.pagado=true; c.adelantada=true; c.fechaAdelanto=hoy; delete c.viaPF; });
-  logActividad('deuda_mayor_adelanto',`Cuotas adelantadas: ${d.nombre} (#${sel[0].numero}${n>1?'–#'+sel[n-1].numero:''}) ${dmFmt(tot,d.currency)}`,{deudaMayorId:d.id});
+  // Al adelantar cuotas (a diferencia de tildarlas una por una desde la
+  // tabla) antes no se avisaba al Pago Frecuente vinculado — Miguel reportó
+  // el 28/11/26 que, tras adelantar las últimas cuotas de «Auto (Ripley)»
+  // hasta dejarla en 0 pendientes, el pago frecuente «Prestamo Ripley»
+  // seguía apareciendo como pendiente de este mes (en Pagos Frecuentes y en
+  // la Proyección de cierre), porque dmSyncPFDesdeCuota solo se llamaba
+  // desde toggleDMCuotaPagado. Ahora se llama también aquí, por cada cuota
+  // adelantada, igual que si se hubiera tildado a mano.
+  const pfSincs=[];
+  sel.forEach(c=>{
+    c.pagado=true; c.adelantada=true; c.fechaAdelanto=hoy; delete c.viaPF;
+    const pfInfo=dmSyncPFDesdeCuota(d,c,true);
+    if(pfInfo) pfSincs.push(pfInfo);
+  });
+  logActividad('deuda_mayor_adelanto',`Cuotas adelantadas: ${d.nombre} (#${sel[0].numero}${n>1?'–#'+sel[n-1].numero:''}) ${dmFmt(tot,d.currency)}`,{deudaMayorId:d.id,pfSincronizados:pfSincs.map(x=>x.pfMarcaMk)});
   saveState(); closeDMAdelantoModal(); renderDMDetail();
-  toast('⏩ '+n+' cuota'+(n>1?'s':'')+' adelantada'+(n>1?'s':''));
+  const quedaPendiente=!dmNoPagadas(d).length;
+  const pf=dmPFDe(d);
+  let msg='⏩ '+n+' cuota'+(n>1?'s':'')+' adelantada'+(n>1?'s':'');
+  if(pfSincs.length) msg+=' · también marcado como pagado en «'+pfSincs[0].pfNombre+'» ('+pfSincs.map(x=>x.pfMarcaMk).join(', ')+')';
+  if(quedaPendiente&&pf) msg+=' · «'+d.nombre+'» ya quedó sin cuotas pendientes — recuerda pausar o borrar el pago frecuente «'+pf.nombre+'» vinculado';
+  toast(msg);
   try{ renderPagosFrecuentes(); }catch(e){}
 }
 
@@ -33571,6 +33589,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.7",
+  "fecha": "28/11/26",
+  "cambios": [
+   "✅ Arreglado: al adelantar varias cuotas de una Deuda Mayor de una sola vez (botón \"Adelantar cuotas\"), el Pago Frecuente vinculado no se enteraba — seguía apareciendo como pendiente en Pagos Frecuentes y en la Proyección de cierre aunque esas cuotas ya estuvieran pagadas. Esto solo pasaba al adelantar varias de golpe; marcar cuota por cuota desde la tabla ya funcionaba bien. Ahora adelantar también avisa al Pago Frecuente, igual que al tildar una cuota a mano. Además, si con eso la deuda queda sin cuotas pendientes, se avisa para que pauses o borres el Pago Frecuente vinculado (ya no va a haber más cuotas que cubran sus próximos meses)."
+  ]
+ },
  {
   "v": "v2.59.6",
   "fecha": "28/11/26",
