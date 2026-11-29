@@ -4748,9 +4748,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.9';
-const APP_VERSION_DATE = '29/11/26 - 13:30'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔧 Arreglado: en iPhones que abren la app desde el ícono en pantalla de inicio, a veces un consumo nuevo del bot (u otro cambio hecho en otro dispositivo) no aparecía hasta refrescar manualmente o abrir otro navegador — el dato ya estaba guardado bien, solo que esa pantalla no se enteraba de que había algo nuevo. Ahora se detecta siempre.';
+const APP_VERSION = 'v2.59.10';
+const APP_VERSION_DATE = '29/11/26 - 13:49'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 NUEVO: en «Gestionar cuentas», cualquier cuenta Disponible/Otras ahora tiene el botón «💰 Sumar a ahorro (intereses)» para vincularla a una cuenta de Ahorro del mismo banco y moneda. Una vez vinculada, «Ahorro e intereses» usa la SUMA de ambos saldos para el interés proyectado, el acumulado y el saldo mostrado — sin tocar saldos ni movimientos de ninguna cuenta. Se desvincula cuando quieras desde el mismo botón.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -6234,6 +6234,29 @@ function aporteAhorroNeto(m){
   if(m.type==='expense') return -(m.amount||0);
   return 0;
 }
+// ── "Suma intereses a" — vincula una cuenta NO-ahorro (ej. la parte
+// "disponible" de un banco) a una cuenta de AHORRO, para que su saldo se
+// sume al cálculo de intereses de esa cuenta de ahorro. Útil cuando un
+// banco en realidad paga interés sobre todo el dinero (disponible + ahorro)
+// aunque la app los tenga como dos cuentas separadas. state.sumaInteresA =
+// {cuentaOrigen: cuentaAhorroDestino}. Solo afecta el cálculo de intereses
+// (calcularSaldoPorDiaCuenta y lo que depende de ella) — no toca saldos,
+// movimientos ni ningún otro cálculo de la cuenta origen.
+function cuentaSumaInteresA(k){
+  return (state.sumaInteresA||{})[k]||null;
+}
+// Cuentas vinculadas a una cuenta de ahorro dada (las que "suman" su saldo).
+function cuentasQueSumanIntereses(cuentaAhorro){
+  const m=state.sumaInteresA||{};
+  return Object.keys(m).filter(k=>m[k]===cuentaAhorro && getAllAccountKeys().includes(k));
+}
+// Saldo combinado de una cuenta de ahorro + las cuentas vinculadas a ella en
+// un mes dado (si no tiene ninguna vinculada, es exactamente el saldo normal).
+function saldoCombinadoEnMes(cuenta,y,m){
+  const obj=reconstructSaldoAt(y,m)||{};
+  const vinculadas=cuentasQueSumanIntereses(cuenta);
+  return (obj[cuenta]||0) + vinculadas.reduce((s,k)=>s+(obj[k]||0),0);
+}
 function getBanco(k){
   const b=(state.bancoDeCuenta||{})[k];
   return (b && String(b).trim()) || k;
@@ -6312,6 +6335,36 @@ function abrirBolsilloModal(opts){
   document.getElementById('bolsillo-modal-overlay').classList.add('open');
 }
 function closeBolsilloModal(){ document.getElementById('bolsillo-modal-overlay').classList.remove('open'); _bolsilloCb=null; }
+// ── Modal "💰 Sumar a ahorro" — vincula una cuenta (disponible/otras) a una
+// cuenta de Ahorro para que su saldo cuente en el cálculo de intereses de
+// esa cuenta de ahorro (ej.: Pibank Disponible → suma a Pibank Ahorro).
+function abrirSumaInteresModal(key){
+  if(getAccountType(key)==='ahorro'){ toast('Esta ya es una cuenta de ahorro.','error'); return; }
+  const mon=getAccountCurrency(key);
+  const opciones=getTodasCuentasAhorro().filter(a=>getAccountCurrency(a)===mon);
+  if(!opciones.length){ toast('Primero crea una cuenta de Ahorro en '+(mon==='USD'?'dólares':'soles')+' para poder vincular esta.','error'); return; }
+  document.getElementById('sumaint-nombre').textContent=accLabel(key);
+  document.getElementById('sumaint-key').value=key;
+  const sel=document.getElementById('sumaint-destino');
+  sel.innerHTML='<option value="">— No vincular —</option>'+opciones.map(a=>`<option value="${escapeHtml(a)}">${escapeHtml(accLabel(a))}</option>`).join('');
+  sel.value=cuentaSumaInteresA(key)||'';
+  document.getElementById('sumaint-modal-overlay').classList.add('open');
+}
+function closeSumaInteresModal(){ document.getElementById('sumaint-modal-overlay').classList.remove('open'); }
+function guardarSumaInteresModal(){
+  const key=document.getElementById('sumaint-key').value;
+  const destino=document.getElementById('sumaint-destino').value;
+  if(!key) return;
+  if(!state.sumaInteresA) state.sumaInteresA={};
+  const antes=state.sumaInteresA[key]||null;
+  if(destino===(antes||'')){ closeSumaInteresModal(); return; } // sin cambios
+  if(destino) state.sumaInteresA[key]=destino; else delete state.sumaInteresA[key];
+  saveState(); clearSaldoCache(); closeSumaInteresModal();
+  try{ renderCuentasList(); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  render();
+  logActividad('cuenta_suma_interes', destino?`"${accLabel(key)}" ahora suma sus intereses en: ${accLabel(destino)}`:`"${accLabel(key)}" dejó de sumar intereses a "${accLabel(antes||key)}"`, {cuentaKey:key, destinoAntes:antes, destinoNuevo:destino||null});
+  toast(destino?`Vinculada a "${accLabel(destino)}" para el cálculo de intereses`:'Vínculo de intereses quitado');
+}
 function guardarBolsilloModal(){
   const banco=(document.getElementById('bol-banco').value||'').trim();
   const tipo=document.getElementById('bol-tipo').value;
@@ -8821,11 +8874,12 @@ function signoMontoMov(m){
 // mismo motor que usa toda la app) y le va aplicando los movimientos reales
 // de esa cuenta día por día, en orden.
 function calcularSaldoPorDiaCuenta(cuenta, y, m){
+  const cuentasSuma=[cuenta, ...cuentasQueSumanIntereses(cuenta)];
   const mesAnteriorY = m===0 ? y-1 : y;
   const mesAnteriorM = m===0 ? 11 : m-1;
-  const saldoCierre = (reconstructSaldoAt(y, m)||{})[cuenta]||0;
+  const saldoCierre = saldoCombinadoEnMes(cuenta, y, m);
   const movsDelMes=(state.movimientos||[]).filter(mv=>{
-    if(mv.account!==cuenta) return false;
+    if(!cuentasSuma.includes(mv.account)) return false;
     const d=new Date(mv.date+'T12:00:00');
     return d.getFullYear()===y && d.getMonth()===m;
   });
@@ -9035,11 +9089,13 @@ function renderAhiGrafico(cuenta, sym, saldoActual, treaVigente, metodo){
   if(!el) return;
   const hoy=new Date();
   const y0=hoy.getFullYear(), m0=hoy.getMonth();
-  // Movimientos de la cuenta por mes (sin contar los que sean intereses, para
-  // no duplicarlos con la línea de interés).
+  // Movimientos de la cuenta (+ las vinculadas vía "suma intereses a") por
+  // mes, sin contar los que sean intereses, para no duplicarlos con la
+  // línea de interés.
+  const cuentasSumaGrafico=[cuenta, ...cuentasQueSumanIntereses(cuenta)];
   const netoPorMes={}, intRegPorMes={}; let primerMes=null;
   (state.movimientos||[]).forEach(mv=>{
-    if(mv.account!==cuenta || !mv.date) return;
+    if(!cuentasSumaGrafico.includes(mv.account) || !mv.date) return;
     const k=mv.date.slice(0,7);
     if(primerMes===null || k<primerMes) primerMes=k;
     const {signo,monto}=signoMontoMov(mv);
@@ -9056,9 +9112,9 @@ function renderAhiGrafico(cuenta, sym, saldoActual, treaVigente, metodo){
   const reales=[];
   for(let i=-(nReal-1);i<=0;i++){
     const d=new Date(y0,m0+i,1), y=d.getFullYear(), m=d.getMonth();
-    const saldo=(reconstructSaldoAt(y,m)||{})[cuenta]||0;
+    const saldo=saldoCombinadoEnMes(cuenta,y,m);
     const dAnt=new Date(y,m-1,1);
-    const inicio=(reconstructSaldoAt(dAnt.getFullYear(),dAnt.getMonth())||{})[cuenta]||0;
+    const inicio=saldoCombinadoEnMes(cuenta,dAnt.getFullYear(),dAnt.getMonth());
     let interes=null;
     if(getTREAEnMes(cuenta,y,m)){
       const r=metodo==='diario'?calcularInteresDiarioMes(cuenta,y,m):calcularInteresMensualPromedioMes(cuenta,y,m);
@@ -9178,8 +9234,7 @@ function renderAhorrosIntereses(){
   const sym=moneda==='USD'?'$':'S/';
 
   const hoy=new Date();
-  const saldoActualObj=reconstructSaldoAt(hoy.getFullYear(), hoy.getMonth());
-  const saldoActual=saldoActualObj[cuenta]||0;
+  const saldoActual=saldoCombinadoEnMes(cuenta, hoy.getFullYear(), hoy.getMonth());
   const treaMes=getTREAEnMes(cuenta, hoy.getFullYear(), hoy.getMonth());
   const metodo=getAhiMetodo(cuenta);
   // Aviso si la TREA vigente lleva 3+ meses sin confirmarse — el banco pudo
@@ -9199,9 +9254,14 @@ function renderAhorrosIntereses(){
   const resMensual=calcularInteresMensualPromedioMes(cuenta, hoy.getFullYear(), hoy.getMonth());
   const interesProy = metodo==='diario' ? resDiario.interes : resMensual.interes;
   const interesAcumulado = calcularInteresAcumuladoHastaHoy(cuenta, hoy.getFullYear(), hoy.getMonth());
+  // Si esta cuenta de ahorro tiene otras cuentas vinculadas ("suma intereses
+  // a"), lo aclara aquí para que el saldo/interés combinados no se vean como
+  // un error — ej. Pibank Ahorro + Pibank Disponible.
+  const vinculadasAhi=cuentasQueSumanIntereses(cuenta);
+  const subSaldo=MONTHS[hoy.getMonth()]+' '+hoy.getFullYear()+(vinculadasAhi.length?' · incluye '+vinculadasAhi.map(accLabel).join(', '):'');
 
   document.getElementById('ahi-summary').innerHTML=`
-    <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${M(sym+' '+numFmt(saldoActual))}</div><div class="dash-kpi-sub">${MONTHS[hoy.getMonth()]} ${hoy.getFullYear()}</div></div>
+    <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${M(sym+' '+numFmt(saldoActual))}</div><div class="dash-kpi-sub">${escapeHtml(subSaldo)}</div></div>
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">TREA ${MONTHS[hoy.getMonth()].toUpperCase()}</div><div class="dash-kpi-val">${treaMes?treaMes.toFixed(2)+'%':'—'}</div><div class="dash-kpi-sub">${treaMes?'anual':'sin configurar'}</div></div>
     <div class="dash-kpi kpi-amber"><div class="dash-kpi-label">GANADO HASTA HOY</div><div class="dash-kpi-val" style="color:var(--amber)">${interesAcumulado!==null?M('≈ '+sym+' '+numFmt(interesAcumulado)):'—'}</div><div class="dash-kpi-sub">día 1 al ${hoy.getDate()} de ${MONTHS[hoy.getMonth()]}</div></div>
     <div class="dash-kpi kpi-teal" style="padding-bottom:10px">
@@ -15780,11 +15840,20 @@ function renderCuentasList(){
     const chip=`<select class="cm-tipo ct-${tipoAct}" ${bloqueado?'disabled':''} onclick="event.stopPropagation()" onchange="cambiarTipoCuenta(${escapeHtml(JSON.stringify(k))},this.value)" title="${bloqueado?'Cuenta base de la app: su tipo es fijo':'Toca para cambiar el tipo: Disponible, Ahorro u Otras (no suma)'}"><option value="operativa" ${tipoAct==='operativa'?'selected':''}>💳 Disponible</option><option value="ahorro" ${tipoAct==='ahorro'?'selected':''}>🏦 Ahorro</option><option value="otras" ${tipoAct==='otras'?'selected':''}>📋 Otras · no suma</option></select>`;
     const ambiguo=getBanco(k)!==k && accLabel(k)===k; // dos cuentas del mismo banco+tipo+moneda: mostrar su nombre
     const abierta=_cmAbierta===k;
+    // Solo las cuentas que NO son de ahorro pueden vincularse a una de ahorro
+    // (para que su saldo cuente en el cálculo de intereses de esa cuenta).
+    let sumaIntBtn='';
+    if(tipoAct!=='ahorro'){
+      const destActual=cuentaSumaInteresA(k);
+      const lbl=destActual?'💰 Suma a: '+accLabel(destActual):'💰 Sumar a ahorro (intereses)';
+      sumaIntBtn=`<button class="config-action-btn neutral" onclick="abrirSumaInteresModal(${escapeHtml(JSON.stringify(k))})" title="Incluir el saldo de esta cuenta en el cálculo de intereses de una cuenta de Ahorro">${escapeHtml(lbl)}</button>`;
+    }
     const acts=abierta?`<div class="cm-acts">
         <button class="config-action-btn neutral" onclick="editCuenta(${escapeHtml(JSON.stringify(k))})">✏ Editar saldo</button>
         <button class="config-action-btn neutral" onclick="renombrarCuentaUI(${escapeHtml(JSON.stringify(k))})">🏷 Renombrar</button>
         <button class="config-action-btn neutral" onclick="openReconciliarModal(${escapeHtml(JSON.stringify(k))})" title="Comparar con el saldo real del banco">🔍 Conciliar</button>
         <button class="config-action-btn neutral" onclick="asignarBancoUI(${escapeHtml(JSON.stringify(k))})" title="Cambiar a qué banco pertenece esta cuenta">🔗 Cambiar de banco</button>
+        ${sumaIntBtn}
         <button class="config-action-btn danger" onclick="startDeleteCuenta(${escapeHtml(JSON.stringify(k))})">🗑 Eliminar</button>
       </div>`:'';
     return `<div class="cm-acc ${abierta?'open':''}"><div class="cm-main">
@@ -15868,6 +15937,14 @@ function cambiarTipoCuenta(k,nuevo){
     }
   }
   c.type=nuevo;
+  // Limpia vínculos de "suma intereses a" que ya no tendrían sentido: si k
+  // pasa A ser de ahorro, no puede seguir sumando su saldo a otra (ya es su
+  // propia pestaña); si k DEJA de ser ahorro, ninguna otra cuenta puede
+  // seguir apuntándole como destino.
+  if(nuevo==='ahorro' && state.sumaInteresA && state.sumaInteresA[k]) delete state.sumaInteresA[k];
+  if(actual==='ahorro' && nuevo!=='ahorro' && state.sumaInteresA){
+    Object.keys(state.sumaInteresA).forEach(kk=>{ if(state.sumaInteresA[kk]===k) delete state.sumaInteresA[kk]; });
+  }
   saveState(); clearSaldoCache();
   renderCuentasList(); render();
   logActividad('cuenta_tipo_cambiado', `"${accLabel(k)}" cambió de tipo: ${actual} → ${nuevo}`, {cuentaKey:k, tipoAntes:actual});
@@ -16396,6 +16473,10 @@ function doDeleteCuenta(key){
   if(state.ahorroMetodoInteres) delete state.ahorroMetodoInteres[key];
   if(state.cuentaColors) delete state.cuentaColors[key];
   if(state.bancoDeCuenta) delete state.bancoDeCuenta[key];
+  if(state.sumaInteresA){
+    delete state.sumaInteresA[key]; // si ella sumaba a otra
+    Object.keys(state.sumaInteresA).forEach(kk=>{ if(state.sumaInteresA[kk]===key) delete state.sumaInteresA[kk]; }); // si otras le sumaban a ella
+  }
   logActividad('cuenta_eliminada', `Cuenta eliminada: ${key} (el historial de movimientos no se borró)`, {cuentaNombre:key, cuentaSnapshotWeb:cuentaSnapshot});
   saveState(); renderCuentasList(); render();
 }
@@ -16452,6 +16533,14 @@ function renombrarCuentaGlobal(oldName, newName){
   [state.ahorroTREA, state.ahorroMetodoInteres, state.cuentaColors, state.cuentaForzarVisible, state.bancoDeCuenta].forEach(obj=>{
     if(obj && oldName in obj){ obj[newName]=obj[oldName]; delete obj[oldName]; }
   });
+
+  // 3b. "Suma intereses a" (cuenta origen → cuenta de ahorro destino) — hay
+  // que mover tanto la clave (si ESTA cuenta era la que sumaba a otra) como
+  // cualquier valor que la apunte (si OTRAS cuentas sumaban a esta).
+  if(state.sumaInteresA){
+    if(oldName in state.sumaInteresA){ state.sumaInteresA[newName]=state.sumaInteresA[oldName]; delete state.sumaInteresA[oldName]; }
+    Object.keys(state.sumaInteresA).forEach(kk=>{ if(state.sumaInteresA[kk]===oldName) state.sumaInteresA[kk]=newName; });
+  }
 
   // 4. Orden manual de cuentas (▲▼ / arrastrar) — reemplazar el nombre
   // viejo por el nuevo donde aparezca en la lista.
@@ -33594,6 +33683,13 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.59.10",
+  "fecha": "29/11/26",
+  "cambios": [
+   "🆕 NUEVO: en «Gestionar cuentas», cualquier cuenta Disponible/Otras ahora tiene el botón «💰 Sumar a ahorro (intereses)» para vincularla a una cuenta de Ahorro del mismo banco y moneda (ej. tu «Pibank» disponible → súmala a «Pibank Ahorro»). Una vez vinculada, la sección «Ahorro e intereses» de esa cuenta de ahorro usa la SUMA de ambos saldos para calcular el interés proyectado, el acumulado y el saldo mostrado — sin tocar saldos ni movimientos de ninguna de las dos cuentas. Se puede desvincular en cualquier momento desde el mismo botón. Si no vinculas ninguna cuenta, todo sigue exactamente igual que antes."
+  ]
+ },
+ {
   "v": "v2.59.9",
   "fecha": "29/11/26",
   "cambios": [
@@ -37022,6 +37118,20 @@ if(state.projGoals){
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
       <button class="btn" onclick="closeBolsilloModal()">Cancelar</button>
       <button class="btn btn-primary" onclick="guardarBolsilloModal()">Crear bolsillo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SUMAR CUENTA A AHORRO (vínculo para el cálculo de intereses) -->
+<div class="modal-overlay" id="sumaint-modal-overlay" onclick="if(event.target===this)closeSumaInteresModal()">
+  <div class="modal" style="width:400px">
+    <div class="modal-title"><span>💰 Sumar a ahorro</span><button class="modal-close" onclick="closeSumaInteresModal()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">Si <b id="sumaint-nombre"></b> en realidad también gana interés junto con una cuenta de Ahorro del mismo banco (ej. la parte "disponible" de una cuenta que paga interés sobre todo tu dinero), vincúlala aquí: su saldo se sumará solo para el cálculo de intereses de esa cuenta de Ahorro — no cambia saldos, movimientos ni ningún otro cálculo.</div>
+    <input type="hidden" id="sumaint-key">
+    <div class="field"><label>Sumar su saldo al cálculo de intereses de</label><select id="sumaint-destino"></select></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn" onclick="closeSumaInteresModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarSumaInteresModal()">Guardar</button>
     </div>
   </div>
 </div>
