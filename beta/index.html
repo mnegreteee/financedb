@@ -2788,6 +2788,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <span style="font-size:9px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:2px 6px">todos los montos en USD</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="inv-evo-rango-sel" onchange="invEvoRangoSet(this.value)" style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:6px 10px;font-family:var(--font);font-size:12px;min-width:0;"></select>
         <div class="chart-tabs" style="margin-bottom:0">
           <div class="chart-tab active" id="inv-chart-mode-total" onclick="setInvChartMode('total')">Total</div>
           <div class="chart-tab" id="inv-chart-mode-tipo" onclick="setInvChartMode('tipo')">Por tipo</div>
@@ -2799,6 +2800,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div style="position:relative;height:220px"><canvas id="inv-chart"></canvas></div>
     <div id="inv-chart-empty" style="display:none;color:var(--text3);font-size:12px;text-align:center;padding:30px 0">Registra al menos una valorización para ver la evolución.</div>
     <div id="inv-chart-legend" style="display:flex;gap:12px;margin-top:10px;font-size:11px;color:var(--text2);flex-wrap:wrap"></div>
+    <div id="inv-evo-totales" style="margin-top:8px;font-size:11px;color:var(--text3);text-align:center"></div>
   </div>
 
   <!-- Composición del portafolio -->
@@ -3053,13 +3055,17 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div class="dash-split afp-summary-grid" id="afp-summary"></div>
 
   <div class="card" style="padding:16px 20px;margin-bottom:16px;margin-top:16px">
-    <div class="section-title" style="font-size:13px;margin-bottom:10px">Evolución del fondo</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="section-title" style="font-size:13px;margin-bottom:0">Evolución del fondo</div>
+      <select id="afp-evo-rango-sel" onchange="afpEvoRangoSet(this.value)" style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:6px 10px;font-family:var(--font);font-size:12px;min-width:0;"></select>
+    </div>
     <div id="afp-chart-wrap">
       <div style="position:relative;height:160px"><canvas id="afp-chart"></canvas></div>
       <div style="position:relative;height:140px;margin-top:10px"><canvas id="afp-chart-2"></canvas></div>
     </div>
     <div id="afp-chart-empty" class="dash-empty" style="display:none">Registra al menos 3 saldos para ver la evolución del fondo en un gráfico — con 1 o 2 puntos no alcanza para que se vea bien.</div>
     <div id="afp-chart-legend" style="display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:11px;color:var(--text3)"></div>
+    <div id="afp-evo-totales" style="margin-top:8px;font-size:11px;color:var(--text3);text-align:center"></div>
   </div>
 
   <div class="card" style="padding:16px 20px;margin-bottom:16px">
@@ -4847,8 +4853,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.13';
-const APP_VERSION_DATE = '29/11/26 - 14:12'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.14';
+const APP_VERSION_DATE = '29/11/26 - 14:37'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🧪 SOLO EN BETA — Tarjetas: el «Resumen Global» ahora tiene un filtro de periodo (Este año, últimos 12/6/3 meses, año pasado, todo el historial) para que la tabla no crezca sin límite, más una fila de «Total del periodo» (deuda, pagado y pendiente en soles y dólares) para saber cuánto gastaste en el rango elegido.';
 
 // ══════════════════════════════════════════════════════
@@ -11738,8 +11744,43 @@ function invTipoFor(simbolo){
   return c ? (c.tipo||'accion') : 'accion';
 }
 
+// ── Filtro de periodo por fecha (día) — mismo criterio que ya usa Tarjetas
+// → Resumen Global (por mes), adaptado a series por fecha exacta. Lo usan
+// Inversiones → "Evolución del portafolio" y AFP → "Evolución del fondo",
+// para que esos gráficos no crezcan sin límite con los años de datos.
+const RANGO_PERIODO_OPC=[['anio','Este año'],['12','Últimos 12 meses'],['6','Últimos 6 meses'],['3','Últimos 3 meses'],['pasado','Año pasado'],['todo','Todo el historial']];
+function fechaEnRangoPeriodo(rango,fechaStr){
+  if(rango==='todo') return true;
+  const hoy=new Date(), f=new Date(fechaStr+'T12:00:00');
+  if(rango==='anio') return f.getFullYear()===hoy.getFullYear();
+  if(rango==='pasado') return f.getFullYear()===hoy.getFullYear()-1;
+  const n=parseInt(rango,10); // 12,6,3 — ventana corrediza que termina HOY (excluye fechas futuras)
+  const desde=new Date(hoy.getFullYear(),hoy.getMonth()-n+1,1);
+  const hasta=new Date(hoy.getFullYear(),hoy.getMonth()+1,0,23,59,59);
+  return f>=desde && f<=hasta;
+}
+
 let invChartMode='total'; // 'total' | 'tipo' | 'simbolo'
 let invChartSimboloFiltro='__all__';
+let invEvoRango=(function(){ try{return localStorage.getItem('inv_evo_rango_v1')||'todo';}catch(e){return 'todo';} })();
+function invEvoRangoSet(v){
+  invEvoRango=v;
+  try{ localStorage.setItem('inv_evo_rango_v1', v); }catch(e){}
+  renderInvChart();
+}
+// Invertido/Valorizado totales (en USD) de UNA valorización puntual — misma
+// fórmula que ya usaba el modo "Total" del gráfico, factorizada para poder
+// reusarla también en el resumen de totales del periodo elegido.
+function invTotalesDeRow(val){
+  let ti=0,tv=0;
+  Object.entries(val.precios||{}).forEach(([simbolo,precio])=>{
+    const moneda=invMonedaFor(simbolo);
+    const cantidad=invCantidadNeta(simbolo,val.fecha);
+    const costoProm=invCostoPromedio(simbolo).puro;
+    ti+=invToUSD(costoProm*cantidad, moneda); tv+=invToUSD(precio*cantidad, moneda);
+  });
+  return {invertido:+ti.toFixed(2), valorizado:+tv.toFixed(2)};
+}
 
 function setInvChartMode(mode){
   invChartMode=mode;
@@ -11768,12 +11809,30 @@ function onInvChartSimboloChange(){
 }
 
 function renderInvChart(){
-  const rows=(state.inversiones.valorizaciones||[]).slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
+  const todas=(state.inversiones.valorizaciones||[]).slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
+  const rangoSel=document.getElementById('inv-evo-rango-sel');
+  if(rangoSel){
+    if(!rangoSel.dataset.listo){ rangoSel.innerHTML=RANGO_PERIODO_OPC.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); rangoSel.dataset.listo='1'; }
+    rangoSel.value=invEvoRango;
+  }
+  const rows=todas.filter(r=>fechaEnRangoPeriodo(invEvoRango,r.fecha));
   const canvasEl=document.getElementById('inv-chart');
   const emptyEl=document.getElementById('inv-chart-empty');
   const legendEl=document.getElementById('inv-chart-legend');
+  const totalesEl=document.getElementById('inv-evo-totales');
   if(invChart){invChart.destroy();invChart=null;}
-  if(!rows.length){ if(canvasEl)canvasEl.style.display='none'; if(emptyEl)emptyEl.style.display='block'; if(legendEl)legendEl.innerHTML=''; return; }
+  if(!todas.length){
+    if(canvasEl)canvasEl.style.display='none';
+    if(emptyEl){ emptyEl.style.display='block'; emptyEl.textContent='Registra al menos una valorización para ver la evolución.'; }
+    if(legendEl)legendEl.innerHTML=''; if(totalesEl)totalesEl.innerHTML='';
+    return;
+  }
+  if(!rows.length){
+    if(canvasEl)canvasEl.style.display='none';
+    if(emptyEl){ emptyEl.style.display='block'; emptyEl.textContent='Sin valorizaciones en el periodo elegido.'; }
+    if(legendEl)legendEl.innerHTML=''; if(totalesEl)totalesEl.innerHTML='';
+    return;
+  }
   if(canvasEl)canvasEl.style.display='block'; if(emptyEl)emptyEl.style.display='none';
   const labels=rows.map(r=>fmtFechaCorta(r.fecha));
   let datasets=[];
@@ -11781,14 +11840,8 @@ function renderInvChart(){
   if(invChartMode==='total'){
     const invertidoData=[], valorizadoData=[];
     rows.forEach(val=>{
-      let ti=0,tv=0;
-      Object.entries(val.precios||{}).forEach(([simbolo,precio])=>{
-        const moneda=invMonedaFor(simbolo);
-        const cantidad=invCantidadNeta(simbolo,val.fecha);
-        const costoProm=invCostoPromedio(simbolo).puro;
-        ti+=invToUSD(costoProm*cantidad, moneda); tv+=invToUSD(precio*cantidad, moneda);
-      });
-      invertidoData.push(+ti.toFixed(2)); valorizadoData.push(+tv.toFixed(2));
+      const t=invTotalesDeRow(val);
+      invertidoData.push(t.invertido); valorizadoData.push(t.valorizado);
     });
     datasets=[
       {type:'line',label:'Invertido',data:invertidoData,borderColor:'#9899a6',borderWidth:2,pointRadius:4,tension:.2,fill:false,borderDash:[4,3]},
@@ -11835,6 +11888,20 @@ function renderInvChart(){
   try{
     invChart=new Chart(canvasEl.getContext('2d'),{data:{labels,datasets},options:chartOpts(v=>'$ '+(v/1000).toFixed(1)+'k')});
   }catch(err){ console.error('Error renderizando gráfico de inversiones:',err); }
+
+  // ── Totales del periodo elegido (Invertido/Valorizado siempre en base al
+  // modo "Total", sea cual sea la pestaña que se esté viendo) ──
+  if(totalesEl){
+    const ini=invTotalesDeRow(rows[0]), fin=invTotalesDeRow(rows[rows.length-1]);
+    const gananciaFin=fin.valorizado-fin.invertido;
+    const gTxt=`<b style="color:var(--${gananciaFin>=0?'green':'red'})">${gananciaFin>=0?'+':'-'}$ ${numFmt(Math.abs(gananciaFin))}</b>`;
+    if(rows.length<2){
+      totalesEl.innerHTML=`Valorizado: $ ${numFmt(fin.valorizado)} · Ganancia (vs. invertido): ${gTxt}`;
+    } else {
+      const chip=gsVarChip(fin.valorizado, ini.valorizado, false);
+      totalesEl.innerHTML=`Valorizado: $ ${numFmt(ini.valorizado)} (${fmtFechaCorta(rows[0].fecha)}) → $ ${numFmt(fin.valorizado)} (${fmtFechaCorta(rows[rows.length-1].fecha)})${chip} · Ganancia al final del periodo: ${gTxt}`;
+    }
+  }
 }
 
 // ── Gráficos de dona: composición del portafolio ──────
@@ -31224,6 +31291,15 @@ function renderAFPPatrimonioToggleBtn(){
 // respeta lo que el usuario haya tocado a mano mientras dure la sesión.
 let afpAportesYearsOpen=null;
 let afpSaldosYearsOpen=null;
+// Filtro de periodo para "Evolución del fondo" — mismo patrón que usa
+// Inversiones → "Evolución del portafolio" (RANGO_PERIODO_OPC/fechaEnRangoPeriodo),
+// para que este gráfico tampoco crezca sin límite con los años de saldos registrados.
+let afpEvoRango=(function(){ try{return localStorage.getItem('afp_evo_rango_v1')||'todo';}catch(e){return 'todo';} })();
+function afpEvoRangoSet(v){
+  afpEvoRango=v;
+  try{ localStorage.setItem('afp_evo_rango_v1', v); }catch(e){}
+  renderAFP();
+}
 function toggleAFPAportesYear(anio){
   if(afpAportesYearsOpen.has(anio)) afpAportesYearsOpen.delete(anio); else afpAportesYearsOpen.add(anio);
   renderAFP();
@@ -31330,23 +31406,36 @@ function renderAFP(){
   const ctx2el=document.getElementById('afp-chart-2');
   const chartWrap=document.getElementById('afp-chart-wrap');
   const chartEmpty=document.getElementById('afp-chart-empty');
+  const totalesEl=document.getElementById('afp-evo-totales');
+  const rangoSel=document.getElementById('afp-evo-rango-sel');
+  if(rangoSel){
+    if(!rangoSel.dataset.listo){ rangoSel.innerHTML=RANGO_PERIODO_OPC.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); rangoSel.dataset.listo='1'; }
+    rangoSel.value=afpEvoRango;
+  }
+  const serieFiltrada=serie.filter(r=>fechaEnRangoPeriodo(afpEvoRango,r.fecha));
   if(afpChartInstance){ afpChartInstance.destroy(); afpChartInstance=null; }
   if(afpChartInstance2){ afpChartInstance2.destroy(); afpChartInstance2=null; }
   if(serie.length<3){
     if(chartWrap) chartWrap.style.display='none';
-    if(chartEmpty) chartEmpty.style.display='block';
+    if(chartEmpty){ chartEmpty.style.display='block'; chartEmpty.textContent='Registra al menos 3 saldos para ver la evolución del fondo en un gráfico — con 1 o 2 puntos no alcanza para que se vea bien.'; }
     document.getElementById('afp-chart-legend').innerHTML='';
+    if(totalesEl) totalesEl.innerHTML='';
+  } else if(serieFiltrada.length<3){
+    if(chartWrap) chartWrap.style.display='none';
+    if(chartEmpty){ chartEmpty.style.display='block'; chartEmpty.textContent='Sin suficientes saldos en el periodo elegido (hacen falta al menos 3).'; }
+    document.getElementById('afp-chart-legend').innerHTML='';
+    if(totalesEl) totalesEl.innerHTML='';
   } else if(ctx && typeof Chart!=='undefined'){
     if(chartWrap) chartWrap.style.display='block';
     if(chartEmpty) chartEmpty.style.display='none';
-    const labels=serie.map(r=>{ const [y,m,d]=r.fecha.split('-'); return d+'/'+m+'/'+y.slice(2); });
+    const labels=serieFiltrada.map(r=>{ const [y,m,d]=r.fecha.split('-'); return d+'/'+m+'/'+y.slice(2); });
     // Antes "Saldo total" (acumulado, S/ decenas de miles) y "Rentabilidad" (variación
     // del periodo, S/ cientos) compartían un canvas con doble eje — escalas tan distintas
     // que el eje derecho no decía nada real. Se separan en dos paneles de un solo eje.
     afpChartInstance=new Chart(ctx,{
       type:'line',
       data:{ labels, datasets:[
-        {label:'Saldo total', data:serie.map(r=>r.saldoTotal), borderColor:'#a78bfa', backgroundColor:'transparent', tension:.25, pointRadius:4},
+        {label:'Saldo total', data:serieFiltrada.map(r=>r.saldoTotal), borderColor:'#a78bfa', backgroundColor:'transparent', tension:.25, pointRadius:4},
       ]},
       options:{ responsive:true, maintainAspectRatio:false,
         scales:{ y:{ ticks:{ callback:v=>'S/ '+(v/1000).toFixed(1)+'k' } } },
@@ -31356,7 +31445,7 @@ function renderAFP(){
     afpChartInstance2=new Chart(ctx2el,{
       type:'bar',
       data:{ labels, datasets:[
-        {label:'Rentabilidad', data:serie.map(r=>r.rentabilidad), backgroundColor:serie.map(r=>(r.rentabilidad||0)>=0?'#22c55e':'#ef4444'), maxBarThickness:36, categoryPercentage:0.5, barPercentage:0.7},
+        {label:'Rentabilidad', data:serieFiltrada.map(r=>r.rentabilidad), backgroundColor:serieFiltrada.map(r=>(r.rentabilidad||0)>=0?'#22c55e':'#ef4444'), maxBarThickness:36, categoryPercentage:0.5, barPercentage:0.7},
       ]},
       options:{ responsive:true, maintainAspectRatio:false,
         scales:{ y:{ ticks:{ callback:v=>'S/ '+(v/1000).toFixed(1)+'k' } } },
@@ -31364,8 +31453,23 @@ function renderAFP(){
       }
     });
     document.getElementById('afp-chart-legend').innerHTML=`<span style="color:#a78bfa">● Saldo total</span><span style="color:#94a3b8">▮ Rentabilidad</span>`;
+    // ── Totales del periodo elegido: variación de saldo y rentabilidad
+    // GENERADA en ese tramo (rentabilidad es acumulada por fila, así que la
+    // diferencia entre el final y el inicio del periodo ya queda neta de
+    // los aportes hechos en ese mismo tramo) ──
+    if(totalesEl){
+      const ini=serieFiltrada[0], fin=serieFiltrada[serieFiltrada.length-1];
+      const chip=gsVarChip(fin.saldoTotal, ini.saldoTotal, false);
+      let rentTxt='';
+      if(fin.rentabilidad!=null && ini.rentabilidad!=null){
+        const rentPeriodo=fin.rentabilidad-ini.rentabilidad;
+        rentTxt=` · Rentabilidad generada en el periodo: <b style="color:var(--${rentPeriodo>=0?'green':'red'})">${rentPeriodo>=0?'+':'-'}S/ ${numFmt(Math.abs(rentPeriodo))}</b>`;
+      }
+      totalesEl.innerHTML=`Saldo: S/ ${numFmt(ini.saldoTotal)} (${ini.fecha}) → S/ ${numFmt(fin.saldoTotal)} (${fin.fecha})${chip}${rentTxt}`;
+    }
   } else if(ctx){
     document.getElementById('afp-chart-legend').innerHTML='';
+    if(totalesEl) totalesEl.innerHTML='';
   }
 }
 
@@ -34013,6 +34117,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.60.14",
+  "fecha": "29/11/26",
+  "cambios": [
+   "🧪 SOLO EN BETA — mismo arreglo que el de Tarjetas (v2.60.13), ahora en 2 secciones más que también acumulaban TODO el historial sin límite: Inversiones → «Evolución del portafolio» y AFP → «Evolución del fondo». Ambos gráficos tienen ahora un selector de «Periodo» (Este año, Últimos 12/6/3 meses, Año pasado, Todo el historial, recordado por separado en cada sección) y una línea de «Totales del periodo» debajo: en Inversiones, el valorizado al inicio y al final del rango elegido con la variación % y la ganancia (vs. costo actual); en AFP, el saldo al inicio y al final del rango con la variación %, y la rentabilidad generada en ese tramo (ya neta de los aportes hechos durante ese mismo periodo). En Inversiones, los totales se calculan siempre sobre el valor TOTAL del portafolio, sin importar si estás viendo la pestaña «Por tipo» o «Por símbolo». Las demás secciones revisadas (Evolución de lo que debo, Gasto mensual por categoría, Tipo de cambio, Sueldos, Patrimonio Neto del dashboard, Kilometraje del auto) ya tenían una ventana fija o su propio selector, así que no necesitaban este cambio."
+  ]
+ },
  {
   "v": "v2.60.13",
   "fecha": "29/11/26",
