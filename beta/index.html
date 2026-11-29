@@ -4844,8 +4844,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.9';
-const APP_VERSION_DATE = '28/11/26 - 17:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.10';
+const APP_VERSION_DATE = '29/11/26 - 01:08'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Arreglado: ya no te cierra la sesión de golpe mientras usas la app activamente. El contador de inactividad no se reiniciaba con clics dentro de ciertos botones (flechas de reordenar, editar/borrar en una fila, menú +) ni con el scroll de listas internas — ahora sí los detecta todos.';
 
 // ══════════════════════════════════════════════════════
@@ -23387,7 +23387,11 @@ function hwMeAlcanzaShell(){
 function hwDiaCompra(){
   if(!document.getElementById('hw-diacompra-body')) return;
   const ts=(state.tarjetas||[]).slice(0,4); if(!ts.length){ hwSet('hw-diacompra',wxVacio('Aún no tienes tarjetas.','💳')); return; }
-  hwSet('hw-diacompra',ts.map(t=>{ try{ const {h,best}=hrMejorDia(t); const bueno=best.r.dias-h.dias<=2; return wxFila(escapeHtml(((t.banco||'')+' '+(t.cat||'')).trim()||'Tarjeta')+`<div style="font-size:10px;color:var(--text3)">${bueno?'👍 hoy es buen día':'⭐ mejor: '+hrF(best.d)+' ('+best.r.dias+' d)'}</div>`,h.dias+' d','var(--text)'); }catch(e){ return ''; } }).join('')+`<div style="font-size:10px;color:var(--text3);margin-top:6px">Días para pagar si compras hoy</div>`);
+  // Miguel pidió el 29/11/26 que el widget se ordene por días de mayor a
+  // menor (antes salían en el orden en que están guardadas las tarjetas).
+  const filas=ts.map(t=>{ try{ return {t,...hrMejorDia(t)}; }catch(e){ return null; } }).filter(Boolean);
+  filas.sort((a,b)=>b.h.dias-a.h.dias);
+  hwSet('hw-diacompra',filas.map(({t,h,best})=>{ const bueno=best.r.dias-h.dias<=2; return wxFila(escapeHtml(((t.banco||'')+' '+(t.cat||'')).trim()||'Tarjeta')+`<div style="font-size:10px;color:var(--text3)">${bueno?'👍 hoy es buen día':'⭐ mejor: '+hrF(best.d)+' ('+best.r.dias+' d)'}</div>`,h.dias+' d','var(--text)'); }).join('')+`<div style="font-size:10px;color:var(--text3);margin-top:6px">Días para pagar si compras hoy</div>`);
 }
 function hwSubs(){
   if(!document.getElementById('hw-subs-body')) return;
@@ -33858,6 +33862,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.60.10",
+  "fecha": "29/11/26",
+  "cambios": [
+   "✅ El widget «📅 Mejor día para comprar» del Dashboard ahora ordena las tarjetas de mayor a menor cantidad de días (antes salían en el orden en que están guardadas). Es el mismo orden que ya usaba la vista de detalle en Herramientas."
+  ]
+ },
  {
   "v": "v2.60.9",
   "fecha": "28/11/26",
