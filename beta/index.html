@@ -4844,9 +4844,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.11';
-const APP_VERSION_DATE = '29/11/26 - 01:39'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✅ Arreglado: ya no te cierra la sesión de golpe mientras usas la app activamente. El contador de inactividad no se reiniciaba con clics dentro de ciertos botones (flechas de reordenar, editar/borrar en una fila, menú +) ni con el scroll de listas internas — ahora sí los detecta todos.';
+const APP_VERSION = 'v2.60.12';
+const APP_VERSION_DATE = '29/11/26 - 13:30'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔧 Arreglado: en iPhones que abren la app desde el ícono en pantalla de inicio, a veces un consumo nuevo del bot (u otro cambio hecho en otro dispositivo) no aparecía hasta refrescar manualmente o abrir otro navegador — el dato ya estaba guardado bien, solo que esa pantalla no se enteraba de que había algo nuevo. Ahora se detecta siempre.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -33952,6 +33952,13 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.60.12",
+  "fecha": "29/11/26",
+  "cambios": [
+   "🔧 ARREGLO: en iPhones que abren la app desde el ícono en pantalla de inicio (acceso directo), a veces un consumo nuevo del bot (o cualquier cambio hecho en otro dispositivo) no aparecía aunque sí se había guardado correctamente — el dinero y los datos nunca estuvieron en riesgo, era solo que esa pantalla no se enteraba de que había algo nuevo que mostrar. iOS a veces «congela» esos accesos directos de una forma que impedía que el aviso «🔄 Hay cambios nuevos» se disparara al volver a abrirlos. Ahora se agregaron dos formas adicionales de detectarlo, así que el aviso debería aparecer siempre que haya cambios pendientes de ver."
+  ]
+ },
+ {
   "v": "v2.60.11",
   "fecha": "29/11/26",
   "cambios": [
@@ -35629,7 +35636,11 @@ async function chequearCambiosNuevos(){
   _avisoCambiosBusy=true;
   try{
     let q=_seccionesColl(); if(_seccMaxSavedAt) q=q.where('savedAt','>',_seccMaxSavedAt);
-    const snap=await q.get();
+    // {source:'server'} (29/11/26): fuerza ir a la nube en vez de aceptar la
+    // caché local — ver la nota junto a los listeners de pageshow/focus más
+    // abajo sobre por qué, en el caso real que motivó este chequeo reforzado,
+    // no basta con confiar en que la conexión en tiempo real ya se reconectó sola.
+    const snap=await q.get({source:'server'});
     _lec.secc+=snap.size;
     let hay=false;
     snap.forEach(doc=>{
@@ -35647,6 +35658,18 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('online',()=>{ chequearCambiosNuevos(); });
 setInterval(()=>{ if(!document.hidden) chequearCambiosNuevos(); }, 10*60*1000);
+// Refuerzo (29/11/26, caso real de Miguel): un acceso directo a la pantalla de
+// inicio en iOS puede quedar "congelado" por el sistema operativo mientras
+// Miguel usa otra app (ej. Telegram) un buen rato, y al volver a abrirlo,
+// 'visibilitychange' no siempre se dispara (a diferencia de una pestaña normal
+// del navegador) — por eso el aviso de "hay cambios nuevos" nunca llegaba a
+// aparecer ahí, aunque sí hacía falta (el listener en tiempo real tampoco se
+// reconectaba solo). 'pageshow' y 'focus' sí son confiables en ese escenario,
+// así que se agregan como disparadores adicionales — sin el límite de 3
+// minutos de arriba, porque no se disparan en cada cambio de pestaña como sí
+// pasa con 'visibilitychange' (solo al volver de verdad a la página).
+window.addEventListener('pageshow',()=>{ if(!document.hidden) chequearCambiosNuevos(); });
+window.addEventListener('focus',()=>{ if(!document.hidden) chequearCambiosNuevos(); });
 function detenerListenerTiempoReal(){
   if(_tcUnsubscribeListener){ _tcUnsubscribeListener(); _tcUnsubscribeListener=null; }
   if(_movsUnsubscribeListener){ _movsUnsubscribeListener(); _movsUnsubscribeListener=null; }
