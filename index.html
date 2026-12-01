@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.12';
-const APP_VERSION_DATE = '29/11/26 - 14:44'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 NUEVO: mismo filtro de Periodo que ya tiene Tarjetas, ahora también en Inversiones → «Evolución del portafolio» y AFP → «Evolución del fondo» — para que esos gráficos no crezcan sin límite con los años, con una línea de totales del periodo elegido debajo de cada uno.';
+const APP_VERSION = 'v2.59.13';
+const APP_VERSION_DATE = '30/11/26 - 20:44'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 ARREGLO IMPORTANTE: un consumo de tarjeta (u otro dato) guardado por el bot de Telegram podía no aparecer en otro dispositivo ni con un F5, hasta que ese dispositivo guardara algo por su cuenta — era un hueco real en cómo se sincronizan las secciones (tarjetas, deudas, servicios...) entre dispositivos. Ya corregido.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -4980,6 +4980,55 @@ function _snapshotMeta(){
 // Subcolección donde vive cada sección de "meta" como su propio documento.
 function _seccionesColl(){
   return DOC_REF.collection('secciones');
+}
+// ── Línea base persistida para fusionar "meta" (secciones) de forma segura ──
+// _lastSyncedMeta (arriba) vive SOLO en memoria y se usa como semáforo de
+// seguridad de escritura ("¿ya se completó una carga real esta sesión?") —
+// no se puede reutilizar para esto sin romper esa protección. Esta es una
+// copia aparte, guardada en localStorage, que sí sobrevive a un F5 y sirve
+// solo para saber, sección por sección, si ESTE dispositivo la tocó desde
+// la última vez que se confirmó sincronizada.
+function _leerBaselineMetaSync(){
+  try{ const raw=localStorage.getItem('miguel_mf_lastsynced_meta_v1'); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function _guardarBaselineMetaSync(m){
+  try{ localStorage.setItem('miguel_mf_lastsynced_meta_v1', JSON.stringify(m)); }catch(e){}
+}
+// Fusión segura, clave por clave, de las secciones recién leídas de la nube
+// hacia `state`. Reemplaza el merge todo-o-nada que dependía de comparar el
+// savedAt del documento PRINCIPAL: un escritor externo (el bot de Telegram,
+// vía transaccionSecciones) solo actualiza el savedAt de SU sección
+// (tarjetas, deudas, servicios...), nunca el del documento principal, así
+// que esa comparación global hacía descartar secciones recién leídas y ya
+// actualizadas como si no hubiera nada nuevo — un consumo de tarjeta
+// guardado por el bot no aparecía en otro dispositivo ni con un F5, hasta
+// que ESE dispositivo guardara algo por su cuenta (lo único que de verdad
+// movía el savedAt del documento principal). Devuelve true si adoptó algo.
+function _mergeMetaSeguro(metaRemoto){
+  const baseline=_leerBaselineMetaSync();
+  if(!baseline){ Object.assign(state, metaRemoto); return true; } // cuenta nueva o localStorage borrado: nada local que proteger
+  let huboCambios=false;
+  Object.keys(metaRemoto).forEach(k=>{
+    const remoteStr=JSON.stringify(metaRemoto[k]);
+    const syncedStr=JSON.stringify(baseline[k]);
+    if(remoteStr===syncedStr) return; // nada nuevo en la nube para esta clave
+    const localStr=JSON.stringify(state[k]);
+    if(localStr===syncedStr){
+      state[k]=metaRemoto[k]; // no se tocó acá desde la última sync conocida: seguro adoptar
+      huboCambios=true;
+    } else if(remoteStr!==localStr){
+      mostrarAvisoCambiosNuevos(); // cambió en la nube Y hay una edición local sin confirmar: no se pisa, se avisa
+    }
+  });
+  return huboCambios;
+}
+// Para "Última actualización": el savedAt del documento principal no basta
+// (ver arriba), así que se usa el más reciente entre ese y el savedAt más
+// nuevo visto entre las secciones (_seccMaxSavedAt, de _readTodasLasSecciones).
+function _fechaUltimaSync(remoteTs){
+  let max=remoteTs;
+  try{ if(_seccMaxSavedAt){ const d=_seccMaxSavedAt.toDate(); if(d>max) max=d; } }catch(e){}
+  return max;
 }
 // Escribe SOLO las secciones que cambiaron localmente desde la última
 // sincronización (comparando contra _lastSyncedMeta) — las que no se
@@ -5277,6 +5326,7 @@ async function _doFirestoreWrite(){
     }
 
     _lastSyncedMeta = JSON.parse(JSON.stringify(localMeta));
+    _guardarBaselineMetaSync(_lastSyncedMeta);
     setSyncStatus('ok');
   }catch(err){
     console.error('Firestore save error:',err);
@@ -6976,12 +7026,14 @@ function loadState(){
               if(rescatados.length>0) finalMovs = [...subMovs, ...rescatados];
             }
             state.movimientos = finalMovs;
-            if(shouldMerge){
-              state={...state,...meta,movimientos:finalMovs};
-              // meta.lastUpdated puede venir desactualizado si quien escribió por última vez
-              // fue un proceso externo que no lo actualiza (el bot solo toca meta.cuentas).
-              // remoteTs (el savedAt real del documento) es la fuente de verdad correcta aquí.
-              state.lastUpdated = remoteTs.toISOString();
+            // Fusión segura por sección (_mergeMetaSeguro), no el merge todo-o-nada
+            // de antes basado solo en shouldMerge — ver su comentario para el porqué
+            // (el bot escribe secciones sin tocar el savedAt del documento principal).
+            const huboMergeMeta = _mergeMetaSeguro(meta);
+            if(shouldMerge || huboMergeMeta){
+              // remoteTs (savedAt del documento principal) o, si una sección tiene un
+              // savedAt propio más nuevo (típico de una escritura del bot), ese.
+              state.lastUpdated = _fechaUltimaSync(remoteTs).toISOString();
               migrateState();
               clearSaldoCache();
               const now=new Date();
@@ -6998,9 +7050,12 @@ function loadState(){
             }
           } else {
             // Subcolección vacía: cuenta nueva, o falta migrar desde el formato antiguo.
+            const huboMergeMeta = _mergeMetaSeguro(meta);
             if(shouldMerge){
-              state={...state,...meta,movimientos:legacyMovimientos.length>0?legacyMovimientos:(state.movimientos||[])};
-              state.lastUpdated = remoteTs.toISOString();
+              state.movimientos = legacyMovimientos.length>0?legacyMovimientos:(state.movimientos||[]);
+            }
+            if(shouldMerge || huboMergeMeta){
+              state.lastUpdated = _fechaUltimaSync(remoteTs).toISOString();
               migrateState();
               clearSaldoCache();
               const now=new Date();
@@ -7016,6 +7071,7 @@ function loadState(){
           // Foto de referencia para saber "qué secciones cambié yo desde
           // acá" (ver _writeSeccionesCambiadas / iniciarListenerTiempoReal).
           _lastSyncedMeta = JSON.parse(JSON.stringify(_snapshotMeta()));
+          _guardarBaselineMetaSync(_lastSyncedMeta);
           setSyncStatus('ok');
         });
       }catch(e){
@@ -15185,6 +15241,7 @@ async function deleteAllData(){
       await DOC_REF.delete();
       _lastSyncedMovs = {};
       _lastSyncedMeta = null;
+      try{ localStorage.removeItem('miguel_mf_lastsynced_meta_v1'); }catch(e){}
     }catch(e){ console.warn('Error borrando Firestore:', e); }
   }
   location.reload();
@@ -33848,6 +33905,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.13",
+  "fecha": "30/11/26",
+  "cambios": [
+   "🐛 ARREGLO IMPORTANTE DE SINCRONIZACIÓN: un consumo de tarjeta (u otro dato) guardado por el bot de Telegram podía no aparecer en otro dispositivo (p.ej. la PC) ni recargando la página, hasta que ESE dispositivo guardara algo por su cuenta. Causa: la web decidía si traer las secciones actualizadas (tarjetas, deudas, servicios...) comparando contra la fecha de guardado del documento principal, pero el bot solo actualiza la fecha de SU propia sección, nunca la del documento principal — así que la lectura fresca se descartaba igual que si no hubiera nada nuevo. Ahora cada sección se compara y adopta por separado (igual que ya funcionaba para los movimientos de cuenta), protegiendo igual cualquier edición local tuya que todavía no se haya guardado. También se corrige que «Última actualización» se quedara pegada en una fecha vieja aunque sí hubiera datos nuevos."
+  ]
+ },
  {
   "v": "v2.59.12",
   "fecha": "29/11/26",
