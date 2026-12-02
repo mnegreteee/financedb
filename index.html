@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.21';
-const APP_VERSION_DATE = '02/12/26 - 07:40'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Aprobar un pendiente de «🔔 Aprobaciones» directo a una cuenta (no tarjeta) no actualizaba el saldo — se creaba el movimiento pero el dinero no se sumaba ni restaba. Corregido, y de paso quedaron deshacibles desde Actividad Reciente: aprobar/descartar/vaciar pendientes de Aprobaciones, quitar la venta o eliminar una operación de cambio de moneda completa, eliminar un registro del tracker de tipo de cambio, y el vínculo a un descuento de pago frecuente o a una deuda que se quita al editar un movimiento.';
+const APP_VERSION = 'v2.59.22';
+const APP_VERSION_DATE = '02/12/26 - 07:45'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Editar un movimiento ya existente (monto, cuenta, fecha, etc.) no quedaba registrado en «Actividad Reciente» ni se podía deshacer — solo crear o borrar un movimiento quedaba ahí. Ahora editar también queda registrado, con un «deshacer» que restaura todos los campos y el saldo (incluyendo la otra pata si era una transferencia entre cuentas).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5821,6 +5821,23 @@ function eliminarActividad(logId){
         state.tcOperaciones.push(ref.opSnapshot);
       }
       if(Array.isArray(ref.movsSnapshot)) ref.movsSnapshot.forEach(m=>_restaurarMovimiento(m));
+    } else if(entry.tipo==='movimiento_editado'){
+      const mEd=(state.movimientos||[]).find(x=>x.id===ref.movId);
+      if(mEd && ref.movimientoAntes){
+        revertAccount(mEd); // quita el efecto de la versión editada (la actual)
+        Object.keys(mEd).forEach(k=>delete mEd[k]);
+        Object.assign(mEd, ref.movimientoAntes);
+        _aplicarEfectoCuenta(mEd); // vuelve a aplicar el efecto de la versión anterior a la edición
+      }
+      if(ref.parId && ref.parAntes){
+        const pEd=(state.movimientos||[]).find(x=>x.id===ref.parId);
+        if(pEd){
+          revertAccount(pEd);
+          Object.keys(pEd).forEach(k=>delete pEd[k]);
+          Object.assign(pEd, ref.parAntes);
+          _aplicarEfectoCuenta(pEd);
+        }
+      }
     } else if(entry.tipo==='pendiente_banco_aprobado'){
       _revertirMovOConsumo(ref);
       if(ref.pSnapshot) _restaurarPendienteBanco(ref.pSnapshot);
@@ -12698,14 +12715,17 @@ function revertAccount(m){
 // movimiento ya borrado y lo re-inserta en state.movimientos — para
 // restaurar desde Actividad Reciente un movimiento que se borró
 // explícitamente (vía revertAccount + filter), a partir de su snapshot.
-function _restaurarMovimiento(m){
-  if(!m || state.movimientos.some(x=>x.id===m.id)) return;
-  state.movimientos.push(m);
+function _aplicarEfectoCuenta(m){
   const a=m.currency==='PEN'?m.amount:0, usd=m.currency==='USD'?m.amount:0;
   if(!state.cuentas) state.cuentas={};
   if(m.type==='income') state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);
   else if(m.type==='expense') state.cuentas[m.account]=(state.cuentas[m.account]||0)-(m.currency==='PEN'?a:usd);
   else if(m.type==='ahorro') state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);
+}
+function _restaurarMovimiento(m){
+  if(!m || state.movimientos.some(x=>x.id===m.id)) return;
+  state.movimientos.push(m);
+  _aplicarEfectoCuenta(m);
 }
 function deleteMovimiento(id,e){
   if(e&&e.stopPropagation) e.stopPropagation();
@@ -13235,8 +13255,8 @@ function saveMovimiento(){
       if(!confirm(`⚠️ Ya registraste "${dup.desc}" por ${sym} ${numFmtSigned(amount,2)} ese mismo día${dup.hora?' a las '+dup.hora:''}. ¿Seguro que quieres agregarlo de nuevo (no es sin querer)?`)) return;
     }
   }
-  let _old=null;
-  if(state.editId){const old=state.movimientos.find(x=>x.id===state.editId);_old=old||null;if(old)revertAccount(old);state.movimientos=state.movimientos.filter(x=>x.id!==state.editId);}
+  let _old=null, _oldSnapshot=null;
+  if(state.editId){const old=state.movimientos.find(x=>x.id===state.editId);_old=old||null;if(old){_oldSnapshot={...old};revertAccount(old);}state.movimientos=state.movimientos.filter(x=>x.id!==state.editId);}
   // Al editar se parte del movimiento anterior para no perder campos que el formulario no muestra (pais, paisCode,
   // linkId, datos que haya puesto el bot…); los campos del formulario se escriben encima.
   const mov=_old?{..._old,type:currentType,desc,amount,account,date,currency}:{id:Date.now().toString(),type:currentType,desc,amount,account,date,currency};
@@ -13268,9 +13288,11 @@ function saveMovimiento(){
   const esNuevoMov=!state.editId;
   pushMovimiento(mov);
   // Transferencia enlazada: la otra pata copia monto, fecha, hora y descripción para que las dos sigan cuadrando.
+  let _parId=null, _parSnapshot=null;
   if(_old&&_old.linkId){
     const par=state.movimientos.find(x=>x.id!==mov.id && x.linkId===_old.linkId);
     if(par){
+      _parId=par.id; _parSnapshot={...par};
       revertAccount(par);
       par.amount=amount; par.date=date; par.desc=desc; if(hora) par.hora=hora; else delete par.hora;
       if(par.currency===currency){ if(par.type==='income') state.cuentas[par.account]=(state.cuentas[par.account]||0)+amount; else state.cuentas[par.account]=(state.cuentas[par.account]||0)-amount; }
@@ -13283,9 +13305,11 @@ function saveMovimiento(){
     if(currentType==='expense') cambiarVinculosConsumoWeb('f-descpf',desc,amount,mov.id,date,currency);
     else quitarDescuentosPorOrigenWeb([mov.id]); // un ingreso/ahorro no descuenta de pagos ni se carga a deudas
   }
+  const sym=currency==='USD'?'$':'S/';
   if(esNuevoMov){
-    const sym=currency==='USD'?'$':'S/';
     logActividad('movimiento', `${desc} — ${sym} ${numFmtSigned(amount,2)} (${account})`, {movId:mov.id});
+  } else {
+    logActividad('movimiento_editado', `Editado: ${desc} — ${sym} ${numFmtSigned(amount,2)} (${account})`, {movId:mov.id, movimientoAntes:_oldSnapshot, parId:_parId, parAntes:_parSnapshot});
   }
   if(_old && (Number(_old.amount)!==amount || _old.date!==date)) pfSincronizarDesdeOrigen(mov.id,_old.desc,_old.date,Number(_old.amount),date,amount);
   saveState();closeModal();render();toast(esNuevoMov?'Movimiento guardado':'Movimiento actualizado');
@@ -34306,6 +34330,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.22",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 Editar un movimiento ya existente (monto, cuenta, fecha, categoría, nota, hora, ubicación) no quedaba registrado en «Actividad Reciente» ni se podía deshacer — a diferencia de crear o borrar un movimiento, que sí quedaban ahí desde siempre. Ahora editar también queda registrado y es deshacible: restaura todos los campos y el saldo de la(s) cuenta(s) involucrada(s), incluida la otra pata si el movimiento editado era una transferencia entre cuentas."
+  ]
+ },
  {
   "v": "v2.59.21",
   "fecha": "02/12/26",
