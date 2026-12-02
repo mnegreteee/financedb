@@ -4853,8 +4853,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.17';
-const APP_VERSION_DATE = '01/12/26 - 23:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.18';
+const APP_VERSION_DATE = '01/12/26 - 23:55'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🧪 SOLO EN BETA — Tarjetas: el «Resumen Global» ahora tiene un filtro de periodo (Este año, últimos 12/6/3 meses, año pasado, todo el historial) para que la tabla no crezca sin límite, más una fila de «Total del periodo» (deuda, pagado y pendiente en soles y dólares) para saber cuánto gastaste en el rango elegido.';
 
 // ══════════════════════════════════════════════════════
@@ -6895,6 +6895,11 @@ function migrateState(){
   // descarta solo — así la compra a cuotas vuelve a mostrar "¿Alguien te
   // repone esto?" en vez de un badge 👤 roto que no apunta a nada.
   state.cuotasReposicion=state.cuotasReposicion.filter(r=>(state.pagosFrecuentes||[]).some(p=>p.id===r.pfId));
+  // Auto-reparación: lo mismo pero para una Deuda Mayor que haya quedado con
+  // pfId apuntando a un pago frecuente ya borrado (instalaciones de antes de
+  // que deletePagoFrecuente() limpiara esto) — se quita el vínculo solo, en
+  // vez de dejar oculto el botón "＋ Crear pago frecuente para esta deuda".
+  (state.deudasMayores||[]).forEach(d=>{ if(d.pfId&&!(state.pagosFrecuentes||[]).some(p=>p.id===d.pfId)) delete d.pfId; });
   // Auto-reparación: vínculos creados ANTES de este fix guardaron `pf.mesInicio`
   // con el mk de FACTURACIÓN de la cuota (ver getBillingMonthKey), que en
   // tarjetas con ciclo inicio/cierre desfasado del mes calendario (ej. BBVA)
@@ -16403,6 +16408,20 @@ function escanearHuerfanos(){
     (((state.auto||{}).prestamos)||[]).filter(p=>!(state.deudasMayores||[]).some(d=>d.id===p.dmId)).forEach(p=>avisos.push({ic:'🚗',id:'autoPrestamoRoto:'+p.id,
       txt:'El préstamo vinculado en Auto («'+(p.vehiculo||'sin nombre')+'») apunta a una deuda mayor que ya no existe.',
       detalle:[{label:'Ver préstamo en Auto',accion:()=>{ showPage('combustible'); try{ if(p.vid) autoSelVeh(p.vid); }catch(e){} autoTab('prestamo'); }}]}));
+    // Mismo chequeo que el de Auto, pero para el préstamo vinculado en Hogar
+    // (misma estructura: h.prestamos[].dmId → deudasMayores). deleteDeudaMayor
+    // ya limpia esto al borrar la deuda por la vía normal — esta red es solo
+    // por si un dato llegó corrupto de otra forma (import, merge).
+    (((state.hogar||{}).prestamos)||[]).filter(p=>!(state.deudasMayores||[]).some(d=>d.id===p.dmId)).forEach(p=>avisos.push({ic:'🏡',id:'hogarPrestamoRoto:'+p.id,
+      txt:'El préstamo vinculado en Hogar apunta a una deuda mayor que ya no existe.',
+      detalle:[{label:'Ver préstamo en Hogar',accion:()=>{ showPage('hogar'); try{ HG.tab='prestamo'; renderHogar(); }catch(e){} }}]}));
+    // Deuda Mayor con "Pago frecuente vinculado" apuntando a un pago
+    // frecuente ya borrado — mismo tipo de chequeo, para la tercera relación
+    // que puede quedar con un id colgante (deletePagoFrecuente ya la limpia
+    // por la vía normal; esta red cubre datos corruptos de otra forma).
+    (state.deudasMayores||[]).filter(d=>d.pfId&&!(state.pagosFrecuentes||[]).some(p=>p.id===d.pfId)).forEach(d=>avisos.push({ic:'🤝',id:'dmPfRoto:'+d.id,
+      txt:'La deuda «'+(d.nombre||'sin nombre')+'» tiene un Pago frecuente vinculado que ya no existe.',
+      detalle:[{label:'Ver deuda en Deudas Mayores',accion:()=>{ showPage('deudas'); try{ openDMDetail(d.id); }catch(e){} }}]}));
     const h=state.hogar;
     if(h&&Array.isArray(h.conceptos)){
       h.conceptos.filter(c=>c.pfId&&!(state.pagosFrecuentes||[]).some(p=>p.id===c.pfId)).forEach(c=>avisos.push({ic:'🏡',id:'hogarConceptoRoto:'+c.id,
@@ -24477,6 +24496,11 @@ function deletePagoFrecuente(){
   // frecuente que ya no existe (el badge 👤 de esa cuota desaparecería
   // sin explicación, en vez de volver a mostrar "¿Alguien te repone esto?").
   if(Array.isArray(state.cuotasReposicion)) state.cuotasReposicion=state.cuotasReposicion.filter(r=>r.pfId!==id);
+  // Igual para una Deuda Mayor que lo tuviera como "Pago frecuente vinculado"
+  // — si no, se queda con un pfId apuntando a nada y el botón "＋ Crear pago
+  // frecuente para esta deuda" se queda oculto sin explicación (solo revisa
+  // si pfId existe, no si el pago frecuente al que apunta sigue vivo).
+  (state.deudasMayores||[]).forEach(d=>{ if(d.pfId===id) delete d.pfId; });
   if(pfBorrado) logActividad('pago_frecuente_eliminado', `Pago frecuente eliminado: ${pfBorrado.nombre}`, {pfSnapshot:pfBorrado});
   saveState();
   closePagoFrecuenteModal();
@@ -34227,6 +34251,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.60.18",
+  "fecha": "01/12/26",
+  "cambios": [
+   "🐛 Al borrar un Pago Frecuente a mano, si estaba vinculado a una Deuda Mayor, ahora también se limpia ese vínculo — antes se quedaba apuntando a un pago frecuente que ya no existe, y el botón «＋ Crear pago frecuente para esta deuda» se quedaba oculto sin explicación (revisaba si el vínculo existía, no si el pago frecuente al que apunta seguía vivo). Se agregó también la auto-reparación correspondiente para instalaciones que ya hubieran quedado con ese vínculo roto.",
+   "💡 «Revisar datos» ahora también detecta un préstamo vinculado en Hogar o un Pago frecuente vinculado en una Deuda Mayor que apunten a algo ya borrado — mismo chequeo que ya existía para el préstamo vinculado en Auto, para que ningún vínculo roto pase desapercibido."
+  ]
+ },
  {
   "v": "v2.60.17",
   "fecha": "01/12/26",
