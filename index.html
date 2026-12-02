@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.18';
-const APP_VERSION_DATE = '02/12/26 - 01:20'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 3 vínculos colgantes más, limpiados al borrar lo que los originaba: Pago Frecuente↔concepto de Hogar, Categoría↔presupuesto, y Tarjeta↔accesos rápidos. Las 3 se pueden deshacer desde Actividad Reciente.';
+const APP_VERSION = 'v2.59.19';
+const APP_VERSION_DATE = '02/12/26 - 02:10'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 El botón «deshacer» de Actividad Reciente ahora sí funciona para Amortizar capital, Liquidar deuda y Adelantar cuotas (Deuda Mayor) — antes se registraban pero no revertían nada al hacer clic en «deshacer».';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -6136,6 +6136,36 @@ function eliminarActividad(logId){
       const dDR=(state.deudasMayores||[]).find(x=>x.id===ref.dmId);
       const cDR=dDR&&dDR.cuotas.find(x=>x.numero==ref.numero);
       if(cDR){ if(ref.montoRealAntes===null||ref.montoRealAntes===undefined) delete cDR.montoReal; else cDR.montoReal=ref.montoRealAntes; }
+    } else if(entry.tipo==='deuda_mayor_amortizacion' || entry.tipo==='deuda_mayor_liquidacion'){
+      // Deshace una amortización/liquidación de Deuda Mayor aplicando la
+      // MISMA lógica (y la misma regla de "solo si sigue siendo la última
+      // y no pagaste cuotas después") que usa el botón dedicado dentro del
+      // detalle de la deuda — ver dmDeshacerAmortOLiquidacionCore.
+      const dAL=(state.deudasMayores||[]).find(x=>x.id===ref.deudaMayorId);
+      if(dAL && ref.amortId){
+        const rAL=dmDeshacerAmortOLiquidacionCore(dAL, ref.amortId);
+        if(!rAL.ok) throw new Error(rAL.error);
+        try{ renderPagosFrecuentes(); }catch(e){}
+      }
+    } else if(entry.tipo==='deuda_mayor_adelanto'){
+      // Destilda las cuotas que se habían adelantado y, si alguna había
+      // quedado marcada como "pagada" en el pago frecuente vinculado por
+      // esta misma acción (viaDM), se le quita también — mismo criterio que
+      // usa dmSyncPFDesdeCuota al destildar una cuota a mano.
+      const dAd=(state.deudasMayores||[]).find(x=>x.id===ref.deudaMayorId);
+      if(dAd && Array.isArray(ref.cuotasNumeros)){
+        const pfAd=dmPFDe(dAd);
+        ref.cuotasNumeros.forEach(numAd=>{
+          const cAd=(dAd.cuotas||[]).find(x=>x.numero===numAd);
+          if(!cAd||!cAd.adelantada) return;
+          cAd.pagado=false; delete cAd.adelantada; delete cAd.fechaAdelanto;
+          if(pfAd && pfAd.pagosRegistrados){
+            const mkAd=dmMesPFDeCuota(pfAd,cAd);
+            if(mkAd && pfAd.pagosRegistrados[mkAd] && pfAd.pagosRegistrados[mkAd].viaDM) delete pfAd.pagosRegistrados[mkAd];
+          }
+        });
+        try{ renderPagosFrecuentes(); }catch(e){}
+      }
     } else if(entry.tipo==='compra_marcada_comprado'){
       const itC=(state.listaCompras||[]).find(x=>x.id===ref.itemId);
       if(itC){
@@ -6153,7 +6183,7 @@ function eliminarActividad(logId){
     }
   }catch(err){
     console.error('Error revirtiendo actividad:', err);
-    alert('Hubo un problema deshaciendo esta acción. Revisa manualmente en la sección correspondiente.');
+    alert('Hubo un problema deshaciendo esta acción'+(err&&err.message?': '+err.message:'')+'. Revisa manualmente en la sección correspondiente.');
   }
   state.actividadLog=(state.actividadLog||[]).filter(e=>e.id!==logId);
   saveState();
@@ -28728,10 +28758,39 @@ function dmAplicarAmort(){
   if(pf&&!t.liquida&&modo==='cuota'&&pf.tipoMonto==='fijo'&&Math.abs((Number(pf.montoFijo)||0)-t.cuotaAntes)<0.5){ reg.pfMontoPrev=pf.montoFijo; pf.montoFijo=dmR2(t.cuotaDespues); }
   if(!Array.isArray(d.amortizaciones)) d.amortizaciones=[];
   d.amortizaciones.push(reg);
-  logActividad('deuda_mayor_amortizacion',`${t.liquida?'Deuda liquidada':'Amortización de capital'}: ${d.nombre} ${dmFmt(t.montoAplicado,d.currency)}`,{deudaMayorId:d.id});
+  logActividad('deuda_mayor_amortizacion',`${t.liquida?'Deuda liquidada':'Amortización de capital'}: ${d.nombre} ${dmFmt(t.montoAplicado,d.currency)}`,{deudaMayorId:d.id,amortId:reg.id});
   saveState(); closeDMAmortModal(); openDMDetail(d.id);
   toast(t.liquida?'🎉 Deuda liquidada':'💸 Amortización aplicada. Ahorro estimado: '+dmFmt(t.ahorro,d.currency)+(reg.pfMontoPrev!==null?' · cuota del pago frecuente actualizada':''));
   try{ renderPagosFrecuentes(); }catch(e){}
+}
+// Revierte el efecto de una amortización/liquidación de Deuda Mayor,
+// identificada por su id dentro de d.amortizaciones. Solo puede deshacerse
+// si sigue siendo la ÚLTIMA entrada de ese arreglo y no se pagó ninguna
+// cuota después (misma regla que ya aplicaban dmDeshacerAmort y
+// dmDeshacerLiquidacion por separado — se extrae acá para que el botón
+// "deshacer" de Actividad Reciente haga EXACTAMENTE lo mismo que el botón
+// dedicado dentro del detalle de la deuda, en vez de quedarse sin reaccionar
+// (antes logActividad registraba la acción pero eliminarActividad no tenía
+// ningún caso para 'deuda_mayor_amortizacion'/'deuda_mayor_liquidacion').
+// Devuelve {ok:true} si se revirtió, o {ok:false, error} si no se pudo (no
+// cambia nada en ese caso).
+function dmDeshacerAmortOLiquidacionCore(d, amortId){
+  const h=d.amortizaciones||[]; const reg=h[h.length-1];
+  if(!reg||reg.id!==amortId) return {ok:false, error:'Ya no es la última amortización/liquidación de esta deuda — deshaz primero las más recientes.'};
+  const pagadas=d.cuotas.filter(c=>c.pagado);
+  if(pagadas.length!==reg.pagadasAlHacer||!dmPagadasPrefijo(d)) return {ok:false, error:'Pagaste cuotas después de esa acción — desmárcalas primero para poder deshacerla.'};
+  if(reg.modo==='liquidacion'){
+    const mov=(state.movimientos||[]).find(m=>m.id===reg.movId);
+    if(mov){ revertAccount(mov); _movimientosBorradosExplicitamente.push(mov.id); state.movimientos=state.movimientos.filter(m=>m.id!==mov.id); }
+    else state.cuentas[reg.cuenta]=(state.cuentas[reg.cuenta]||0)+reg.monto;
+  } else {
+    const pf=dmPFDe(d); if(pf&&reg.pfMontoPrev!==null&&reg.pfMontoPrev!==undefined) pf.montoFijo=reg.pfMontoPrev;
+  }
+  d.cuotas=pagadas.concat(reg.previas);
+  d.plazo=reg.plazoPrev; if(reg.cuotaCalcPrev!==undefined) d.cuotaCalc=reg.cuotaCalcPrev;
+  d.capitalExtra=reg.capExtraPrev; if(!d.capitalExtra) delete d.capitalExtra;
+  d.amortizaciones=h.slice(0,-1);
+  return {ok:true, reg};
 }
 function dmDeshacerAmort(id){
   const d=(state.deudasMayores||[]).find(x=>x.id===currentDMId); if(!d) return;
@@ -28740,12 +28799,9 @@ function dmDeshacerAmort(id){
   const pagadas=d.cuotas.filter(c=>c.pagado);
   if(pagadas.length!==reg.pagadasAlHacer||!dmPagadasPrefijo(d)){ toast('Desmarca primero las cuotas que pagaste después de esa amortización.','err'); return; }
   if(!confirm('¿Deshacer la amortización de '+dmFmt(reg.monto,d.currency)+' del '+dmFechaCorta(reg.fecha)+'? Se restaura el cronograma anterior.')) return;
-  d.cuotas=pagadas.concat(reg.previas);
-  d.plazo=reg.plazoPrev; if(reg.cuotaCalcPrev!==undefined) d.cuotaCalc=reg.cuotaCalcPrev;
-  d.capitalExtra=reg.capExtraPrev; if(!d.capitalExtra) delete d.capitalExtra;
-  const pf=dmPFDe(d); if(pf&&reg.pfMontoPrev!==null&&reg.pfMontoPrev!==undefined) pf.montoFijo=reg.pfMontoPrev;
-  d.amortizaciones=h.slice(0,-1);
-  logActividad('deuda_mayor_amortizacion',`Amortización deshecha: ${d.nombre} ${dmFmt(reg.monto,d.currency)}`,{deudaMayorId:d.id});
+  const r=dmDeshacerAmortOLiquidacionCore(d, id);
+  if(!r.ok){ toast(r.error,'err'); return; }
+  logActividad('deuda_mayor_amortizacion',`Amortización deshecha: ${d.nombre} ${dmFmt(reg.monto,d.currency)}`,{deudaMayorId:d.id,amortId:id});
   saveState(); openDMDetail(d.id); toast('Amortización deshecha');
   try{ renderPagosFrecuentes(); }catch(e){}
 }
@@ -28804,7 +28860,7 @@ function dmAplicarLiquidacion(){
   pushMovimiento({id:movId,type:'expense',desc:'Liquidación deuda — '+d.nombre,amount:dmR2(monto),account:cuenta,date:fecha,currency:d.currency,cat:d.cat||'💰 Préstamos'});
   if(!Array.isArray(d.amortizaciones)) d.amortizaciones=[];
   d.amortizaciones.push(reg);
-  logActividad('deuda_mayor_liquidacion',`Deuda liquidada de una vez: ${d.nombre} ${dmFmt(monto,d.currency)} desde ${accLabel(cuenta)}`,{deudaMayorId:d.id,movId,cuenta});
+  logActividad('deuda_mayor_liquidacion',`Deuda liquidada de una vez: ${d.nombre} ${dmFmt(monto,d.currency)} desde ${accLabel(cuenta)}`,{deudaMayorId:d.id,movId,cuenta,amortId:reg.id});
   dmBorrarPFSiTerminada(d); // si quedó vinculada a un pago frecuente, se borra solo (con su propio aviso)
   saveState(); closeDMLiquidarModal(); openDMDetail(d.id);
   toast('🏁 «'+d.nombre+'» liquidada — se registró el gasto en «'+accLabel(cuenta)+'»');
@@ -28817,15 +28873,11 @@ function dmDeshacerLiquidacion(id){
   const pagadas=d.cuotas.filter(c=>c.pagado);
   if(pagadas.length!==reg.pagadasAlHacer||!dmPagadasPrefijo(d)){ toast('Desmarca primero las cuotas que pagaste después de esa liquidación.','err'); return; }
   if(!confirm('¿Deshacer la liquidación de '+dmFmt(reg.monto,d.currency)+' del '+dmFechaCorta(reg.fecha)+'? Se devuelve el dinero a «'+accLabel(reg.cuenta)+'» y se restaura el cronograma con las cuotas pendientes.')) return;
-  const mov=(state.movimientos||[]).find(m=>m.id===reg.movId);
-  if(mov){ revertAccount(mov); _movimientosBorradosExplicitamente.push(mov.id); state.movimientos=state.movimientos.filter(m=>m.id!==mov.id); }
-  else state.cuentas[reg.cuenta]=(state.cuentas[reg.cuenta]||0)+reg.monto;
-  d.cuotas=pagadas.concat(reg.previas);
-  d.plazo=reg.plazoPrev; if(reg.cuotaCalcPrev!==undefined) d.cuotaCalc=reg.cuotaCalcPrev;
-  d.capitalExtra=reg.capExtraPrev; if(!d.capitalExtra) delete d.capitalExtra;
-  d.amortizaciones=h.slice(0,-1);
-  logActividad('deuda_mayor_liquidacion',`Liquidación deshecha: ${d.nombre} ${dmFmt(reg.monto,d.currency)}`,{deudaMayorId:d.id});
-  saveState(); openDMDetail(d.id); toast('Liquidación deshecha — se devolvió el dinero a «'+accLabel(reg.cuenta)+'»');
+  const cuentaReg=reg.cuenta;
+  const r=dmDeshacerAmortOLiquidacionCore(d, id);
+  if(!r.ok){ toast(r.error,'err'); return; }
+  logActividad('deuda_mayor_liquidacion',`Liquidación deshecha: ${d.nombre} ${dmFmt(reg.monto,d.currency)}`,{deudaMayorId:d.id,amortId:id});
+  saveState(); openDMDetail(d.id); toast('Liquidación deshecha — se devolvió el dinero a «'+accLabel(cuentaReg)+'»');
   try{ renderPagosFrecuentes(); }catch(e){}
 }
 
@@ -28869,7 +28921,7 @@ function dmAplicarAdelanto(){
     const pfInfo=dmSyncPFDesdeCuota(d,c,true);
     if(pfInfo) pfSincs.push(pfInfo);
   });
-  logActividad('deuda_mayor_adelanto',`Cuotas adelantadas: ${d.nombre} (#${sel[0].numero}${n>1?'–#'+sel[n-1].numero:''}) ${dmFmt(tot,d.currency)}`,{deudaMayorId:d.id,pfSincronizados:pfSincs.map(x=>x.pfMarcaMk)});
+  logActividad('deuda_mayor_adelanto',`Cuotas adelantadas: ${d.nombre} (#${sel[0].numero}${n>1?'–#'+sel[n-1].numero:''}) ${dmFmt(tot,d.currency)}`,{deudaMayorId:d.id,cuotasNumeros:sel.map(c=>c.numero),pfSincronizados:pfSincs.map(x=>x.pfMarcaMk)});
   saveState(); closeDMAdelantoModal(); renderDMDetail();
   const quedaPendiente=!dmNoPagadas(d).length;
   const pf=dmPFDe(d);
@@ -34074,6 +34126,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.19",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 El botón «deshacer» de Actividad Reciente no hacía nada con 3 acciones de Deuda Mayor: Amortizar capital, Liquidar deuda (pago único) y Adelantar cuotas — se registraban en el historial, pero al hacer clic en «deshacer» no se revertía nada (sí existía un botón dedicado DENTRO del detalle de la deuda que funcionaba bien; ahora el de Actividad Reciente hace exactamente lo mismo). Adelantar cuotas ahora también puede deshacerse."
+  ]
+ },
  {
   "v": "v2.59.18",
   "fecha": "02/12/26",
