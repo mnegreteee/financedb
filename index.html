@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.20';
-const APP_VERSION_DATE = '02/12/26 - 03:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 6 botones «deshacer» más de Actividad Reciente que no revertían nada ahora funcionan: cargo a deuda, vínculo de reposición de cuotas, cuenta vinculada a intereses, ubicación de cuotas, reglas de correos importantes, y vacaciones.';
+const APP_VERSION = 'v2.59.21';
+const APP_VERSION_DATE = '02/12/26 - 07:40'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Aprobar un pendiente de «🔔 Aprobaciones» directo a una cuenta (no tarjeta) no actualizaba el saldo — se creaba el movimiento pero el dinero no se sumaba ni restaba. Corregido, y de paso quedaron deshacibles desde Actividad Reciente: aprobar/descartar/vaciar pendientes de Aprobaciones, quitar la venta o eliminar una operación de cambio de moneda completa, eliminar un registro del tracker de tipo de cambio, y el vínculo a un descuento de pago frecuente o a una deuda que se quita al editar un movimiento.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5776,6 +5776,58 @@ function eliminarActividad(logId){
           if(m){ if(u.ubicacionAntes) m.ubicacion=u.ubicacionAntes; else delete m.ubicacion; }
         });
       }
+    } else if(entry.tipo==='tc_tracker_eliminado'){
+      if(ref.filaSnapshot && !(state.tcTracker||[]).some(r=>r.id===ref.filaSnapshot.id)){
+        if(!state.tcTracker) state.tcTracker=[];
+        state.tcTracker.push(ref.filaSnapshot);
+      }
+    } else if(entry.tipo==='descuentos_por_origen_quitados'){
+      (ref.pfAntes||[]).forEach(x=>{
+        const pf=(state.pagosFrecuentes||[]).find(p=>p.id===x.pfId);
+        if(pf){
+          if(!Array.isArray(pf.descuentosPendientes)) pf.descuentosPendientes=[];
+          (x.descuentos||[]).forEach(d=>{ if(!pf.descuentosPendientes.some(y=>y.id===d.id)) pf.descuentosPendientes.push(d); });
+        }
+      });
+      (ref.deudaAntes||[]).forEach(x=>{
+        if(x.deudaEliminada){
+          if(!(state.deudas||[]).some(d=>d.id===x.deudaEliminada.id)){ if(!state.deudas) state.deudas=[]; state.deudas.push(x.deudaEliminada); }
+          return;
+        }
+        const d=(state.deudas||[]).find(y=>y.id===x.deudaId); if(!d) return;
+        if(x.items){
+          if(!Array.isArray(d.items)) d.items=[];
+          x.items.forEach(it=>{ if(!d.items.some(y=>y.id===it.id)) d.items.push(it); });
+          recalcDeudaMonto(d);
+        }
+        if(x.cargos){
+          if(!Array.isArray(d.cargos)) d.cargos=[];
+          x.cargos.forEach(c=>{ if(!d.cargos.some(y=>y.id===c.id)) d.cargos.push(c); });
+          d.monto=(Number(d.monto)||0)+x.cargos.reduce((s,c)=>s+c.monto,0);
+        }
+      });
+    } else if(entry.tipo==='tc_operacion_venta_quitada'){
+      const opVQ=(state.tcOperaciones||[]).find(x=>x.id===ref.tcOpId);
+      if(opVQ && ref.ventaAntes){
+        _restaurarMovimiento(ref.ventaAntes.movVentaUsdSnapshot);
+        _restaurarMovimiento(ref.ventaAntes.movVentaSolSnapshot);
+        opVQ.fechaVenta=ref.ventaAntes.fechaVenta; opVQ.cuentaVenta=ref.ventaAntes.cuentaVenta; opVQ.montoDolaresVenta=ref.ventaAntes.montoDolaresVenta;
+        opVQ.tcVenta=ref.ventaAntes.tcVenta; opVQ.montoSolesVenta=ref.ventaAntes.montoSolesVenta; opVQ.catVenta=ref.ventaAntes.catVenta;
+        opVQ.movVentaUsdId=ref.ventaAntes.movVentaUsdId; opVQ.movVentaSolId=ref.ventaAntes.movVentaSolId;
+      }
+    } else if(entry.tipo==='tc_operacion_eliminada'){
+      if(ref.opSnapshot && !(state.tcOperaciones||[]).some(x=>x.id===ref.opSnapshot.id)){
+        if(!state.tcOperaciones) state.tcOperaciones=[];
+        state.tcOperaciones.push(ref.opSnapshot);
+      }
+      if(Array.isArray(ref.movsSnapshot)) ref.movsSnapshot.forEach(m=>_restaurarMovimiento(m));
+    } else if(entry.tipo==='pendiente_banco_aprobado'){
+      _revertirMovOConsumo(ref);
+      if(ref.pSnapshot) _restaurarPendienteBanco(ref.pSnapshot);
+    } else if(entry.tipo==='pendiente_banco_eliminado'){
+      if(ref.pSnapshot) _restaurarPendienteBanco(ref.pSnapshot);
+    } else if(entry.tipo==='pendiente_banco_vaciado'){
+      if(Array.isArray(ref.pendientesSnapshot)) ref.pendientesSnapshot.forEach(p=>_restaurarPendienteBanco(p));
     } else if(entry.tipo==='combustible_registro_eliminado'){
       if(ref.filaSnapshot){
         const arrKey=ref.fuelTipo==='glp'?'combustibleGlp':'combustibleGas';
@@ -5783,15 +5835,7 @@ function eliminarActividad(logId){
         state[arrKey].push(ref.filaSnapshot);
       }
     } else if(entry.tipo==='movimiento_eliminado'){
-      const m=ref.movimientoSnapshot;
-      if(m && !state.movimientos.some(x=>x.id===m.id)){
-        state.movimientos.push(m);
-        const a=m.currency==='PEN'?m.amount:0, usd=m.currency==='USD'?m.amount:0;
-        if(!state.cuentas) state.cuentas={};
-        if(m.type==='income') state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);
-        else if(m.type==='expense') state.cuentas[m.account]=(state.cuentas[m.account]||0)-(m.currency==='PEN'?a:usd);
-        else if(m.type==='ahorro') state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);
-      }
+      _restaurarMovimiento(ref.movimientoSnapshot);
     } else if(entry.tipo==='tc_consumo_eliminado'){
       if(ref.snapshotsGrupo && Array.isArray(ref.snapshotsGrupo)){
         // Deshacer el borrado de una compra a cuotas COMPLETA: restaura
@@ -12650,6 +12694,19 @@ function revertAccount(m){
   else if(m.type==='expense'){state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);}
   else if(m.type==='ahorro'){state.cuentas[m.account]=(state.cuentas[m.account]||0)-(m.currency==='PEN'?a:usd);}
 }
+// Lo opuesto de revertAccount: vuelve a aplicar a la cuenta el efecto de un
+// movimiento ya borrado y lo re-inserta en state.movimientos — para
+// restaurar desde Actividad Reciente un movimiento que se borró
+// explícitamente (vía revertAccount + filter), a partir de su snapshot.
+function _restaurarMovimiento(m){
+  if(!m || state.movimientos.some(x=>x.id===m.id)) return;
+  state.movimientos.push(m);
+  const a=m.currency==='PEN'?m.amount:0, usd=m.currency==='USD'?m.amount:0;
+  if(!state.cuentas) state.cuentas={};
+  if(m.type==='income') state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);
+  else if(m.type==='expense') state.cuentas[m.account]=(state.cuentas[m.account]||0)-(m.currency==='PEN'?a:usd);
+  else if(m.type==='ahorro') state.cuentas[m.account]=(state.cuentas[m.account]||0)+(m.currency==='PEN'?a:usd);
+}
 function deleteMovimiento(id,e){
   if(e&&e.stopPropagation) e.stopPropagation();
   const m=state.movimientos.find(x=>x.id===id);
@@ -13086,32 +13143,69 @@ function aplicarCargoDeudaWeb(selId, concepto, monto, origenId, fecha, currency)
   }
 }
 function quitarDescuentosPorOrigenWeb(ids){
-  quitarPFPorOrigenWeb(ids); quitarDeudaPorOrigenWeb(ids);
+  const pfAntes=quitarPFPorOrigenWeb(ids);
+  const deudaAntes=quitarDeudaPorOrigenWeb(ids);
+  if((pfAntes&&pfAntes.length) || (deudaAntes&&deudaAntes.length)){
+    logActividad('descuentos_por_origen_quitados', 'Se quitó un vínculo de descuento/deuda al editar o borrar un gasto', {pfAntes, deudaAntes});
+  }
 }
+// Devuelve lo que se quitó (para poder loguearlo/deshacerlo), en vez de
+// mutar en silencio — ver quitarDescuentosPorOrigenWeb.
 function quitarPFPorOrigenWeb(ids){
-  ids=(ids||[]).filter(Boolean); if(!ids.length) return;
-  (state.pagosFrecuentes||[]).forEach(p=>{ if(Array.isArray(p.descuentosPendientes)) p.descuentosPendientes=p.descuentosPendientes.filter(d=>!ids.includes(d.origenId)); });
+  ids=(ids||[]).filter(Boolean); if(!ids.length) return [];
+  const quitados=[];
+  (state.pagosFrecuentes||[]).forEach(p=>{
+    if(!Array.isArray(p.descuentosPendientes)) return;
+    const q=p.descuentosPendientes.filter(d=>ids.includes(d.origenId));
+    if(q.length){ quitados.push({pfId:p.id, descuentos:q}); p.descuentosPendientes=p.descuentosPendientes.filter(d=>!ids.includes(d.origenId)); }
+  });
+  return quitados;
 }
 function quitarDeudaPorOrigenWeb(ids){
-  ids=(ids||[]).filter(Boolean); if(!ids.length) return;
+  ids=(ids||[]).filter(Boolean); if(!ids.length) return [];
   // 🤝 también quita lo cargado a deudas; si la deuda se creó desde ese gasto y quedó vacía, se elimina
-  if(!Array.isArray(state.deudas)) return;
+  if(!Array.isArray(state.deudas)) return [];
+  const quitados=[];
+  // Primero se calcula (sin mutar nada) qué deudas van a quedar vacías y se
+  // van a borrar enteras, para tomarles la foto COMPLETA antes de tocarlas
+  // — si se tomara después de vaciar sus items, "deshacer" repondría una
+  // deuda fantasma sin nada adentro.
+  const deudasAEliminar=new Set();
   state.deudas.forEach(d=>{
-    if(Array.isArray(d.items) && d.items.some(it=>ids.includes(it.origenId))){ d.items=d.items.filter(it=>!ids.includes(it.origenId)); recalcDeudaMonto(d); }
-    if(Array.isArray(d.cargos)){ const q=d.cargos.filter(c=>ids.includes(c.origenId)); if(q.length){ d.monto=(Number(d.monto)||0)-q.reduce((s,c)=>s+c.monto,0); d.cargos=d.cargos.filter(c=>!ids.includes(c.origenId)); } }
+    if(d.creadaDesdeOrigen && ids.includes(d.creadaDesdeOrigen) && Array.isArray(d.items)){
+      const quedan=d.items.filter(it=>!ids.includes(it.origenId));
+      if(quedan.length===0) deudasAEliminar.add(d.id);
+    }
   });
-  state.deudas=state.deudas.filter(d=>!(d.creadaDesdeOrigen && ids.includes(d.creadaDesdeOrigen) && Array.isArray(d.items) && !d.items.length));
+  state.deudas.forEach(d=>{
+    if(deudasAEliminar.has(d.id)){ quitados.push({deudaEliminada:{...d}}); return; }
+    if(Array.isArray(d.items) && d.items.some(it=>ids.includes(it.origenId))){
+      const q=d.items.filter(it=>ids.includes(it.origenId));
+      quitados.push({deudaId:d.id, items:q});
+      d.items=d.items.filter(it=>!ids.includes(it.origenId)); recalcDeudaMonto(d);
+    }
+    if(Array.isArray(d.cargos)){
+      const q=d.cargos.filter(c=>ids.includes(c.origenId));
+      if(q.length){ quitados.push({deudaId:d.id, cargos:q}); d.monto=(Number(d.monto)||0)-q.reduce((s,c)=>s+c.monto,0); d.cargos=d.cargos.filter(c=>!ids.includes(c.origenId)); }
+    }
+  });
+  if(deudasAEliminar.size) state.deudas=state.deudas.filter(d=>!deudasAEliminar.has(d.id));
+  return quitados;
 }
 // Al editar un consumo: si cambiaste el pago frecuente y/o la deuda, quita el enlace anterior y crea el nuevo.
 function cambiarVinculosConsumoWeb(selId, concepto, monto, origenId, fecha, currency){
   const sel=document.getElementById(selId), dsel=document.getElementById(selId.replace('descpf','deuda')); if(!sel||!dsel) return;
+  let pfAntes=[], deudaAntes=[];
   if((sel.value||'')!==(sel.dataset.orig||'')){
-    quitarPFPorOrigenWeb([origenId]);
+    pfAntes=quitarPFPorOrigenWeb([origenId]);
     if(sel.value) aplicarSoloPFWeb(selId, concepto, monto, origenId, fecha, currency);
   }
   if((dsel.value||'')!==(dsel.dataset.orig||'')){
-    quitarDeudaPorOrigenWeb([origenId]);
+    deudaAntes=quitarDeudaPorOrigenWeb([origenId]);
     if(dsel.value) aplicarCargoDeudaWeb(selId, concepto, monto, origenId, fecha, currency);
+  }
+  if((pfAntes&&pfAntes.length) || (deudaAntes&&deudaAntes.length)){
+    logActividad('descuentos_por_origen_quitados', 'Se quitó un vínculo de descuento/deuda al editar un gasto', {pfAntes, deudaAntes});
   }
 }
 function actualizarDescuentoPorOrigenWeb(id, monto){
@@ -27624,17 +27718,26 @@ function saveTcOpVenta(){
 function deleteTcOpVenta(){
   const op=(state.tcOperaciones||[]).find(x=>x.id===editingTcOpVentaId);
   if(!op||!confirm('¿Quitar la venta de esta operación? La compra se mantiene.')) return;
+  const movVentaUsdSnap=(state.movimientos||[]).find(m=>m.id===op.movVentaUsdId);
+  const movVentaSolSnap=(state.movimientos||[]).find(m=>m.id===op.movVentaSolId);
+  const ventaAntes={fechaVenta:op.fechaVenta, cuentaVenta:op.cuentaVenta, montoDolaresVenta:op.montoDolaresVenta, tcVenta:op.tcVenta, montoSolesVenta:op.montoSolesVenta, catVenta:op.catVenta, movVentaUsdId:op.movVentaUsdId, movVentaSolId:op.movVentaSolId, movVentaUsdSnapshot:movVentaUsdSnap?{...movVentaUsdSnap}:null, movVentaSolSnapshot:movVentaSolSnap?{...movVentaSolSnap}:null};
   tcOpRevertirMov(op.movVentaUsdId); tcOpRevertirMov(op.movVentaSolId);
   op.fechaVenta=null; op.cuentaVenta=null; op.montoDolaresVenta=null; op.tcVenta=null; op.montoSolesVenta=null;
   op.movVentaUsdId=null; op.movVentaSolId=null;
+  logActividad('tc_operacion_venta_quitada', 'Venta quitada de una operación de cambio de moneda', {tcOpId:op.id, ventaAntes});
   saveState(); closeTcOpVentaModal(); render(); toast('Venta quitada — la compra se mantiene','info');
 }
 function deleteTcOperacion(id){
   const op=(state.tcOperaciones||[]).find(x=>x.id===id);
   if(!op||!confirm('¿Eliminar esta operación? Se revertirán todos sus movimientos en tus cuentas.')) return;
+  const movsSnapshot=['movCompraSolId','movCompraUsdId','movVentaUsdId','movVentaSolId']
+    .map(k=>op[k]&&(state.movimientos||[]).find(m=>m.id===op[k]))
+    .filter(Boolean).map(m=>({...m}));
+  const opSnapshot={...op};
   tcOpRevertirMov(op.movCompraSolId); tcOpRevertirMov(op.movCompraUsdId);
   tcOpRevertirMov(op.movVentaUsdId); tcOpRevertirMov(op.movVentaSolId);
   state.tcOperaciones=(state.tcOperaciones||[]).filter(x=>x.id!==id);
+  logActividad('tc_operacion_eliminada', `Operación de cambio eliminada: compra $ ${numFmtSigned(Number(op.montoDolaresCompra)||0,2)}`, {opSnapshot, movsSnapshot});
   saveState(); render();
 }
 
@@ -28005,7 +28108,9 @@ function updateTCTrackerField(id, empresaId, field, value){
 
 function deleteTCTrackerRow(id){
   if(!confirm('¿Eliminar este registro?')) return;
+  const filaBorrada=(state.tcTracker||[]).find(r=>r.id===id);
   state.tcTracker=(state.tcTracker||[]).filter(r=>r.id!==id);
+  if(filaBorrada) logActividad('tc_tracker_eliminado', 'Registro del tracker de tipo de cambio eliminado', {filaSnapshot:filaBorrada});
   saveState();
   renderTCTracker();
 }
@@ -32233,6 +32338,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
   // Ubicación: la que mandó el bot / el atajo del iPhone, o (si no hay) el último lugar de ese comercio.
   let ubPend=ubicLimpia(p&&p.ubicacion);
   if(!ubPend){ const sg=tipoMov==='ingreso'?null:ubicSugerida(desc); if(sg) ubPend={...sg,fuente:'sugerida'}; }
+  let refCreado={};
   if(destino.tipo==='cuenta'){
     const mv={
       id:'pb-mov-'+Date.now(), type: tipoMov==='ingreso'?'income':'expense', desc, amount:monto,
@@ -32241,7 +32347,13 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     if(nota) mv.note=nota;
     if(hora) mv.hora=hora; // hora real del correo; sin ella pushMovimiento usa la hora de la aprobación
     if(ubPend) mv.ubicacion=ubPend;
+    // 🐛 antes de este fix, aprobar un pendiente directo a una CUENTA (no
+    // tarjeta) nunca tocaba el saldo — solo se creaba el movimiento. El
+    // saldo quedaba desactualizado hasta el próximo ajuste manual.
+    if(tipoMov==='ingreso') state.cuentas[destino.id]=(state.cuentas[destino.id]||0)+monto;
+    else state.cuentas[destino.id]=(state.cuentas[destino.id]||0)-monto;
     pushMovimiento(mv);
+    refCreado={movId:mv.id};
     if(descSelId&&tipoMov!=='ingreso') aplicarDescuentoPF(descSelId, desc, monto, mv.id, fecha, currency);
   } else if(cuotas){
     // Compra a cuotas marcada al editar un pendiente del banco — mismo
@@ -32271,6 +32383,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
       t.movs[mk].push(nuevoTc);
     }
     logActividad('tc_consumo', `Editado y aprobado desde correo del banco: ${desc} a ${numCuotas} cuotas (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId:t.id, grupoCuotaId});
+    refCreado={tarjetaId:t.id, grupoCuotaId};
   } else {
     const t=getTarjeta(destino.id);
     if(!t){ alert('Esa tarjeta ya no existe — selecciona otra.'); return false; }
@@ -32281,9 +32394,10 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     if(nota) nuevoTc.note=nota;
     if(ubPend) nuevoTc.ubicacion=ubPend;
     t.movs[monthKey].push(nuevoTc);
+    refCreado={tarjetaId:t.id, monthKey, consumoId:nuevoTc.id};
     if(descSelId&&tipoMov!=='ingreso') aplicarDescuentoPF(descSelId, desc, monto, nuevoTc.id, fecha, currency);
   }
-  logActividad('pendiente_banco_aprobado', `Aprobado desde correo del banco: ${desc} — ${currency==='USD'?'$':'S/'} ${numFmtSigned(monto,2)}`, {pendienteId:p.id});
+  logActividad('pendiente_banco_aprobado', `Aprobado desde correo del banco: ${desc} — ${currency==='USD'?'$':'S/'} ${numFmtSigned(monto,2)}`, {pendienteId:p.id, pSnapshot:{...p}, ...refCreado});
   const pfMarcado=pfMarcarTrasAprobar(p,destino,tipoMov,monto,currency,fecha);
   saveState();
   quitarPendientesBanco([p.id],'aprobado');
@@ -32708,12 +32822,26 @@ function quitarPendientesBanco(ids, accion){
   if(pageEl && pageEl.classList.contains('active')) renderAprobacionesBanco();
   return avisar.then(()=>Promise.all(lista.map(id=>DOC_REF.collection('pendientesBanco').doc(id).delete().catch(e=>console.warn('No se pudo borrar el pendiente:', e))))).catch(e=>console.warn('No se pudieron borrar los pendientes:', e));
 }
+// Repone un pendiente de "🔔 Aprobaciones" que se había quitado (al
+// aprobarlo o al descartarlo) — localmente, para que reaparezca en la lista
+// de inmediato, y además (best-effort) en Firestore, porque `pendientesBanco`
+// se resincroniza solo desde ahí (ver el listener de 'pendientesBanco' más
+// abajo) y si no se escribe allá un refresco posterior lo volvería a hacer
+// desaparecer.
+function _restaurarPendienteBanco(snapshot){
+  if(!snapshot) return;
+  if(!pendientesBanco.some(x=>x.id===snapshot.id)) pendientesBanco.unshift(snapshot);
+  try{ updateAprobacionesBadge(); }catch(e){}
+  try{ const pageEl=document.getElementById('page-aprobaciones'); if(pageEl&&pageEl.classList.contains('active')) renderAprobacionesBanco(); }catch(e){}
+  try{ if(DOC_REF) DOC_REF.collection('pendientesBanco').doc(snapshot.id).set(snapshot).catch(e=>console.warn('No se pudo restaurar el pendiente en la base:', e)); }catch(e){ console.warn('No se pudo restaurar el pendiente en la base:', e); }
+}
 function eliminarPendiente(id){
   const p=pendientesBanco.find(x=>x.id===id);
   if(!p) return;
   const quien = p.descripcion || (p.noReconocido?('correo sin reconocer de '+(p.banco||'?')):'este movimiento');
   if(!confirm(`¿Eliminar "${quien}"? No se va a registrar ningún movimiento (útil si ya lo cargaste a mano, si no corresponde a un gasto real, o si el correo no trae nada usable).`)) return;
   quitarPendientesBanco([id],'eliminado');
+  logActividad('pendiente_banco_eliminado', `Descartado de Aprobaciones: ${quien}`, {pSnapshot:{...p}});
 }
 // Borra TODOS los pendientes de una sola vez (útil tras un mal arranque del
 // Apps Script que procesó correos viejos de golpe) — nunca toca movimientos
@@ -32725,9 +32853,10 @@ function vaciarTodosPendientes(){
   if(!DOC_REF){ alert('No se pudo conectar con la base de datos — intenta de nuevo en un momento.'); return; }
   const coleccion = DOC_REF.collection('pendientesBanco');
   const ids = pendientesBanco.map(p=>p.id);
+  const snapshotTodos=pendientesBanco.map(p=>({...p}));
   avisarBotPendientes(ids,'eliminado')
   .then(()=>_commitEnChunks(ids, (batch, id)=>batch.delete(coleccion.doc(id))))
-  .then(()=>toast(`✅ ${ids.length} pendiente(s) eliminado(s)`))
+  .then(()=>{ logActividad('pendiente_banco_vaciado', `Se vació "Aprobaciones" (${snapshotTodos.length} pendiente${snapshotTodos.length===1?'':'s'})`, {pendientesSnapshot:snapshotTodos}); toast(`✅ ${ids.length} pendiente(s) eliminado(s)`); })
   .catch(e=>{ console.warn('Error al vaciar pendientes:', e); alert('Hubo un error al vaciar los pendientes — revisa la consola o intenta de nuevo.'); });
 }
 
@@ -34177,6 +34306,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.21",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 Aprobar un pendiente de «🔔 Aprobaciones» directo a una cuenta (no tarjeta) no actualizaba el saldo de esa cuenta — se creaba el movimiento, pero el dinero no se sumaba ni se restaba. Corregido.",
+   "🐛 Varios «deshacer» más de Actividad Reciente que no existían: aprobar un pendiente de Aprobaciones (a cuenta, a tarjeta o a cuotas), descartar un pendiente, y vaciar toda la lista de Aprobaciones; quitar la venta de una operación de cambio de moneda o eliminarla completa; eliminar un registro del tracker de tipo de cambio; y el vínculo a un descuento de pago frecuente o a una deuda que se quita al cambiarlo al editar un movimiento/consumo."
+  ]
+ },
  {
   "v": "v2.59.20",
   "fecha": "02/12/26",
