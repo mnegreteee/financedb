@@ -4853,8 +4853,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.15';
-const APP_VERSION_DATE = '30/11/26 - 20:44'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.16';
+const APP_VERSION_DATE = '01/12/26 - 23:07'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🧪 SOLO EN BETA — Tarjetas: el «Resumen Global» ahora tiene un filtro de periodo (Este año, últimos 12/6/3 meses, año pasado, todo el historial) para que la tabla no crezca sin límite, más una fila de «Total del periodo» (deuda, pagado y pendiente en soles y dólares) para saber cuánto gastaste en el rango elegido.';
 
 // ══════════════════════════════════════════════════════
@@ -28560,11 +28560,40 @@ function dmVincularPF(pfId){
     const otra=dmDelPF(pfId);
     if(otra&&otra.id!==d.id){ if(!confirm('«'+otra.nombre+'» ya usa ese pago frecuente. ¿Pasarlo a «'+d.nombre+'»?')){ dmPintarVinculo(d); return; } delete otra.pfId; }
     d.pfId=pfId;
-    // Sincronización inicial SOLO del mes en curso (no toca el historial): si la cuota de este mes ya está pagada, marca el mes del pago frecuente.
+    // Sincronización inicial: en los DOS sentidos, para que vincular algo con
+    // historial propio (en cualquiera de los dos lados) no deje a mitad de
+    // camino ninguna cuota o mes ya pagado.
+    // 1) Deuda → PF, solo el mes en curso (no se toca el resto del historial
+    //    de la deuda): si la cuota de ESTE mes ya está pagada, marca el mes
+    //    del pago frecuente.
     const pf=dmPFDe(d);
-    if(pf){ if(!pf.pagosRegistrados) pf.pagosRegistrados={}; const mkAct=mesActualKey();
-      (d.cuotas||[]).filter(c=>c.pagado&&!c.viaPF).forEach(c=>{ if(dmMesPFDeCuota(pf,c)===mkAct && !pf.pagosRegistrados[mkAct]) pf.pagosRegistrados[mkAct]={monto:Number(c.monto)||0,fecha:c.fecha||todayISO(),viaDM:true}; }); }
-    toast('🔗 Vinculado con «'+((pf&&pf.nombre)||'pago frecuente')+'»');
+    let nCuotasMarcadas=0;
+    if(pf){
+      if(!pf.pagosRegistrados) pf.pagosRegistrados={};
+      const mkAct=mesActualKey();
+      (d.cuotas||[]).filter(c=>c.pagado&&!c.viaPF).forEach(c=>{ if(dmMesPFDeCuota(pf,c)===mkAct && !pf.pagosRegistrados[mkAct]) pf.pagosRegistrados[mkAct]={monto:Number(c.monto)||0,fecha:c.fecha||todayISO(),viaDM:true}; });
+      // 2) PF → Deuda, todo el historial: si el pago frecuente YA tenía meses
+      //    pagados de ANTES de vincularlo (p.ej. se vino usando suelto, sin
+      //    vínculo, durante varios meses), esas cuotas de la deuda nunca se
+      //    habían marcado — se tildan ahora, una por cada mes con un pago
+      //    real registrado (se ignoran los que acaban de salir del paso 1,
+      //    que son sintéticos, no pagos reales).
+      // Reportado por Miguel 01/12/26: vinculó «Cochera» con meses ya
+      // pagados hasta enero 2027 y las cuotas de Deudas Mayores seguían sin
+      // marcar.
+      Object.keys(pf.pagosRegistrados).sort().forEach(mk=>{
+        const reg=pf.pagosRegistrados[mk];
+        if(reg&&reg.viaDM) return;
+        // Si ya hay una cuota marcada como "vía este mes del PF" (viaPF===mk)
+        // no se reintenta: dmCuotaDePFMes busca la PRIMERA cuota NO pagada
+        // en la ventana de fecha, así que reprocesar un mes ya resuelto (p.ej.
+        // al des-vincular y re-vincular el mismo PF) agarraría por error la
+        // cuota SIGUIENTE (la del mes de al lado) en vez de no hacer nada.
+        if((d.cuotas||[]).some(c=>c.viaPF===mk)) return;
+        if(pfMarcarCuotaDM(pf,mk)) nCuotasMarcadas++;
+      });
+    }
+    toast('🔗 Vinculado con «'+((pf&&pf.nombre)||'pago frecuente')+'»'+(nCuotasMarcadas?' · se marcaron '+nCuotasMarcadas+' cuota(s) de la deuda como pagadas':''));
   } else { delete d.pfId; toast('Vínculo quitado'); }
   saveState(); renderDMDetail(); try{ renderPagosFrecuentes(); }catch(e){}
   logActividad('deuda_mayor_pf_vinculado', pfId?'Deuda vinculada a un pago frecuente':'Vínculo con pago frecuente quitado', {dmId:d.id, pfIdAntes:pfIdAntesDVP});
@@ -34174,6 +34203,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.60.16",
+  "fecha": "01/12/26",
+  "cambios": [
+   "🐛 Deudas Mayores ↔ Pago frecuente vinculado: al vincular una deuda con un pago frecuente que YA tenía meses pagados de antes (p.ej. lo usaste suelto un tiempo y recién después lo vinculaste a la deuda), esos meses nunca marcaban la cuota correspondiente en Deudas Mayores — el vínculo solo sincronizaba hacia adelante desde el momento de vincularlo, nunca hacia atrás. Reportado por Miguel: el pago frecuente «Cochera» tenía 3 meses pagados (incluido uno adelantado a enero 2027) y en Deudas Mayores ninguna de esas 3 cuotas aparecía marcada. Ahora, al vincular (o re-vincular, quitando y volviendo a elegir el mismo pago frecuente), también se revisa TODO el historial del pago frecuente y se tilda cada cuota que le corresponda a un mes ya pagado — con un aviso de cuántas cuotas se marcaron."
+  ]
+ },
  {
   "v": "v2.60.15",
   "fecha": "30/11/26",
