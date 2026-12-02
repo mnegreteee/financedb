@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.14';
-const APP_VERSION_DATE = '01/12/26 - 23:07'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Deudas Mayores ↔ Pago frecuente vinculado: al vincular una deuda con un pago frecuente que ya tenía meses pagados de antes, esos meses no marcaban la cuota correspondiente en Deudas Mayores (el vínculo solo sincronizaba hacia adelante desde el momento de vincularlo). Ahora, al vincular o re-vincular, también revisa todo el historial del pago frecuente y tilda cada cuota que corresponda a un mes ya pagado.';
+const APP_VERSION = 'v2.59.15';
+const APP_VERSION_DATE = '01/12/26 - 23:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '💡 Deudas Mayores ↔ Pago frecuente vinculado: cuando la deuda se queda sin ninguna cuota pendiente, el pago frecuente vinculado ahora se elimina solo — ya no tiene sentido seguir registrándolo mes a mes por algo que ya terminaste de pagar. Queda un aviso en pantalla, y se puede deshacer desde Actividad Reciente igual que cualquier otro borrado de pago frecuente.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -28251,6 +28251,7 @@ function pfMarcarCuotaDM(pf,mk){
     const dm=dmDelPF(pf.id); if(!dm) return null;
     const c=dmCuotaDePFMes(dm,pf,mk); if(!c) return null;
     c.pagado=true; c.viaPF=mk;
+    dmBorrarPFSiTerminada(dm);
     return {dmId:dm.id,dmNombre:dm.nombre,cuota:c.numero};
   }catch(e){ console.warn('pfMarcarCuotaDM:',e); return null; }
 }
@@ -28263,11 +28264,34 @@ function dmSyncPFDesdeCuota(d,c,checked){
   if(checked){
     if(r) return null;
     pf.pagosRegistrados[mk]={monto:Number(c.monto)||0,fecha:todayISO(),viaDM:true};
+    dmBorrarPFSiTerminada(d);
     return {pfMarcaId:pf.id,pfMarcaMk:mk,pfNombre:pf.nombre};
   }
   if(r&&r.viaDM){ delete pf.pagosRegistrados[mk]; return null; }
   if(r) toast('El pago frecuente «'+pf.nombre+'» sigue marcado: tiene un gasto registrado (deshaz ese pago desde Actividad).');
   return null;
+}
+// Si la deuda ya se quedó sin ninguna cuota pendiente (por cualquier vía:
+// pagar el pago frecuente, tildar la última cuota a mano, adelantar cuotas,
+// o liquidarla) y sigue vinculada a un pago frecuente, se lo borra solo — ya
+// no tiene sentido seguir registrando un pago mensual por algo que ya se
+// terminó de pagar. Se puede deshacer desde Actividad Reciente, igual que
+// cualquier otro borrado de pago frecuente (queda el pfSnapshot completo).
+// Pedido por Miguel 01/12/26 ("¿puedes hacer que el pago frecuente se
+// elimine [al terminar de pagar la deuda]?").
+function dmBorrarPFSiTerminada(d){
+  try{
+    if(!d||!d.pfId) return;
+    if(dmNoPagadas(d).length) return; // aún quedan cuotas pendientes
+    const pf=(state.pagosFrecuentes||[]).find(p=>p.id===d.pfId);
+    if(!pf) return;
+    state.pagosFrecuentes=(state.pagosFrecuentes||[]).filter(p=>p.id!==pf.id);
+    delete d.pfId;
+    if(Array.isArray(state.cuotasReposicion)) state.cuotasReposicion=state.cuotasReposicion.filter(r=>r.pfId!==pf.id);
+    logActividad('pago_frecuente_eliminado', `Pago frecuente eliminado automáticamente (la deuda «${d.nombre}» ya quedó sin cuotas pendientes): ${pf.nombre}`, {pfSnapshot:pf, dmId:d.id});
+    setTimeout(()=>toast('🏁 «'+d.nombre+'» ya no tiene cuotas pendientes — se eliminó el pago frecuente «'+pf.nombre+'» vinculado (puedes deshacerlo desde Actividad Reciente)'),1800);
+    try{ renderPagosFrecuentes(); }catch(e){}
+  }catch(e){ console.warn('dmBorrarPFSiTerminada:',e); }
 }
 function dmPintarVinculo(d){
   const box=document.getElementById('dm-pf-link'); if(!box) return;
@@ -28664,10 +28688,10 @@ function dmAplicarLiquidacion(){
   pushMovimiento({id:movId,type:'expense',desc:'Liquidación deuda — '+d.nombre,amount:dmR2(monto),account:cuenta,date:fecha,currency:d.currency,cat:d.cat||'💰 Préstamos'});
   if(!Array.isArray(d.amortizaciones)) d.amortizaciones=[];
   d.amortizaciones.push(reg);
-  const pf=dmPFDe(d);
   logActividad('deuda_mayor_liquidacion',`Deuda liquidada de una vez: ${d.nombre} ${dmFmt(monto,d.currency)} desde ${accLabel(cuenta)}`,{deudaMayorId:d.id,movId,cuenta});
+  dmBorrarPFSiTerminada(d); // si quedó vinculada a un pago frecuente, se borra solo (con su propio aviso)
   saveState(); closeDMLiquidarModal(); openDMDetail(d.id);
-  toast('🏁 «'+d.nombre+'» liquidada — se registró el gasto en «'+accLabel(cuenta)+'»'+(pf?' · recuerda pausar o borrar el pago frecuente «'+pf.nombre+'» vinculado, ya no hay más cuotas que pagar':''));
+  toast('🏁 «'+d.nombre+'» liquidada — se registró el gasto en «'+accLabel(cuenta)+'»');
   try{ renderPagosFrecuentes(); }catch(e){}
 }
 function dmDeshacerLiquidacion(id){
@@ -28735,7 +28759,7 @@ function dmAplicarAdelanto(){
   const pf=dmPFDe(d);
   let msg='⏩ '+n+' cuota'+(n>1?'s':'')+' adelantada'+(n>1?'s':'');
   if(pfSincs.length) msg+=' · también marcado como pagado en «'+pfSincs[0].pfNombre+'» ('+pfSincs.map(x=>x.pfMarcaMk).join(', ')+')';
-  if(quedaPendiente&&pf) msg+=' · «'+d.nombre+'» ya quedó sin cuotas pendientes — recuerda pausar o borrar el pago frecuente «'+pf.nombre+'» vinculado';
+  if(quedaPendiente&&pf) msg+=' · «'+d.nombre+'» ya quedó sin cuotas pendientes — recuerda pausar o borrar el pago frecuente «'+pf.nombre+'» vinculado'; // normalmente ya no se da: dmSyncPFDesdeCuota ya lo borra solo si terminó
   toast(msg);
   try{ renderPagosFrecuentes(); }catch(e){}
 }
@@ -33934,6 +33958,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.15",
+  "fecha": "01/12/26",
+  "cambios": [
+   "💡 Deudas Mayores ↔ Pago frecuente vinculado: cuando la deuda se queda sin ninguna cuota pendiente (al pagar el pago frecuente, al tildar la última cuota a mano, al adelantar cuotas, o al liquidarla de un pago), el pago frecuente vinculado ahora se elimina solo — ya no tiene sentido seguir registrándolo mes a mes por algo que ya terminaste de pagar. Queda un aviso en pantalla, y se puede deshacer desde Actividad Reciente igual que cualquier otro borrado de pago frecuente. Pedido por Miguel."
+  ]
+ },
  {
   "v": "v2.59.14",
   "fecha": "01/12/26",
