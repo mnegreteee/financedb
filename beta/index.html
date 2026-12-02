@@ -4853,8 +4853,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.18';
-const APP_VERSION_DATE = '01/12/26 - 23:55'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.19';
+const APP_VERSION_DATE = '02/12/26 - 00:40'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🧪 SOLO EN BETA — Tarjetas: el «Resumen Global» ahora tiene un filtro de periodo (Este año, últimos 12/6/3 meses, año pasado, todo el historial) para que la tabla no crezca sin límite, más una fila de «Total del periodo» (deuda, pagado y pendiente en soles y dólares) para saber cuánto gastaste en el rango elegido.';
 
 // ══════════════════════════════════════════════════════
@@ -5807,6 +5807,23 @@ function eliminarActividad(logId){
       if(ref.pfSnapshot){
         if(!state.pagosFrecuentes) state.pagosFrecuentes=[];
         state.pagosFrecuentes.push(ref.pfSnapshot);
+      }
+    } else if(entry.tipo==='pago_frecuente_desregistrado'){
+      // Deshace pfDesregistrarDesdeOrigen (se borró el movimiento/consumo que
+      // había "pagado" ese mes): vuelve a dejar el mes marcado y, si
+      // corresponde, la cuota de Deuda Mayor vinculada otra vez pagada. OJO:
+      // esto NO recrea el movimiento/consumo que se borró (ese se deshace por
+      // separado, desde su propia entrada "Movimiento eliminado"/"Consumo
+      // eliminado" en Actividad) — solo repone el registro del pago frecuente.
+      const pfDes=(state.pagosFrecuentes||[]).find(p=>p.id===ref.pfId);
+      if(pfDes && ref.registroAnterior){
+        if(!pfDes.pagosRegistrados) pfDes.pagosRegistrados={};
+        pfDes.pagosRegistrados[ref.periodoKey]=ref.registroAnterior;
+      }
+      if(ref.dmId && ref.cuotaNumero!=null){
+        const dmDes=(state.deudasMayores||[]).find(d=>d.id===ref.dmId);
+        const cDes=dmDes&&(dmDes.cuotas||[]).find(x=>x.numero===ref.cuotaNumero);
+        if(cDes){ cDes.pagado=true; cDes.viaPF=ref.periodoKey; }
       }
     } else if(entry.tipo==='pago_frecuente_registrado'){
       const pfReg=(state.pagosFrecuentes||[]).find(p=>p.id===ref.pfId);
@@ -12663,6 +12680,8 @@ function deleteMovimiento(id,e){
   [m,par].filter(Boolean).forEach(x=>{
     revertAccount(x);_movimientosBorradosExplicitamente.push(x.id);
     logActividad('movimiento_eliminado', `${x.desc} — ${x.currency==='USD'?'$':'S/'} ${numFmtSigned(Number(x.amount),2)} (${x.account})`, {movimientoSnapshot:x});
+    const deshecho=pfDesregistrarDesdeOrigen(x.id, x.desc, x.date, Number(x.amount));
+    if(deshecho) setTimeout(()=>toast('↩️ «'+deshecho.pf.nombre+'» volvió a quedar pendiente ese mes'+(deshecho.cuotaInfo?' (y la cuota #'+deshecho.cuotaInfo.cuotaNumero+' de «'+deshecho.cuotaInfo.dmNombre+'» también)':'')+' (puedes deshacerlo desde Actividad Reciente)'),1800);
   });
   const ids=new Set([m,par].filter(Boolean).map(x=>x.id));
   state.movimientos=state.movimientos.filter(x=>!ids.has(x.id));
@@ -19461,6 +19480,8 @@ function eliminarUnConsumoDeTarjeta(t, monthKey, movId){
   if(consumoBorrado){
     const symTC=consumoBorrado.currency==='USD'?'$':'S/';
     logActividad('tc_consumo_eliminado', `${consumoBorrado.desc} — ${symTC} ${numFmtSigned(Number(consumoBorrado.monto),2)} (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId:currentTCId, monthKey, consumoSnapshot:consumoBorrado});
+    const deshecho=pfDesregistrarDesdeOrigen(consumoBorrado.id, consumoBorrado.desc, consumoBorrado.fecha, Number(consumoBorrado.monto));
+    if(deshecho) setTimeout(()=>toast('↩️ «'+deshecho.pf.nombre+'» volvió a quedar pendiente ese mes'+(deshecho.cuotaInfo?' (y la cuota #'+deshecho.cuotaInfo.cuotaNumero+' de «'+deshecho.cuotaInfo.dmNombre+'» también)':'')+' (puedes deshacerlo desde Actividad Reciente)'),1800);
   }
 }
 // Elimina TODAS las cuotas de una compra (todos los meses), no solo la que
@@ -24523,10 +24544,15 @@ function pfDiaLabel(diaPago, diasEnMes){
   return diaPago==='ultimo' ? `el último día del mes (${diasEnMes})` : `el día ${diaPago}`;
 }
 
-// Si editas el monto/fecha de un movimiento (o consumo de tarjeta) que salió de un pago/ingreso frecuente, el registro del
-// frecuente («Recibido / Pagado» y su historial 📅) toma el valor nuevo. Se busca por el vínculo de la actividad y, si no,
-// por nombre + fecha + monto anteriores.
-function pfSincronizarDesdeOrigen(origenId, descAntes, fechaAntes, montoAntes, fechaNueva, montoNuevo){
+// Localiza qué pago/ingreso frecuente (y qué mes/periodoKey) generó un
+// movimiento o consumo de tarjeta dado, para poder sincronizar ese registro
+// cuando el movimiento/consumo se edita o se borra. Se busca primero por el
+// vínculo que dejó la propia actividad al crearlo (ref.movId/consumoId +
+// ref.pfId/periodoKey); si no hay esa entrada (datos viejos, de antes de que
+// existiera el vínculo), se cae a buscar por nombre + fecha + monto
+// anteriores. Devuelve {pf,k} o null. Usado tanto para editar (abajo) como
+// para deshacer el registro al borrar el origen (pfDesregistrarDesdeOrigen).
+function pfUbicarRegistroPorOrigen(origenId, descAntes, fechaAntes, montoAntes){
   try{
     const pfs=state.pagosFrecuentes||[]; let hit=null;
     const lg=(state.actividadLog||[]).find(a=>a&&a.ref&&a.ref.pfId&&(a.ref.movId===origenId||a.ref.consumoId===origenId));
@@ -24537,9 +24563,48 @@ function pfSincronizarDesdeOrigen(origenId, descAntes, fechaAntes, montoAntes, f
       if(!k) k=Object.keys(pf.pagosRegistrados).find(x=>{ const r=pf.pagosRegistrados[x]; return r&&r.fecha===fechaAntes&&Math.abs((Number(r.monto)||0)-Number(montoAntes))<0.005; })||null;
       if(k) hit={pf,k};
     });
+    return hit;
+  }catch(e){ return null; }
+}
+// Si editas el monto/fecha de un movimiento (o consumo de tarjeta) que salió de un pago/ingreso frecuente, el registro del
+// frecuente («Recibido / Pagado» y su historial 📅) toma el valor nuevo. Se busca por el vínculo de la actividad y, si no,
+// por nombre + fecha + monto anteriores.
+function pfSincronizarDesdeOrigen(origenId, descAntes, fechaAntes, montoAntes, fechaNueva, montoNuevo){
+  try{
+    const hit=pfUbicarRegistroPorOrigen(origenId, descAntes, fechaAntes, montoAntes);
     if(!hit) return false;
     const r=hit.pf.pagosRegistrados[hit.k]; r.monto=Number(montoNuevo); r.fecha=fechaNueva; return true;
   }catch(e){ return false; }
+}
+// Si BORRAS el movimiento (o consumo de tarjeta) que un pago/ingreso
+// frecuente había creado para "pagar" un mes, ese mes deja de estar pagado:
+// se quita de pagosRegistrados (vuelve a verse "Pendiente") y, si esa cuota
+// también había marcado como pagada una cuota de Deuda Mayor vinculada
+// (viaPF===ese mes), esa cuota vuelve a quedar pendiente también. Sin esto,
+// borrar el movimiento dejaba al pago frecuente y a la deuda "pagados" de
+// mentira. Queda logeado para poder deshacerlo desde Actividad Reciente.
+// Pedido por Miguel 02/12/26: "quiero que[,] [si] borr[o] el
+// movimiento/consumo[,] se desmarqu[e] que el pago/ingreso frecuente se
+// pagó" — la única forma de "desmarcar" un registro con dinero real detrás
+// es borrando el movimiento/consumo que lo generó (no hay otro botón para
+// eso), así que ambas frases describen la misma acción.
+function pfDesregistrarDesdeOrigen(origenId, descAntes, fechaAntes, montoAntes){
+  try{
+    const hit=pfUbicarRegistroPorOrigen(origenId, descAntes, fechaAntes, montoAntes);
+    if(!hit) return null;
+    const {pf,k}=hit;
+    const registroAnterior={...pf.pagosRegistrados[k]};
+    delete pf.pagosRegistrados[k];
+    let cuotaInfo=null;
+    const dm=dmDelPF(pf.id);
+    if(dm){
+      const c=(dm.cuotas||[]).find(x=>x.viaPF===k);
+      if(c){ c.pagado=false; delete c.viaPF; cuotaInfo={dmId:dm.id, dmNombre:dm.nombre, cuotaNumero:c.numero}; }
+    }
+    logActividad('pago_frecuente_desregistrado', `${pf.nombre} — se deshizo el pago de ${k} (se borró el movimiento/consumo de origen)`, {pfId:pf.id, periodoKey:k, registroAnterior, dmId:cuotaInfo?cuotaInfo.dmId:null, cuotaNumero:cuotaInfo?cuotaInfo.cuotaNumero:null});
+    try{ renderPagosFrecuentes(); }catch(e){}
+    return {pf, k, cuotaInfo};
+  }catch(e){ console.warn('pfDesregistrarDesdeOrigen:',e); return null; }
 }
 // Corrige registros que ya quedaron desfasados (editaste el movimiento antes de que existiera la sincronización):
 // si UN solo movimiento «pf-mov-…» con el nombre del frecuente y la fecha del registro tiene otro monto, se alinea.
@@ -34251,6 +34316,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.60.19",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 Si borrabas el movimiento (o el consumo de tarjeta) con el que un Pago/Ingreso frecuente había «pagado» un mes, ese mes se quedaba marcado como pagado igual — y si estaba vinculado a una Deuda Mayor, la cuota correspondiente también se quedaba tildada de mentira. Ahora, al borrar ese movimiento/consumo, el mes vuelve a quedar pendiente en el pago frecuente y, si corresponde, la cuota de la deuda también se destilda — todo deshacible desde Actividad Reciente. Pedido por Miguel."
+  ]
+ },
  {
   "v": "v2.60.18",
   "fecha": "01/12/26",
