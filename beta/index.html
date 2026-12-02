@@ -3294,12 +3294,12 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 <div class="page" id="page-aprobaciones">
 <div class="container">
 
-  <div class="section-header" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-    <div class="section-title">🔔 Aprobaciones</div>
-    <div style="display:flex;gap:6px;align-items:center">
-      <button class="config-action-btn neutral" style="font-size:10px" onclick="abrirCorreosImportantesModal()">📬 Correos importantes</button>
-      <button class="config-action-btn neutral" style="font-size:10px" onclick="abrirCorreosIgnoradosModal()">🚫 Correos ignorados</button>
-      <button id="btn-vaciar-pendientes" class="config-action-btn danger" style="font-size:10px;display:none" onclick="vaciarTodosPendientes()">🗑 Vaciar todos</button>
+  <div class="section-header" style="margin-bottom:16px;display:flex;align-items:center;gap:8px">
+    <div class="section-title" style="flex-shrink:0">🔔 Aprobaciones</div>
+    <div style="display:flex;gap:6px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;flex:1;min-width:0">
+      <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosImportantesModal()">📬 Correos importantes</button>
+      <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosIgnoradosModal()">🚫 Correos ignorados</button>
+      <button id="btn-vaciar-pendientes" class="config-action-btn danger" style="font-size:10px;display:none;flex-shrink:0" onclick="vaciarTodosPendientes()">🗑 Vaciar todos</button>
     </div>
   </div>
 
@@ -4853,9 +4853,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.24';
-const APP_VERSION_DATE = '02/12/26 - 07:45'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Editar un movimiento ya existente (monto, cuenta, fecha, etc.) no quedaba registrado en «Actividad Reciente» ni se podía deshacer — solo crear o borrar un movimiento quedaba ahí. Ahora editar también queda registrado, con un «deshacer» que restaura todos los campos y el saldo (incluyendo la otra pata si era una transferencia entre cuentas).';
+const APP_VERSION = 'v2.60.25';
+const APP_VERSION_DATE = '02/12/26 - 08:12'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 En Aprobaciones, los botones «Correos importantes» / «Correos ignorados» / «Vaciar todos» se salían de la pantalla en celular (quedaban cortados, sin forma de llegar a ellos). Ahora esa fila se desliza horizontalmente, igual que otras secciones de la app.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34602,6 +34602,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.60.25",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 En Aprobaciones, la fila de botones «📬 Correos importantes», «🚫 Correos ignorados» y «🗑 Vaciar todos» se salía de los bordes de la pantalla en celular — el botón de «Correos ignorados» y el de «Vaciar todos» quedaban cortados y era imposible tocarlos. Ahora esa fila se desliza horizontalmente (igual que las pestañas del menú o los filtros de Lista de Compras), sin salirse nunca de la pantalla."
+  ]
+ },
  {
   "v": "v2.60.24",
   "fecha": "02/12/26",
