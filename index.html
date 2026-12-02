@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.17';
-const APP_VERSION_DATE = '02/12/26 - 00:40'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Si borrabas el movimiento o consumo de tarjeta con el que un Pago/Ingreso frecuente había «pagado» un mes, ese mes (y la cuota de Deuda Mayor vinculada, si tenía) se quedaba marcado como pagado de mentira. Ahora se destilda solo, deshacible desde Actividad Reciente.';
+const APP_VERSION = 'v2.59.18';
+const APP_VERSION_DATE = '02/12/26 - 01:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 3 vínculos colgantes más, limpiados al borrar lo que los originaba: Pago Frecuente↔concepto de Hogar, Categoría↔presupuesto, y Tarjeta↔accesos rápidos. Las 3 se pueden deshacer desde Actividad Reciente.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5618,6 +5618,10 @@ function eliminarActividad(logId){
         if(!state.tarjetas) state.tarjetas=[];
         state.tarjetas.push(snap);
       }
+      if(Array.isArray(ref.consumosFrecSnapshot) && ref.consumosFrecSnapshot.length){
+        if(!Array.isArray(state.consumosFrecuentes)) state.consumosFrecuentes=[];
+        ref.consumosFrecSnapshot.forEach(cf=>{ if(!state.consumosFrecuentes.some(x=>x.id===cf.id)) state.consumosFrecuentes.push(cf); });
+      }
     } else if(entry.tipo==='cuenta_eliminada'){
       const nombre=ref.cuentaNombre;
       const snap=ref.cuentaSnapshotWeb||ref.cuentaSnapshot;
@@ -5878,6 +5882,10 @@ function eliminarActividad(logId){
       if(ref.categoriaColorBorrado){
         if(!state.customCategorias) state.customCategorias={};
         state.customCategorias[ref.categoriaNombre]=ref.categoriaColorBorrado;
+      }
+      if(ref.categoriaBudgetBorrado!=null){
+        if(!state.budgets) state.budgets={};
+        state.budgets[ref.categoriaNombre]=ref.categoriaBudgetBorrado;
       }
     } else if(entry.tipo==='acceso_rapido_editado'){
       if(ref.snapshotAntes){
@@ -6821,6 +6829,8 @@ function migrateState(){
   // que deletePagoFrecuente() limpiara esto) — se quita el vínculo solo, en
   // vez de dejar oculto el botón "＋ Crear pago frecuente para esta deuda".
   (state.deudasMayores||[]).forEach(d=>{ if(d.pfId&&!(state.pagosFrecuentes||[]).some(p=>p.id===d.pfId)) delete d.pfId; });
+  // Igual auto-reparación para un concepto de Hogar con pfId colgante.
+  if(state.hogar&&Array.isArray(state.hogar.conceptos)) state.hogar.conceptos.forEach(c=>{ if(c.pfId&&!(state.pagosFrecuentes||[]).some(p=>p.id===c.pfId)) delete c.pfId; });
   // Auto-reparación: vínculos creados ANTES de este fix guardaron `pf.mesInicio`
   // con el mk de FACTURACIÓN de la cuota (ver getBillingMonthKey), que en
   // tarjetas con ciclo inicio/cierre desfasado del mes calendario (ej. BBVA)
@@ -16974,7 +16984,13 @@ function deleteCategoria(name){
   if(!confirm(`¿Eliminar la categoría "${name}"? Los movimientos que ya la tengan asignada la conservarán en su historial, pero ya no podrás elegirla para nuevos.`)) return;
   const colorBorrado=state.customCategorias?state.customCategorias[name]:null;
   if(state.customCategorias) delete state.customCategorias[name];
-  if(colorBorrado) logActividad('categoria_eliminada', `Categoría eliminada: ${name}`, {categoriaNombre:name, categoriaColorBorrado:colorBorrado});
+  // Si esta categoría tenía un presupuesto asignado, se borra con ella — si
+  // no, quedaba un presupuesto "huérfano" bajo un nombre de categoría que ya
+  // no existe (renameCategoriaEverywhere sí lo migra al renombrar, pero al
+  // BORRAR no se estaba limpiando).
+  const budgetBorrado=(state.budgets&&state.budgets[name]!==undefined)?state.budgets[name]:null;
+  if(state.budgets) delete state.budgets[name];
+  if(colorBorrado||budgetBorrado!=null) logActividad('categoria_eliminada', `Categoría eliminada: ${name}`, {categoriaNombre:name, categoriaColorBorrado:colorBorrado, categoriaBudgetBorrado:budgetBorrado});
   saveState();
   renderCategoriasList();
   updateCategorySelects();
@@ -19572,7 +19588,13 @@ function deleteTCCard(){
   if(!confirm('¿Eliminar esta tarjeta y todos sus movimientos?')) return;
   const tarjetaBorrada=getTarjeta(tid);
   state.tarjetas=(state.tarjetas||[]).filter(t=>t.id!==tid);
-  if(tarjetaBorrada) logActividad('tarjeta_eliminada', `Tarjeta eliminada: ${tarjetaBorrada.banco}${tarjetaBorrada.cat?' '+tarjetaBorrada.cat:''} (con todo su historial de consumos)`, {tarjetaSnapshot:tarjetaBorrada});
+  // Los accesos rápidos (consumosFrecuentes) que apuntaban a esta tarjeta
+  // quedan huérfanos si no se limpian — ya no habría dónde registrar ese
+  // consumo. Se borran junto con la tarjeta (snapshot guardado en la misma
+  // entrada de Actividad para poder restaurarlos si se deshace el borrado).
+  const consumosFrecBorrados=(state.consumosFrecuentes||[]).filter(cf=>cf.tarjetaId===tid);
+  if(consumosFrecBorrados.length) state.consumosFrecuentes=(state.consumosFrecuentes||[]).filter(cf=>cf.tarjetaId!==tid);
+  if(tarjetaBorrada) logActividad('tarjeta_eliminada', `Tarjeta eliminada: ${tarjetaBorrada.banco}${tarjetaBorrada.cat?' '+tarjetaBorrada.cat:''} (con todo su historial de consumos)`, {tarjetaSnapshot:tarjetaBorrada, consumosFrecSnapshot:consumosFrecBorrados});
   saveState(); closeTCConfigModal();
   if(currentTCId===tid){ closeTCDetail(); } else { renderTarjetas(); }
 }
@@ -24270,6 +24292,11 @@ function deletePagoFrecuente(){
   // frecuente para esta deuda" se queda oculto sin explicación (solo revisa
   // si pfId existe, no si el pago frecuente al que apunta sigue vivo).
   (state.deudasMayores||[]).forEach(d=>{ if(d.pfId===id) delete d.pfId; });
+  // Igual para un concepto de Hogar enlazado a este pago frecuente — el
+  // concepto sigue funcionando por su cuenta (ya avisa en pantalla si el
+  // vínculo está roto), pero se limpia el pfId para que quede consistente
+  // con el resto de vínculos en vez de depender solo de ese aviso.
+  if(state.hogar&&Array.isArray(state.hogar.conceptos)) state.hogar.conceptos.forEach(c=>{ if(c.pfId===id) delete c.pfId; });
   if(pfBorrado) logActividad('pago_frecuente_eliminado', `Pago frecuente eliminado: ${pfBorrado.nombre}`, {pfSnapshot:pfBorrado});
   saveState();
   closePagoFrecuenteModal();
@@ -34047,6 +34074,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.18",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 3 vínculos colgantes más, limpiados al borrar lo que los originaba (igual que ya se hacía con Deuda Mayor↔Pago Frecuente): borrar un Pago Frecuente ahora también limpia el concepto de Hogar que lo tenía enlazado; borrar una Categoría ahora también borra su presupuesto asignado (antes solo se migraba al renombrar, no al borrar); y borrar una Tarjeta ahora también borra los accesos rápidos que apuntaban a ella. Las 3 se pueden deshacer desde Actividad Reciente."
+  ]
+ },
  {
   "v": "v2.59.17",
   "fecha": "02/12/26",
