@@ -4757,9 +4757,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.59.19';
-const APP_VERSION_DATE = '02/12/26 - 02:10'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 El botón «deshacer» de Actividad Reciente ahora sí funciona para Amortizar capital, Liquidar deuda y Adelantar cuotas (Deuda Mayor) — antes se registraban pero no revertían nada al hacer clic en «deshacer».';
+const APP_VERSION = 'v2.59.20';
+const APP_VERSION_DATE = '02/12/26 - 03:00'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 6 botones «deshacer» más de Actividad Reciente que no revertían nada ahora funcionan: cargo a deuda, vínculo de reposición de cuotas, cuenta vinculada a intereses, ubicación de cuotas, reglas de correos importantes, y vacaciones.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5531,6 +5531,12 @@ function eliminarActividad(logId){
         d.items=d.items.filter(it=>it.id!==ref.itemId);
         d.monto=d.items.reduce((s,it)=>s+it.monto,0);
       }
+    } else if(entry.tipo==='deuda_cargo'){
+      const dCg=(state.deudas||[]).find(x=>x.id===ref.deudaId);
+      if(dCg && Array.isArray(dCg.cargos)){
+        const cg=dCg.cargos.find(c=>c.id===ref.cargoId);
+        if(cg){ dCg.cargos=dCg.cargos.filter(c=>c.id!==ref.cargoId); dCg.monto=(Number(dCg.monto)||0)-Number(cg.monto); }
+      }
     } else if(entry.tipo==='tc_operacion'){
       const op=(state.tcOperaciones||[]).find(x=>x.id===ref.opId);
       if(op){
@@ -5736,6 +5742,40 @@ function eliminarActividad(logId){
     } else if(entry.tipo==='pago_frecuente_registrado'){
       const pfReg=(state.pagosFrecuentes||[]).find(p=>p.id===ref.pfId);
       if(pfReg && pfReg.pagosRegistrados) delete pfReg.pagosRegistrados[ref.periodoKey];
+    } else if(entry.tipo==='cuotas_reposicion_vinculada'){
+      // El ingreso frecuente en sí NO se borra acá — si corresponde, queda
+      // su propia entrada 'pago_frecuente_nuevo' para deshacerlo aparte.
+      if(Array.isArray(state.cuotasReposicion)) state.cuotasReposicion=state.cuotasReposicion.filter(r=>!(r.grupoCuotaId===ref.grupoCuotaId && r.pfId===ref.pfId));
+    } else if(entry.tipo==='cuotas_reposicion_desvinculada'){
+      if(!Array.isArray(state.cuotasReposicion)) state.cuotasReposicion=[];
+      if(ref.grupoCuotaId && ref.pfId && !state.cuotasReposicion.some(r=>r.grupoCuotaId===ref.grupoCuotaId)) state.cuotasReposicion.push({id:'cr-'+Date.now(), grupoCuotaId:ref.grupoCuotaId, pfId:ref.pfId});
+    } else if(entry.tipo==='cuenta_suma_interes'){
+      if(!state.sumaInteresA) state.sumaInteresA={};
+      if(ref.destinoAntes) state.sumaInteresA[ref.cuentaKey]=ref.destinoAntes; else delete state.sumaInteresA[ref.cuentaKey];
+      clearSaldoCache();
+    } else if(entry.tipo==='vacaciones'){
+      const baseV=vacLeer();
+      if(ref.accion==='guardar'){
+        if(ref.esNuevo) baseV.planes=baseV.planes.filter(p=>p.id!==ref.planId);
+        else if(ref.snapshotAntes){ const iV=baseV.planes.findIndex(p=>p.id===ref.planId); if(iV>=0) baseV.planes[iV]=ref.snapshotAntes; }
+        vacEscribir(baseV);
+      } else if(ref.accion==='eliminar'){
+        if(ref.planSnapshot && !baseV.planes.some(p=>p.id===ref.planSnapshot.id)){ baseV.planes.push(ref.planSnapshot); vacEscribir(baseV); }
+      } else if(ref.accion==='ajustes'){
+        if(ref.snapshotAntes){ baseV.diasPorMes=ref.snapshotAntes.diasPorMes; baseV.previos=ref.snapshotAntes.previos; baseV.fechaInicio=ref.snapshotAntes.fechaInicio; vacEscribir(baseV); }
+      }
+      try{ renderVacaciones(); }catch(e){}
+    } else if(entry.tipo==='correos_importantes_editado'){
+      if(ref.snapshotAntes===null) delete state.correosImportantes; else state.correosImportantes=ref.snapshotAntes;
+    } else if(entry.tipo==='tc_cuotas_ubicacion_aplicada'){
+      const tUb=(state.tarjetas||[]).find(x=>x.id===ref.tarjetaId);
+      if(tUb && Array.isArray(ref.ubicacionesAntes)){
+        const todasUb=[]; Object.values(tUb.movs||{}).forEach(movs=>movs.forEach(m=>{ if(m.grupoCuotaId===ref.grupoCuotaId) todasUb.push(m); }));
+        ref.ubicacionesAntes.forEach(u=>{
+          const m=todasUb.find(x=>x.id===u.consumoId);
+          if(m){ if(u.ubicacionAntes) m.ubicacion=u.ubicacionAntes; else delete m.ubicacion; }
+        });
+      }
     } else if(entry.tipo==='combustible_registro_eliminado'){
       if(ref.filaSnapshot){
         const arrKey=ref.fuelTipo==='glp'?'combustibleGlp':'combustibleGas';
@@ -13039,9 +13079,10 @@ function aplicarCargoDeudaWeb(selId, concepto, monto, origenId, fecha, currency)
     logActividad('deuda_item', concepto+' — '+sym+' '+numFmtSigned(monto,2)+' ('+d.nombre+')', {deudaId:d.id, itemId:item.id});
   } else {
     if(!Array.isArray(d.cargos)) d.cargos=[];
-    d.cargos.push({id:'cg'+Date.now(), desc:concepto, monto, fecha, origenId});
+    const cargoNuevo={id:'cg'+Date.now(), desc:concepto, monto, fecha, origenId};
+    d.cargos.push(cargoNuevo);
     d.monto=(Number(d.monto)||0)+monto;
-    logActividad('deuda_cargo', 'Cargo a la deuda de '+d.nombre+': '+concepto+' — '+sym+' '+numFmtSigned(monto,2), {deudaId:d.id});
+    logActividad('deuda_cargo', 'Cargo a la deuda de '+d.nombre+': '+concepto+' — '+sym+' '+numFmtSigned(monto,2), {deudaId:d.id, cargoId:cargoNuevo.id});
   }
 }
 function quitarDescuentosPorOrigenWeb(ids){
@@ -19490,9 +19531,10 @@ function aplicarUbicacionATodasLasCuotas(grupoCuotaId){
   Object.values(t.movs||{}).forEach(movs=>movs.forEach(m=>{ if(m.grupoCuotaId===grupoCuotaId) todas.push(m); }));
   if(!todas.length) return;
   if(!confirm(`¿Aplicar esta ubicación a las ${todas.length} cuotas de esta compra? (incluye cuotas ya pagadas y futuras)`)) return;
+  const ubicacionesAntes=todas.map(m=>({consumoId:m.id, ubicacionAntes:m.ubicacion||null}));
   todas.forEach(m=>{ m.ubicacion=u; });
   saveState();
-  logActividad('tc_cuotas_ubicacion_aplicada', `Ubicación "${(u&&u.nombre)||'lugar'}" aplicada a ${todas.length} cuotas de una compra`, {tarjetaId:t.id, grupoCuotaId});
+  logActividad('tc_cuotas_ubicacion_aplicada', `Ubicación "${(u&&u.nombre)||'lugar'}" aplicada a ${todas.length} cuotas de una compra`, {tarjetaId:t.id, grupoCuotaId, ubicacionesAntes});
   renderTCDetail();
   toast(`📍 Ubicación aplicada a ${todas.length} cuotas`);
 }
@@ -30764,17 +30806,24 @@ function vacPreview(){
 function guardarVac(){
   const v=vacValidar(); if(v.msg){ toast(v.msg); return; }
   const nota=document.getElementById('vac-nota').value.trim(), base=vacLeer(), n=vacDias(v.desde,v.hasta);
-  if(v.id){ const i=base.planes.findIndex(p=>p.id===v.id); if(i>=0) base.planes[i]={id:v.id,desde:v.desde,hasta:v.hasta,nota}; }
-  else base.planes.push({id:'vac-'+Date.now(),desde:v.desde,hasta:v.hasta,nota});
+  let planId, snapshotAntes=null;
+  if(v.id){
+    const i=base.planes.findIndex(p=>p.id===v.id);
+    if(i>=0){ snapshotAntes={...base.planes[i]}; base.planes[i]={id:v.id,desde:v.desde,hasta:v.hasta,nota}; }
+    planId=v.id;
+  } else {
+    planId='vac-'+Date.now();
+    base.planes.push({id:planId,desde:v.desde,hasta:v.hasta,nota});
+  }
   vacEscribir(base);
-  logActividad('vacaciones',(v.id?'Vacaciones editadas: ':'Vacaciones agendadas: ')+vacF(v.desde)+' – '+vacF(v.hasta)+' ('+n+' d)',{});
+  logActividad('vacaciones',(v.id?'Vacaciones editadas: ':'Vacaciones agendadas: ')+vacF(v.desde)+' – '+vacF(v.hasta)+' ('+n+' d)',{accion:'guardar',planId,snapshotAntes,esNuevo:!v.id});
   cerrarVacModal(); saveState(); renderVacaciones(); toast('Vacaciones guardadas');
 }
 function eliminarVac(id){
   const base=vacLeer(), p=base.planes.find(x=>x.id===id); if(!p) return;
   if(!confirm('¿Eliminar las vacaciones del '+vacF(p.desde)+' al '+vacF(p.hasta)+'? Los días vuelven a tu saldo.')) return;
   base.planes=base.planes.filter(x=>x.id!==id); vacEscribir(base);
-  logActividad('vacaciones','Vacaciones eliminadas: '+vacF(p.desde)+' – '+vacF(p.hasta),{});
+  logActividad('vacaciones','Vacaciones eliminadas: '+vacF(p.desde)+' – '+vacF(p.hasta),{accion:'eliminar',planSnapshot:p});
   saveState(); renderVacaciones();
 }
 function abrirVacAjustes(){ const v=vacLeer(); document.getElementById('vaj-dpm').value=v.diasPorMes; document.getElementById('vaj-previos').value=v.previos; document.getElementById('vaj-inicio').value=vacIni(); document.getElementById('vac-ajustes-overlay').classList.add('open'); }
@@ -30785,8 +30834,10 @@ function guardarVacAjustes(){
   if(pre<0){ toast('Los días previos no pueden ser negativos'); return; }
   const ini=document.getElementById('vaj-inicio').value||'';
   if(ini && ini>fechaLocalISO(new Date())){ toast('La fecha de inicio no puede ser futura'); return; }
-  const base=vacLeer(); base.diasPorMes=dpm; base.previos=pre; base.fechaInicio=ini; vacEscribir(base);
-  logActividad('vacaciones','Ajustes de vacaciones: '+vacN(dpm)+' d/mes, '+vacN(pre)+' d previos'+(ini?', inicio '+vacF(ini):''),{});
+  const base=vacLeer();
+  const snapshotAntes={diasPorMes:base.diasPorMes, previos:base.previos, fechaInicio:base.fechaInicio};
+  base.diasPorMes=dpm; base.previos=pre; base.fechaInicio=ini; vacEscribir(base);
+  logActividad('vacaciones','Ajustes de vacaciones: '+vacN(dpm)+' d/mes, '+vacN(pre)+' d previos'+(ini?', inicio '+vacF(ini):''),{accion:'ajustes',snapshotAntes});
   cerrarVacAjustes(); saveState(); renderVacaciones();
 }
 
@@ -34126,6 +34177,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.59.20",
+  "fecha": "02/12/26",
+  "cambios": [
+   "🐛 6 botones «deshacer» más de Actividad Reciente que no revertían nada: agregar un cargo a una deuda simple, vincular/desvincular una compra a cuotas con su reposición, vincular una cuenta al cálculo de intereses de otra, aplicar una ubicación a todas las cuotas de una compra, editar las reglas de «correos importantes», y crear/editar/eliminar vacaciones o sus ajustes. Todos quedan deshacibles correctamente ahora."
+  ]
+ },
  {
   "v": "v2.59.19",
   "fecha": "02/12/26",
