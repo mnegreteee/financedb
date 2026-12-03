@@ -1227,7 +1227,7 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .pb-quien{font-size:12px;font-weight:600;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pb-meta{font-size:10px;color:var(--text3);}
 .pb-actions{display:flex;gap:6px;flex-shrink:0;}
-@media(max-width:600px){.pb-card{flex-wrap:wrap;}.pb-actions{width:100%;justify-content:flex-end;}}
+@media(max-width:600px){.pb-card{flex-wrap:wrap;}.pb-actions{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}.pb-actions::-webkit-scrollbar{display:none;}.pb-actions>*{flex-shrink:0;}}
 
 
 /* ══ CALENDARIO ══ */
@@ -4878,9 +4878,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.61.1';
-const APP_VERSION_DATE = '03/12/26 - 16:53'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Arreglo: la barra superior (Wrapped, Config, Simple, + Agregar) se salía de los bordes de la pantalla en celular — ahora se desliza horizontalmente sin desbordar la página. Además, el botón "🎉 Wrapped" ahora solo aparece automáticamente de finales de noviembre a fin de enero — el resto del año se sigue pudiendo abrir desde "🗓️ Otros ▾".';
+const APP_VERSION = 'v2.61.2';
+const APP_VERSION_DATE = '03/12/26 - 17:06'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 En Aprobaciones, la fila de botones de cada aviso (🗑 Eliminar, 🚫 Ignorar, ✏ Editar / Cuotas, ✅ Aprobar) se salía de los bordes en celular y el primer botón (🗑 Eliminar) quedaba cortado. Ahora esa fila se desliza horizontalmente, igual que las otras barras de la app, sin cortar ningún botón.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34995,6 +34995,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.61.2",
+  "fecha": "03/12/26",
+  "cambios": [
+   "🐛 En Aprobaciones, la fila de botones de cada aviso (🗑 Eliminar, 🚫 Ignorar, ✏ Editar / Cuotas, ✅ Aprobar) se salía de los bordes de la pantalla en celular — el primer botón, «🗑 Eliminar», quedaba cortado contra el borde izquierdo. Ahora esa fila se desliza horizontalmente (igual que las demás barras de la app), sin cortar ningún botón."
+  ]
+ },
  {
   "v": "v2.61.1",
   "fecha": "03/12/26",
