@@ -578,6 +578,27 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .config-action-btn.danger{background:var(--red-bg);border-color:var(--red);color:var(--red);}
 .config-action-btn.danger:hover{background:rgba(240,92,92,.2);}
 .config-action-btn.neutral{background:var(--bg3);border-color:var(--border2);color:var(--text2);}
+.wrapped-nav-btn{background:linear-gradient(120deg,#22d3ee,#a78bfa 45%,#f472b6 75%,#fb923c);border:none;border-radius:999px;color:#fff;padding:6px 14px;font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.15),0 4px 14px rgba(167,139,250,.35);transition:transform .15s;}
+.wrapped-nav-btn:hover{transform:translateY(-1px);}
+#ws-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.7);display:none;}
+#ws-overlay.open{display:block;}
+#ws-card{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:480px;max-height:900px;overflow:hidden;background:#0b0b11;border-radius:0;}
+@media (min-width:500px) and (min-height:960px){ #ws-card{border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.5);} }
+.ws-slide{position:relative;width:100%;height:100%;flex-shrink:0;overflow:hidden;background:#0b0b11;}
+.ws-blob{position:absolute;border-radius:50%;filter:blur(64px);opacity:.78;mix-blend-mode:screen;will-change:transform;}
+.ws-blob-a{top:-12%;left:-14%;width:64%;aspect-ratio:1;animation:wsFloatA 15s ease-in-out infinite;}
+.ws-blob-b{bottom:-16%;right:-14%;width:60%;aspect-ratio:1;animation:wsFloatB 18s ease-in-out infinite;}
+.ws-blob-c{top:28%;right:4%;width:46%;aspect-ratio:1;animation:wsFloatC 21s ease-in-out infinite;}
+@keyframes wsFloatA{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(7%,9%) scale(1.14)}}
+@keyframes wsFloatB{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-9%,-7%) scale(1.1)}}
+@keyframes wsFloatC{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-6%,11%) scale(1.16)}}
+.ws-deco{position:absolute;line-height:1;user-select:none;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25));}
+.ws-deco-a{top:7%;right:-5%;font-size:108px;opacity:.18;transform:rotate(-8deg);animation:wsDrift1 16s ease-in-out infinite;}
+.ws-deco-b{top:40%;right:12%;font-size:52px;opacity:.16;transform:rotate(10deg);animation:wsDrift2 13s ease-in-out infinite;}
+.ws-deco-c{top:5%;left:10%;font-size:42px;opacity:.14;transform:rotate(-14deg);animation:wsDrift3 19s ease-in-out infinite;}
+@keyframes wsDrift1{0%,100%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-4%,5%) rotate(-4deg)}}
+@keyframes wsDrift2{0%,100%{transform:translate(0,0) rotate(10deg)}50%{transform:translate(5%,-6%) rotate(14deg)}}
+@keyframes wsDrift3{0%,100%{transform:translate(0,0) rotate(-14deg)}50%{transform:translate(3%,4%) rotate(-10deg)}}
 .config-action-btn.neutral:hover{background:var(--bg4);}
 
 /* ── MODAL BORRAR DATA ── */
@@ -1624,6 +1645,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="last-updated-val" id="last-updated-val">—</div>
       <div class="sync-status"><span class="sync-dot sync-ok" id="sync-dot"></span><span id="sync-label">sincronizado</span><span id="sync-retry-btn" onclick="retrySync()" style="display:none;cursor:pointer;margin-left:5px;text-decoration:underline;color:var(--accent)">Reintentar</span></div>
     </div>
+    <button class="wrapped-nav-btn" id="wrapped-nav-btn" onclick="abrirResumenWrappedStory()" title="Tu resumen del año">🎉 Wrapped</button>
     <div class="config-wrap" id="config-wrap">
       <button class="config-btn" onclick="toggleConfig(event)">⚙ Config <span id="config-arrow">▾</span></button>
       <div class="config-dropdown" id="config-dropdown">
@@ -1760,7 +1782,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           </div>
           <div class="config-row">
             <div class="config-row-label">Resumen del año<small>Tarjeta visual con tus números más destacados — para ver en un vistazo, no para imprimir</small></div>
-            <button class="config-action-btn neutral" onclick="closeConfig();abrirResumenWrapped()">🎉 Ver resumen</button>
+            <button class="config-action-btn neutral" onclick="closeConfig();abrirResumenWrappedStory()">🎉 Ver resumen</button>
           </div>
           <div class="config-row">
             <div class="config-row-label">Relojes Mundiales<small id="cfg-relojes-count">4 ciudades</small></div>
@@ -4853,9 +4875,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.25';
-const APP_VERSION_DATE = '02/12/26 - 08:12'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 En Aprobaciones, los botones «Correos importantes» / «Correos ignorados» / «Vaciar todos» se salían de la pantalla en celular (quedaban cortados, sin forma de llegar a ellos). Ahora esa fila se desliza horizontalmente, igual que otras secciones de la app.';
+const APP_VERSION = 'v2.61.0';
+const APP_VERSION_DATE = '03/12/26 - 16:36'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🎉 Nuevo: "Wrapped" — tu resumen del año como una historia deslizable (igual que Spotify), con 15 categorías de datos reales: balance, categorías y meses top, método de pago, comercios y consumos más frecuentes, suscripciones, racha, inversiones, tu auto, tu gasto y tu día más caro, y más. Accede desde el nuevo botón "🎉 Wrapped" junto a Config. (Beta)';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -14407,6 +14429,352 @@ function calcularResumenWrapped(year){
     mesTop: mesTop.m>=0?{nombre:nombresMes[mesTop.m], monto:mesTop.gas}:null,
     gastoMayor: gastoMayor.monto>0?gastoMayor:null,
   };
+}
+// ── WRAPPED "historia" (03/12/26) — versión narrativa, swipeable, con datos reales.
+// No reemplaza calcularResumenWrapped/abrirResumenWrapped de arriba (se dejan intactos
+// por si algo más los usa); esta es la nueva experiencia enriquecida.
+function wsDiaSemanaNombres(){ return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']; }
+function wsSoles(n){ return 'S/ '+numFmtSigned(Math.abs(n),2); }
+function calcularResumenWrappedV2(year){
+  const rate=state.tc?.venta||3.45;
+  let totIng=0, totGas=0, nMovs=0, diasConGasto=0;
+  const porCategoria={}, porDiaSemanaTot=[0,0,0,0,0,0,0], porDiaSemanaDias=[new Set(),new Set(),new Set(),new Set(),new Set(),new Set(),new Set()];
+  const porMes=new Array(12).fill(0);
+  const porDia={};
+  let gastoMayor={monto:0, desc:'', fecha:''};
+  let gastosSobreMil=0;
+  for(let m=0;m<12;m++){
+    const movs=getMovs(year,m);
+    movs.forEach(mv=>{
+      if(esTransferenciaInterna(mv)) return;
+      nMovs++;
+      const monto=mv.currency==='USD'?mv.amount*rate:mv.amount;
+      if(mv.type==='income') totIng+=monto;
+      else if(mv.type==='expense'){
+        totGas+=monto; porMes[m]+=monto;
+        if(mv.cat) porCategoria[mv.cat]=(porCategoria[mv.cat]||0)+monto;
+        if(monto>gastoMayor.monto) gastoMayor={monto, desc:mv.desc||'', fecha:mv.date};
+        if(monto>1000) gastosSobreMil++;
+        if(mv.date){
+          porDia[mv.date]=(porDia[mv.date]||0)+monto;
+          const dow=new Date(mv.date+'T12:00:00').getDay();
+          porDiaSemanaTot[dow]+=monto;
+          porDiaSemanaDias[dow].add(mv.date);
+        }
+      }
+    });
+  }
+  diasConGasto=Object.keys(porDia).length;
+  if(nMovs===0) return {year, vacio:true};
+
+  const nombresMes=tcMesesLong();
+  const nombresDia=wsDiaSemanaNombres();
+
+  // Top 3 categorías
+  const catList=Object.entries(porCategoria).sort((a,b)=>b[1]-a[1]);
+  const catTop3=catList.slice(0,3);
+  const catTop3Sum=catTop3.reduce((s,x)=>s+x[1],0);
+
+  // Top 3 meses
+  const mesTop3=porMes.map((v,i)=>({i,v})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
+
+  // Día de la semana más gastón
+  let diaTop={dow:-1, prom:0};
+  for(let d=0;d<7;d++){ const n=porDiaSemanaDias[d].size; const prom=n?porDiaSemanaTot[d]/n:0; if(prom>diaTop.prom) diaTop={dow:d, prom}; }
+  let promEntreSemana=0;
+  { let sum=0, dias=0; for(let d=1;d<=5;d++){ sum+=porDiaSemanaTot[d]; dias+=porDiaSemanaDias[d].size; } promEntreSemana = dias?sum/dias:0; }
+
+  // Día más caro
+  let diaMasCaro=null;
+  Object.entries(porDia).forEach(([f,v])=>{ if(!diaMasCaro||v>diaMasCaro.monto) diaMasCaro={fecha:f, monto:v}; });
+  const promDiario = diasConGasto?totGas/diasConGasto:0;
+  let movsDiaMasCaro=0;
+  if(diaMasCaro){
+    (state.movimientos||[]).forEach(mv=>{ if(mv.date===diaMasCaro.fecha && mv.type==='expense' && !esTransferenciaInterna(mv)) movsDiaMasCaro++; });
+    (state.tarjetas||[]).forEach(t=>Object.values(t.movs||{}).forEach(arr=>(arr||[]).forEach(mv=>{ if(mv.fecha===diaMasCaro.fecha) movsDiaMasCaro++; })));
+  }
+
+  // vs. año anterior
+  let vsAnterior=null;
+  {
+    let totIngA=0, totGasA=0;
+    for(let m=0;m<12;m++){ getMovs(year-1,m).forEach(mv=>{ if(esTransferenciaInterna(mv)) return; const monto=mv.currency==='USD'?mv.amount*rate:mv.amount; if(mv.type==='income') totIngA+=monto; else if(mv.type==='expense') totGasA+=monto; }); }
+    if(totIngA>0||totGasA>0){
+      const balA=totIngA-totGasA, balAct=totIng-totGas;
+      vsAnterior={
+        gastoPct: totGasA>0?((totGas-totGasA)/totGasA*100):0,
+        ingresoPct: totIngA>0?((totIng-totIngA)/totIngA*100):0,
+        balDiff: balAct-balA, totGasA, totIngA, mejor: balAct>balA,
+      };
+    }
+  }
+
+  // Comercios (grupo por descripción normalizada) — top por monto y por frecuencia
+  const hrItems=(typeof hrGastosTodos==='function'?hrGastosTodos():[]).filter(i=>i.fecha && i.fecha.slice(0,4)===String(year));
+  const grupos={};
+  hrItems.forEach(i=>{ if(i.cuota) return; const n=hrNorm(i.desc); if(n.length<2) return; const k=n+'|'+i.cur; (grupos[k]=grupos[k]||{desc:i.desc,count:0,pen:0,items:[]}); grupos[k].desc=i.desc; grupos[k].count++; grupos[k].pen+=i.pen; grupos[k].items.push(i); });
+  const gruposArr=Object.values(grupos);
+  const comerciosTop3=gruposArr.slice().sort((a,b)=>b.pen-a.pen).slice(0,3);
+  const comerciosTop3Sum=comerciosTop3.reduce((s,x)=>s+x.pen,0);
+  const frecuentesTop3=gruposArr.filter(g=>g.count>=2).sort((a,b)=>(b.count-a.count)||(b.pen-a.pen)).slice(0,3);
+  const frecuentesTop3Sum=frecuentesTop3.reduce((s,x)=>s+x.pen,0);
+
+  // Método de pago (tarjeta / efectivo / transferencia-cuenta)
+  const metodoBuckets={tarjeta:0, efectivo:0, cuenta:0};
+  hrItems.forEach(i=>{
+    if(i.tipo==='tarjeta'){ metodoBuckets.tarjeta+=i.pen; return; }
+    const tipoCuenta=(typeof getAccountType==='function')?getAccountType(i.origen):'operativa';
+    if(tipoCuenta==='efectivo') metodoBuckets.efectivo+=i.pen;
+    else if(tipoCuenta==='tarjeta') metodoBuckets.tarjeta+=i.pen;
+    else metodoBuckets.cuenta+=i.pen;
+  });
+  const metodoTotal=metodoBuckets.tarjeta+metodoBuckets.efectivo+metodoBuckets.cuenta;
+  const metodoTop3=[
+    {key:'tarjeta', nombre:'Tarjeta de crédito', emoji:'💳', monto:metodoBuckets.tarjeta},
+    {key:'efectivo', nombre:'Efectivo', emoji:'💵', monto:metodoBuckets.efectivo},
+    {key:'cuenta', nombre:'Transferencia/Cuenta', emoji:'🏦', monto:metodoBuckets.cuenta},
+  ].filter(x=>x.monto>0).sort((a,b)=>b.monto-a.monto);
+
+  // Suscripciones — series recurrentes detectadas dentro del año (misma heurística que Herramientas, sin excluir las ya conocidas)
+  const subGrupos={};
+  hrItems.forEach(i=>{ if(i.cuota||!i.fecha) return; const n=hrNorm(i.desc); if(n.length<3) return; const k=n+'|'+i.cur; (subGrupos[k]=subGrupos[k]||{n,cur:i.cur,items:[]}).items.push(i); });
+  const suscripcionesDetectadas=[];
+  Object.values(subGrupos).forEach(o=>{
+    const porMesG={}; o.items.forEach(i=>{ const mk=i.fecha.slice(0,7); (porMesG[mk]=porMesG[mk]||[]).push(i); });
+    const unicos=Object.values(porMesG).filter(a=>a.length===1).map(a=>a[0]);
+    if(unicos.length<3) return;
+    const montos=unicos.map(i=>i.amount).sort((a,b)=>a-b), med=montos[Math.floor(montos.length/2)];
+    const ok=unicos.filter(i=>Math.abs(i.amount-med)<=med*0.15);
+    if(ok.length<3) return;
+    suscripcionesDetectadas.push({nombre:ok[ok.length-1].desc||o.n, meses:ok.length, totalPen:ok.reduce((s,i)=>s+i.pen,0)});
+  });
+  const suscripcionesTotal=suscripcionesDetectadas.reduce((s,x)=>s+x.totalPen,0);
+  const suscripcionTop=suscripcionesDetectadas.slice().sort((a,b)=>b.totalPen-a.totalPen)[0];
+
+  // Racha (meses consecutivos con balance positivo) — actual (dentro del año) e histórica (todos los años con datos)
+  let rachaActual=0, rachaTmp=0;
+  for(let m=0;m<12;m++){ const bal=(function(){ let ti=0,tg=0; getMovs(year,m).forEach(mv=>{ if(esTransferenciaInterna(mv)) return; const monto=mv.currency==='USD'?mv.amount*rate:mv.amount; if(mv.type==='income') ti+=monto; else if(mv.type==='expense') tg+=monto; }); return ti-tg; })();
+    if(bal>0){ rachaTmp++; rachaActual=rachaTmp; } else rachaTmp=0;
+  }
+  let rachaHistorica=rachaActual;
+  {
+    const anios=new Set(); (state.movimientos||[]).forEach(mv=>{ if(mv.date) anios.add(+mv.date.slice(0,4)); });
+    const anioMin=anios.size?Math.min(...anios):year, anioMax=Math.max(year,anios.size?Math.max(...anios):year);
+    let streak=0, best=0;
+    for(let y=anioMin;y<=anioMax;y++){
+      for(let m=0;m<12;m++){
+        let ti=0,tg=0,any=false;
+        getMovs(y,m).forEach(mv=>{ if(esTransferenciaInterna(mv)) return; any=true; const monto=mv.currency==='USD'?mv.amount*rate:mv.amount; if(mv.type==='income') ti+=monto; else if(mv.type==='expense') tg+=monto; });
+        if(!any){ streak=0; continue; }
+        if(ti-tg>0){ streak++; best=Math.max(best,streak); } else streak=0;
+      }
+    }
+    rachaHistorica=Math.max(best,rachaActual);
+  }
+
+  // Inversiones
+  let inversiones=null;
+  if(state.inversiones && Array.isArray(state.inversiones.compras) && state.inversiones.compras.length){
+    const aportesAnio=state.inversiones.compras.filter(c=>c.origen==='compra' && c.fecha && c.fecha.slice(0,4)===String(year))
+      .reduce((s,c)=>s+(c.precio*c.cantidad+(c.comision||0))*(c.moneda==='USD'?rate:1),0);
+    let resumen=null;
+    try{ resumen=(typeof invGetResumen==='function')?invGetResumen():null; }catch(e){}
+    if(resumen){
+      const usaPEN=Math.abs(resumen.detalle.PEN.invertidoValorizable||0)>0.004;
+      const usaUSD=Math.abs(resumen.detalle.USD.invertidoValorizable||0)>0.004;
+      const det=usaPEN?resumen.detalle.PEN:(usaUSD?resumen.detalle.USD:null);
+      inversiones={
+        aportesAnio,
+        gananciaPct: det?det.gananciaPct:null,
+        gananciaMonto: (resumen.detalle.PEN.ganancia||0)+(resumen.detalle.USD.ganancia||0)*rate,
+        posiciones: (resumen.posiciones||[]).length,
+        metasEnProgreso: (state.metasAhorro||[]).filter(mt=>(mt.montoActual||0)<(mt.montoObjetivo||0)).length,
+      };
+    }
+  }
+
+  // Auto / combustible
+  let auto=null;
+  {
+    const vehiculos=(typeof _autoV==='function'&&_autoV().length)?_autoV():[{id:''}];
+    let kmTotal=0, gastoTotal=0, nGas=0, nGlp=0, kxgSum=0, kxgN=0;
+    vehiculos.forEach(v=>{
+      ['combustibleGas','combustibleGlp'].forEach(key=>{
+        const rowsRaw=(typeof autoFA==='function'?autoFA(key,v.id):(state[key]||[])).slice().sort((a,b)=>String(a.fFinal||'').localeCompare(String(b.fFinal||'')));
+        if(!rowsRaw.length) return;
+        const rows=computeFuelRows(rowsRaw);
+        rows.forEach(r=>{
+          if(!r.fFinal || r.fFinal.slice(0,4)!==String(year)) return;
+          if(key==='combustibleGas') nGas++; else nGlp++;
+          if(r.kmUsado!==null && r.kmUsado>0) kmTotal+=r.kmUsado;
+          if(r.totalGlp!==null) gastoTotal+=r.totalGlp;
+          if(r.kxg!==null && r.kxg>0){ kxgSum+=r.kxg; kxgN++; }
+        });
+      });
+    });
+    if(nGas+nGlp>0){
+      auto={ kmTotal, gastoTotal, nGas, nGlp, rendimientoProm: kxgN?kxgSum/kxgN:null, costoPorKm: kmTotal>0?gastoTotal/kmTotal:null };
+    }
+  }
+
+  const slides=[];
+  const push=s=>slides.push(Object.assign({big:'', hasList:false, list:[], hasStats:false, stats:[]}, s));
+
+  push({colorA:'#4338ca', colorB:'#7c3aed', colorC:'#a78bfa', icon1:'🎉', icon2:'✨', icon3:'💫', eyebrow:'', big:'🎉 Tu '+year+'\nen números', sub:'Analizamos '+nMovs+' movimientos en 12 meses — desliza o toca los costados →'});
+
+  push({colorA:'#047857', colorB:'#0d9488', colorC:'#34d399', icon1:'💰', icon2:'📈', icon3:'💸', eyebrow:'BALANCE DEL AÑO', big:(totIng-totGas>=0?'+':'-')+wsSoles(totIng-totGas),
+    hasStats:true, stats:[{icon:'📊',value:wsSoles((totIng-totGas)/12),label:'ahorro promedio al mes'},{icon:'📈',value:(totIng>0?((totIng-totGas)/totIng*100).toFixed(0):'0')+'%',label:'tasa de ahorro sobre ingresos'}],
+    sub:'↑ '+wsSoles(totIng)+' en ingresos  ·  ↓ '+wsSoles(totGas)+' en gastos'});
+
+  if(catTop3.length) push({colorA:'#b45309', colorB:'#ea580c', colorC:'#fbbf24', icon1:'🍔', icon2:'🚗', icon3:'🛍️', eyebrow:'TUS CATEGORÍAS TOP 3',
+    hasList:true, list:catTop3.map((c,i)=>({rank:String(i+1), emoji:['🥇','🥈','🥉'][i]||'🏷️', label:c[0], value:wsSoles(c[1])})),
+    sub:'Juntas representan el '+(totGas>0?(catTop3Sum/totGas*100).toFixed(0):'0')+'% de tu gasto total este año'});
+
+  if(vsAnterior) push({colorA:'#be123c', colorB:'#c026d3', colorC:'#f472b6', icon1:'📉', icon2:'⚡', icon3:'🔄', eyebrow:'VS. '+(year-1),
+    hasStats:true, stats:[
+      {icon:'💸',value:(vsAnterior.gastoPct>=0?'+':'')+vsAnterior.gastoPct.toFixed(0)+'%',label:'en gastos vs. '+(year-1)},
+      {icon:'💰',value:(vsAnterior.ingresoPct>=0?'+':'')+vsAnterior.ingresoPct.toFixed(0)+'%',label:'en ingresos vs. '+(year-1)},
+      {icon:'⚖️',value:(vsAnterior.balDiff>=0?'+':'-')+wsSoles(vsAnterior.balDiff),label:'más de balance que en '+(year-1)},
+      {icon:'🏆',value:vsAnterior.mejor?'Mejor año':'Año más duro',label:'que el anterior'},
+    ], sub:'Gastaste '+wsSoles(totGas)+' este año vs. '+wsSoles(vsAnterior.totGasA)+' en '+(year-1)});
+
+  if(mesTop3.length) push({colorA:'#0369a1', colorB:'#2563eb', colorC:'#38bdf8', icon1:'📅', icon2:'🗓️', icon3:'⭐', eyebrow:'TUS 3 MESES MÁS FUERTES',
+    hasList:true, list:mesTop3.map((mo,i)=>({rank:String(i+1), emoji:['🥇','🥈','🥉'][i]||'📅', label:nombresMes[mo.i], value:wsSoles(mo.v)})),
+    sub:'Tu gasto mensual promedio fue '+wsSoles(totGas/12)});
+
+  if(diaTop.dow>=0) push({colorA:'#7e22ce', colorB:'#db2777', colorC:'#fb923c', icon1:'🗓️', icon2:'🛍️', icon3:'🎉', eyebrow:'TU DÍA MÁS GASTÓN', big:'🗓️ '+nombresDia[diaTop.dow],
+    hasStats:true, stats:[{icon:'🗓️',value:wsSoles(diaTop.prom),label:'promedio un '+nombresDia[diaTop.dow]},{icon:'📅',value:wsSoles(promEntreSemana),label:'promedio entre semana'}],
+    sub:promEntreSemana>0?('Gastas en promedio '+(diaTop.prom/promEntreSemana).toFixed(1)+'x más los '+(nombresDia[diaTop.dow].endsWith('s')?nombresDia[diaTop.dow]:nombresDia[diaTop.dow]+'s')+' que un día de semana'):('Tu día con más movimiento de gasto')});
+
+  if(comerciosTop3.length) push({colorA:'#0f766e', colorB:'#0891b2', colorC:'#22d3ee', icon1:'🛒', icon2:'🏆', icon3:'🛍️', eyebrow:'TUS 3 COMERCIOS TOP',
+    hasList:true, list:comerciosTop3.map((g,i)=>({rank:String(i+1), emoji:['🏆','🛵','⛽'][i]||'🛒', label:g.desc, value:wsSoles(g.pen)})),
+    sub:'Juntos suman '+wsSoles(comerciosTop3Sum)+' este año'});
+
+  if(frecuentesTop3.length) push({colorA:'#92400e', colorB:'#dc2626', colorC:'#fbbf24', icon1:'🍔', icon2:'🍕', icon3:'🌮', eyebrow:'TUS CONSUMOS MÁS FRECUENTES',
+    hasList:true, list:frecuentesTop3.map((g,i)=>({rank:String(i+1), emoji:['🍔','☕','🛒'][i]||'🔁', label:g.desc, value:g.count+'× · '+wsSoles(g.pen)})),
+    sub:'Lo que más se repite en tu día a día — '+wsSoles(frecuentesTop3Sum)+' solo en estos '+frecuentesTop3.length});
+
+  if(metodoTop3.length) push({colorA:'#4c1d95', colorB:'#2563eb', colorC:'#93c5fd', icon1:'💳', icon2:'🏦', icon3:'💵', eyebrow:'TU MÉTODO DE PAGO TOP 3',
+    hasList:true, list:metodoTop3.map((x,i)=>({rank:String(i+1), emoji:x.emoji, label:x.nombre, value:(metodoTotal>0?(x.monto/metodoTotal*100).toFixed(0):'0')+'%'})),
+    sub:wsSoles(metodoTop3[0].monto)+' con '+metodoTop3[0].nombre.toLowerCase()+' este año, tu método más usado'});
+
+  if(suscripcionesDetectadas.length) push({colorA:'#831843', colorB:'#be185d', colorC:'#f9a8d4', icon1:'📺', icon2:'🎵', icon3:'📱', eyebrow:'TUS SUSCRIPCIONES',
+    hasStats:true, stats:[{icon:'📺',value:String(suscripcionesDetectadas.length),label:'detectadas este año'},{icon:'💸',value:wsSoles(suscripcionesTotal),label:'gastado en total'},{icon:'📅',value:wsSoles(suscripcionesTotal/12),label:'promedio al mes'},{icon:'🔝',value:suscripcionTop?suscripcionTop.nombre:'—',label:'tu más cara'}],
+    sub:'Todo lo que pagas mes a mes, junto'});
+
+  push({colorA:'#4d7c0f', colorB:'#16a34a', colorC:'#a3e635', icon1:'🔥', icon2:'📆', icon3:'✅', eyebrow:'TU RACHA', big:'🔥 '+rachaActual+' mes'+(rachaActual===1?'':'es'),
+    hasStats:true, stats:[{icon:'🏅',value:rachaHistorica+' mes'+(rachaHistorica===1?'':'es'),label:'tu mejor racha histórica'}],
+    sub:'seguidos cerrando el mes con balance positivo'});
+
+  if(inversiones) push({colorA:'#065f46', colorB:'#ca8a04', colorC:'#fde047', icon1:'📈', icon2:'💰', icon3:'🌱', eyebrow:'TUS INVERSIONES',
+    hasStats:true, stats:[
+      {icon:'📈',value:inversiones.gananciaPct!==null?((inversiones.gananciaPct>=0?'+':'')+inversiones.gananciaPct.toFixed(1)+'%'):'—',label:'tu rendimiento a la fecha'},
+      {icon:'💼',value:wsSoles(inversiones.aportesAnio),label:'aportado en el año'},
+      {icon:'🎯',value:String(inversiones.metasEnProgreso),label:'metas en progreso'},
+      {icon:'📊',value:String(inversiones.posiciones),label:'posiciones abiertas'},
+    ], sub:(inversiones.gananciaMonto>=0?'Ganaste ':'Perdiste ')+wsSoles(inversiones.gananciaMonto)+' invirtiendo hasta la fecha'});
+
+  if(auto) push({colorA:'#1d4ed8', colorB:'#0891b2', colorC:'#60a5fa', icon1:'🚗', icon2:'⛽', icon3:'🔥', eyebrow:'TU AUTO EN NÚMEROS',
+    hasStats:true, stats:[
+      {icon:'🛣️',value:Math.round(auto.kmTotal).toLocaleString('es-PE')+' km',label:'recorridos en el año'},
+      {icon:'⛽',value:String(auto.nGas),label:'recargas de gasolina'},
+      {icon:'🔥',value:String(auto.nGlp),label:'recargas de GLP'},
+      {icon:'📊',value:auto.rendimientoProm?auto.rendimientoProm.toFixed(1)+' km/gal':'—',label:'rendimiento promedio'},
+      {icon:'💵',value:auto.costoPorKm?wsSoles(auto.costoPorKm):'—',label:'costo por km recorrido'},
+    ], sub:(auto.nGas+auto.nGlp)+' recargas en total este año · '+wsSoles(auto.gastoTotal)+' en combustible'});
+
+  if(gastoMayor.monto>0) push({colorA:'#b91c1c', colorB:'#e11d48', colorC:'#fb7185', icon1:'✈️', icon2:'🏔️', icon3:'💳', eyebrow:'TU GASTO MÁS GRANDE', big:wsSoles(gastoMayor.monto),
+    sub:escapeHtml(gastoMayor.desc||'')+' · '+(gastoMayor.fecha?new Date(gastoMayor.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'long'}):'')+(gastosSobreMil<=1?' — tu único gasto sobre S/ 1,000 este año':'')});
+
+  if(diaMasCaro) push({colorA:'#9a3412', colorB:'#c2410c', colorC:'#fb923c', icon1:'🔥', icon2:'🧾', icon3:'💥', eyebrow:'TU DÍA MÁS CARO',
+    hasStats:true, stats:[{icon:'🔥',value:wsSoles(diaMasCaro.monto),label:'gastado ese día'},{icon:'📅',value:wsSoles(promDiario),label:'tu promedio diario'},{icon:'🔺',value:(promDiario>0?(diaMasCaro.monto/promDiario).toFixed(1):'—')+'x',label:'más que un día normal'},{icon:'🧾',value:String(movsDiaMasCaro),label:'movimientos ese día'}],
+    sub:new Date(diaMasCaro.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'long'})});
+
+  push({colorA:'#581c87', colorB:'#db2777', colorC:'#f0abfc', icon1:'🎊', icon2:'🥂', icon3:'🙌', eyebrow:'', big:'🎊 ¡Así fue\ntu '+year+'!',
+    hasStats:true, stats:[{icon:'📊',value:String(nMovs),label:'movimientos este año'},{icon:'💰',value:(totIng-totGas>=0?'+':'-')+wsSoles(totIng-totGas),label:'balance final'},{icon:'🔥',value:rachaActual+' mes'+(rachaActual===1?'':'es'),label:'tu mejor racha'}],
+    sub:'Gracias por un año de buenas decisiones financieras'});
+
+  return {year, slides};
+}
+let wsState={i:0, data:null};
+function abrirResumenWrappedStory(){
+  const year=state.currentYear||new Date().getFullYear();
+  const d=calcularResumenWrappedV2(year);
+  const ov=document.getElementById('ws-overlay');
+  if(!ov) return;
+  if(d.vacio){
+    document.getElementById('ws-card').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;text-align:center;padding:40px;font-size:14px;opacity:.85">Todavía no hay movimientos registrados en '+year+' para armar tu resumen.</div><button onclick="closeWrappedStory()" style="position:absolute;top:18px;right:14px;z-index:5;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);border:none;color:#fff;font-size:13px;cursor:pointer">✕</button>';
+    ov.classList.add('open');
+    return;
+  }
+  wsState={i:0, data:d};
+  wsRenderSkeleton();
+  wsRender();
+  ov.classList.add('open');
+}
+function closeWrappedStory(){ const ov=document.getElementById('ws-overlay'); if(ov) ov.classList.remove('open'); }
+function wsGo(delta_or_i, abs){
+  const n=wsState.data.slides.length;
+  let i=abs?delta_or_i:(wsState.i+delta_or_i);
+  if(i<0) i=n-1; if(i>=n) i=0;
+  wsState.i=i;
+  wsRender();
+}
+function wsRestart(){ wsGo(0,true); }
+function wsListRowHtml(item){
+  return '<div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px">'
+    +'<div style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+item.rank+'</div>'
+    +'<div style="font-size:21px;flex-shrink:0">'+item.emoji+'</div>'
+    +'<div style="flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escapeHtml(item.label)+'</div>'
+    +'<div style="font-size:14px;font-weight:700;opacity:.9;flex-shrink:0;white-space:nowrap">'+escapeHtml(item.value)+'</div>'
+    +'</div>';
+}
+function wsStatCardHtml(st){
+  return '<div style="width:calc(50% - 5px);box-sizing:border-box;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px">'
+    +'<div style="font-size:20px">'+st.icon+'</div>'
+    +'<div style="font-size:17px;font-weight:800;margin-top:4px">'+escapeHtml(st.value)+'</div>'
+    +'<div style="font-size:11px;opacity:.85;margin-top:2px">'+escapeHtml(st.label)+'</div>'
+    +'</div>';
+}
+function wsSlideHtml(s){
+  let inner='<div class="ws-blob ws-blob-a" style="background:'+s.colorA+'"></div>'
+    +'<div class="ws-blob ws-blob-b" style="background:'+s.colorB+'"></div>'
+    +'<div class="ws-blob ws-blob-c" style="background:'+s.colorC+'"></div>'
+    +'<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(5,5,8,.62) 0%,rgba(5,5,8,.3) 42%,rgba(5,5,8,0) 68%)"></div>'
+    +'<div class="ws-deco ws-deco-a">'+s.icon1+'</div><div class="ws-deco ws-deco-b">'+s.icon2+'</div><div class="ws-deco ws-deco-c">'+s.icon3+'</div>'
+    +'<div style="position:relative;z-index:2;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:32px 28px 112px;color:#ffffff">';
+  if(s.eyebrow) inner+='<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;opacity:.85">'+escapeHtml(s.eyebrow)+'</div>';
+  if(s.big) inner+='<div style="font-size:38px;font-weight:800;line-height:1.15;white-space:pre-line;margin-top:8px">'+escapeHtml(s.big)+'</div>';
+  if(s.hasList && s.list.length) inner+='<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">'+s.list.map(wsListRowHtml).join('')+'</div>';
+  if(s.hasStats && s.stats.length) inner+='<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">'+s.stats.map(wsStatCardHtml).join('')+'</div>';
+  inner+='<div style="font-size:15px;opacity:.92;line-height:1.5;margin-top:14px;max-width:300px">'+escapeHtml(s.sub||'')+'</div>';
+  inner+='</div>';
+  return '<div class="ws-slide">'+inner+'</div>';
+}
+function wsRenderSkeleton(){
+  const card=document.getElementById('ws-card');
+  const slides=wsState.data.slides;
+  card.innerHTML=
+    '<div style="position:absolute;top:0;left:0;right:0;z-index:3;padding:16px 16px 0;display:flex;gap:4px" id="ws-progress"></div>'
+    +'<div style="position:absolute;top:28px;left:16px;z-index:3;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.3);padding:4px 10px;border-radius:20px">🎉 Wrapped '+wsState.data.year+'</div>'
+    +'<button onclick="wsRestart()" aria-label="Reiniciar" style="position:absolute;top:26px;right:14px;z-index:3;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);border:none;color:#fff;font-size:13px;cursor:pointer;line-height:28px;padding:0">✕</button>'
+    +'<button onclick="wsGo(-1)" aria-label="Anterior" style="position:absolute;top:0;bottom:78px;left:0;width:35%;z-index:1;background:transparent;border:none;cursor:pointer;padding:0"></button>'
+    +'<button onclick="wsGo(1)" aria-label="Siguiente" style="position:absolute;top:0;bottom:78px;right:0;width:65%;z-index:1;background:transparent;border:none;cursor:pointer;padding:0"></button>'
+    +'<div id="ws-track" style="position:absolute;inset:0;display:flex;transition:transform .4s cubic-bezier(.22,.9,.3,1);z-index:0">'+slides.map(wsSlideHtml).join('')+'</div>'
+    +'<div style="position:absolute;bottom:24px;left:0;right:0;z-index:3;display:flex;justify-content:center;align-items:center;gap:14px">'
+      +'<button onclick="wsGo(-1)" aria-label="Anterior" style="width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:16px;cursor:pointer">‹</button>'
+      +'<div id="ws-counter" style="font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.85);background:rgba(0,0,0,.35);padding:5px 13px;border-radius:20px"></div>'
+      +'<button onclick="wsGo(1)" aria-label="Siguiente" style="width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:16px;cursor:pointer">›</button>'
+    +'</div>';
+}
+function wsRender(){
+  const slides=wsState.data.slides, i=wsState.i;
+  const prog=document.getElementById('ws-progress');
+  if(prog) prog.innerHTML=slides.map((s,idx)=>'<div style="flex:1;height:3px;border-radius:2px;background:'+(idx<=i?'#ffffff':'rgba(255,255,255,.28)')+'"></div>').join('');
+  const track=document.getElementById('ws-track');
+  if(track) track.style.transform='translateX(-'+(100*i)+'%)';
+  const counter=document.getElementById('ws-counter');
+  if(counter) counter.textContent=(i+1)+' / '+slides.length;
 }
 function abrirResumenWrapped(){
   const year=state.currentYear||new Date().getFullYear();
@@ -34603,6 +34971,13 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.61.0",
+  "fecha": "03/12/26",
+  "cambios": [
+   "🎉 Nuevo (Beta): \"Wrapped\" — tu resumen del año en un formato de historia deslizable, igual que Spotify Wrapped, con fondos animados y 15 categorías: balance del año, tus 3 categorías top, comparación vs. el año anterior, tus 3 meses más fuertes, tu día más gastón, tus 3 comercios top, tus consumos más frecuentes, tu método de pago top 3, tus suscripciones detectadas, tu racha de meses con balance positivo, tus inversiones, tu auto (km, recargas, rendimiento), tu gasto más grande, tu día más caro y un cierre con el resumen. Todo calculado con tus datos reales. Accede desde el nuevo botón con degradado \"🎉 Wrapped\" junto a Config, o desde \"🎉 Ver resumen\" dentro de Config."
+  ]
+ },
+ {
   "v": "v2.60.25",
   "fecha": "02/12/26",
   "cambios": [
@@ -37705,6 +38080,11 @@ if(state.projGoals){
       <button class="btn btn-primary" onclick="guardarAccesosRapidos()">💾 Guardar</button>
     </div>
   </div>
+</div>
+
+<!-- WRAPPED "historia" swipeable (03/12/26) -->
+<div id="ws-overlay" onclick="if(event.target===this)closeWrappedStory()">
+  <div id="ws-card"></div>
 </div>
 
 <!-- MODAL RESUMEN DEL AÑO — "WRAPPED" (25/11/26) -->
