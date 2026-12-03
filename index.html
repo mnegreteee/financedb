@@ -810,7 +810,9 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
   /* Nav en 2 filas: arriba los íconos/Config/+Agregar, abajo las pestañas
      con todo el ancho disponible — antes ambas filas competían por el mismo
      espacio y las pestañas quedaban aplastadas a un par de letras. */
-  .nav-right{order:1;width:100%;justify-content:space-between;}
+  .nav-right{order:1;width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .nav-right::-webkit-scrollbar{display:none;}
+  .nav-right>*{flex-shrink:0;}
   .nav-center{order:2;width:100%;gap:2px;padding:2px;overflow-x:auto;scrollbar-width:none;position:relative;}
   .nav-center::-webkit-scrollbar{display:none;}
   /* 25/11/26 — Miguel reportó que en el celular no se ven todas las
@@ -1625,6 +1627,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <button class="nav-dropdown-item" id="nav-minijuegos" onclick="showPage('minijuegos')">🎮 Minijuegos</button>
         <button class="nav-dropdown-item" id="nav-herr" onclick="showPage('herr')">🧰 Herramientas</button>
         <button class="nav-dropdown-item" id="nav-guia" onclick="showPage('guia')">📖 Cómo se calcula</button>
+        <button class="nav-dropdown-item" id="nav-wrapped-otros" onclick="abrirResumenWrappedStory()">🎉 Wrapped (tu resumen del año)</button>
       </div>
     </div>
 
@@ -4875,9 +4878,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.0';
-const APP_VERSION_DATE = '03/12/26 - 16:38'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🎉 Nuevo: "Wrapped" — tu resumen del año como una historia deslizable (igual que Spotify), con 15 categorías de datos reales: balance, categorías y meses top, método de pago, comercios y consumos más frecuentes, suscripciones, racha, inversiones, tu auto, tu gasto y tu día más caro, y más. Accede desde el nuevo botón "🎉 Wrapped" junto a Config.';
+const APP_VERSION = 'v2.60.1';
+const APP_VERSION_DATE = '03/12/26 - 16:53'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Arreglo: la barra superior (Wrapped, Config, + Agregar) se salía de los bordes de la pantalla en celular — ahora se desliza horizontalmente sin desbordar la página. Además, se quitó el botón "🧓 Simple" de esta versión (sigue disponible en beta), y el botón "🎉 Wrapped" ahora solo aparece automáticamente de finales de noviembre a fin de enero — el resto del año se sigue pudiendo abrir desde "🗓️ Otros ▾".';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -14713,6 +14716,19 @@ function abrirResumenWrappedStory(){
   ov.classList.add('open');
 }
 function closeWrappedStory(){ const ov=document.getElementById('ws-overlay'); if(ov) ov.classList.remove('open'); }
+// 03/12/26 — Miguel pidió que el botón de "🎉 Wrapped" solo se muestre en
+// su temporada (de finales de noviembre a fin de enero); fuera de ese
+// rango el botón se oculta pero el resumen se puede seguir abriendo desde
+// "🗓️ Otros ▾" (ver el nuevo item #nav-wrapped-otros, siempre visible).
+function wsEnTemporada(d){
+  d=d||new Date();
+  const mes=d.getMonth(), dia=d.getDate(); // mes: 0=enero … 10=noviembre, 11=diciembre
+  return (mes===10 && dia>=25) || mes===11 || mes===0;
+}
+function wsAplicarTemporada(){
+  const btn=document.getElementById('wrapped-nav-btn');
+  if(btn) btn.style.display = wsEnTemporada() ? '' : 'none';
+}
 function wsGo(delta_or_i, abs){
   const n=wsState.data.slides.length;
   let i=abs?delta_or_i:(wsState.i+delta_or_i);
@@ -24670,6 +24686,15 @@ function toggleModoSimple(){
   }
 }
 function loadModoSimple(){
+  // 03/12/26 — Miguel pidió quitar "Modo Simple" de producción (sigue
+  // disponible aquí en beta): se oculta el botón y se ignora cualquier
+  // localStorage viejo que lo tuviera activo. IS_BETA ya distingue el
+  // entorno por URL, así que este mismo código sirve para ambos archivos.
+  if(typeof IS_BETA!=='undefined' && !IS_BETA){
+    const btnProd=document.getElementById('modo-simple-btn');
+    if(btnProd) btnProd.style.display='none';
+    return;
+  }
   if(localStorage.getItem('miguel_mf_modo_simple')==='1'){
     document.body.classList.add('modo-simple-activo');
     const btn=document.getElementById('modo-simple-btn');
@@ -34971,6 +34996,15 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.61.1",
+  "fecha": "03/12/26",
+  "cambios": [
+   "🐛 La barra superior (Wrapped, Config, + Agregar) se salía de los bordes de la pantalla en celular, arrastrando con ella toda la página (lo que a su vez rompía visualmente otras secciones, como la fila de botones de Aprobaciones) — ahora esa barra se desliza horizontalmente por sí sola, sin desbordar nunca la pantalla.",
+   "🧹 Se quitó el botón \"🧓 Simple\" de esta versión (sigue disponible en beta).",
+   "🎉 El botón \"🎉 Wrapped\" ahora solo aparece automáticamente de finales de noviembre a fin de enero (su temporada natural); el resto del año se oculta y se sigue pudiendo abrir en cualquier momento desde \"🗓️ Otros ▾\"."
+  ]
+ },
+ {
   "v": "v2.61.0",
   "fecha": "03/12/26",
   "cambios": [
@@ -36501,7 +36535,7 @@ cfgAgrupar();
 (function(){ const _tc=toggleConfig; toggleConfig=function(e){ const r=_tc.apply(this,arguments); cfgResumenes(); return r; }; })();
 
 // ── INIT ─────────────────────────────────────────────
-loadTheme();loadCompact();loadAccentColor();loadFondoPersonalizado();loadHiddenMode();loadModoSimple();renderRelojesMundiales();initNavScrollHint();
+loadTheme();loadCompact();loadAccentColor();loadFondoPersonalizado();loadHiddenMode();loadModoSimple();wsAplicarTemporada();renderRelojesMundiales();initNavScrollHint();
 // "Última actividad" del historial de sesiones — cada 5 min mientras la
 // pestaña esté abierta, y también justo antes de que se oculte/cierre (el
 // mejor esfuerzo posible, ya que no existe un evento 100% confiable de
