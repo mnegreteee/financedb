@@ -4883,9 +4883,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.61.5';
-const APP_VERSION_DATE = '03/12/26 - 21:40'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Wrapped: el km recorridos en el año salía duplicado en autos con GLP+Gasolina (contaba la misma distancia dos veces). 🧹 Degravamen ya no aparece en comercios/consumos más frecuentes. 🆕 Nuevo slide "Tus cuentas y tarjetas top 3". 🆕 En Combustible, nueva tarjeta de "Recargas" que respeta el filtro de periodo (semana/mes/año/todo).';
+const APP_VERSION = 'v2.61.6';
+const APP_VERSION_DATE = '04/12/26 - 10:05'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 SOLO BETA: la estimación de "próxima recarga" en Combustible ahora usa tu km actual y ritmo real (incluye lecturas manuales) en vez de solo la fecha histórica entre recargas — cierra el "ángulo ciego" del odómetro entre recargas.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -27897,15 +27897,38 @@ function fuelCostoYProxima(type, rows){
   const ultima=[...rows].reverse().find(r=>r.fFinal);
   if(!conDias.length||!ultima){ txt(`fs-${type}-prox`,'—'); txt(`fs-${type}-prox-sub`,'Necesito al menos una recarga con fechas'); return; }
   const dias=conDias.reduce((s,r)=>s+r.dt,0)/conDias.length;
-  const kmDia=(()=>{const c=conDias.filter(r=>r.kmDiarios>0);return c.length?c.reduce((s,r)=>s+r.kmDiarios,0)/c.length:null;})();
-  const [y,m,d]=ultima.fFinal.split('-').map(Number);
-  const est=new Date(y,m-1,d+Math.round(dias));
-  const hoy=new Date(); hoy.setHours(0,0,0,0);
-  const faltan=Math.round((est-hoy)/86400000);
-  const iso=est.getFullYear()+'-'+String(est.getMonth()+1).padStart(2,'0')+'-'+String(est.getDate()).padStart(2,'0');
+  const kmDiaHist=(()=>{const c=conDias.filter(r=>r.kmDiarios>0);return c.length?c.reduce((s,r)=>s+r.kmDiarios,0)/c.length:null;})();
+  // ── Ángulo ciego del odómetro entre recargas: lo de arriba solo mira la
+  // FECHA de la última recarga + el intervalo histórico, sin enterarse de
+  // nada que haya pasado desde entonces (una lectura manual de km, o una
+  // recarga del OTRO combustible) — si manejaste más o menos de lo normal,
+  // la estimación igual asumía el ritmo de siempre. Ahora, si hay una
+  // lectura real más fresca, se usa el km ACTUAL (getKmActualVehiculo, la
+  // más reciente entre recargas de ambos combustibles y lecturas manuales)
+  // y el ritmo REAL reciente (getKmPromedioDiario, misma fuente unificada)
+  // para saber cuánto queda de autonomía YA, en vez de adivinar solo por fecha.
+  let iso, faltan, kmDia=kmDiaHist, usoKmReal=false;
+  const vidAct=(typeof autoVidAct==='function')?autoVidAct():undefined;
+  const kmActual=(typeof getKmActualVehiculo==='function')?getKmActualVehiculo(vidAct):null;
+  const promDiarioReal=(typeof getKmPromedioDiario==='function')?getKmPromedioDiario(vidAct):null;
+  const autonomiaProm=ult.length?kmU/ult.length:null;
+  if(kmActual && autonomiaProm>0 && promDiarioReal>0){
+    const kmDesdeUltima=Math.max(0, kmActual.km-(parseFloat(ultima.kmFinal)||0));
+    const kmFaltanTanque=Math.max(0, autonomiaProm-kmDesdeUltima);
+    faltan=Math.round(kmFaltanTanque/promDiarioReal);
+    const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+faltan);
+    iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    kmDia=promDiarioReal; usoKmReal=true;
+  } else {
+    const [y,m,d]=ultima.fFinal.split('-').map(Number);
+    const est=new Date(y,m-1,d+Math.round(dias));
+    const hoy=new Date(); hoy.setHours(0,0,0,0);
+    faltan=Math.round((est-hoy)/86400000);
+    iso=est.getFullYear()+'-'+String(est.getMonth()+1).padStart(2,'0')+'-'+String(est.getDate()).padStart(2,'0');
+  }
   txt(`fs-${type}-prox`, fuelDateLabel(iso));
   const cuando=faltan>1?`en ${faltan} días`:faltan===1?'mañana':faltan===0?'hoy':`hace ${-faltan} día${faltan===-1?'':'s'} (ya tocaba)`;
-  txt(`fs-${type}-prox-sub`, `${cuando} · cada ~${fuelFmt(dias,0)} días${kmDia?` · ~${fuelFmt(kmDia,0)} km/día`:''}`);
+  txt(`fs-${type}-prox-sub`, `${cuando}${usoKmReal?' · según tu km y ritmo real actual':` · cada ~${fuelFmt(dias,0)} días`}${kmDia?` · ~${fuelFmt(kmDia,0)} km/día`:''}`);
 }
 
 // ── CHART ─────────────────────────────────────────────
@@ -35032,6 +35055,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.61.6",
+  "fecha": "04/12/26",
+  "cambios": [
+   "🆕 SOLO BETA: \"Ángulo ciego\" del odómetro entre recargas — la estimación de \"próxima recarga\" (Auto → Combustible) ahora, cuando hay una lectura más fresca (manual, o del otro combustible), usa tu km ACTUAL real y tu ritmo real reciente en vez de solo la fecha histórica entre recargas. Si manejaste más o menos de lo normal desde la última recarga, la fecha estimada se ajusta sola."
+  ]
+ },
  {
   "v": "v2.61.5",
   "fecha": "03/12/26",
