@@ -4878,9 +4878,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.61.2';
-const APP_VERSION_DATE = '03/12/26 - 17:06'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 En Aprobaciones, la fila de botones de cada aviso (🗑 Eliminar, 🚫 Ignorar, ✏ Editar / Cuotas, ✅ Aprobar) se salía de los bordes en celular y el primer botón (🗑 Eliminar) quedaba cortado. Ahora esa fila se desliza horizontalmente, igual que las otras barras de la app, sin cortar ningún botón.';
+const APP_VERSION = 'v2.61.3';
+const APP_VERSION_DATE = '03/12/26 - 21:05'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 El botón "✕" para cerrar el "🎉 Wrapped" estaba conectado por error a "reiniciar" en vez de "cerrar" — por eso no pasaba nada visible al tocarlo (sobre todo estando en la primera diapositiva). Ya cierra correctamente.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -14773,7 +14773,7 @@ function wsRenderSkeleton(){
   card.innerHTML=
     '<div style="position:absolute;top:0;left:0;right:0;z-index:3;padding:16px 16px 0;display:flex;gap:4px" id="ws-progress"></div>'
     +'<div style="position:absolute;top:28px;left:16px;z-index:3;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.3);padding:4px 10px;border-radius:20px">🎉 Wrapped '+wsState.data.year+'</div>'
-    +'<button onclick="wsRestart()" aria-label="Reiniciar" style="position:absolute;top:26px;right:14px;z-index:3;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);border:none;color:#fff;font-size:13px;cursor:pointer;line-height:28px;padding:0">✕</button>'
+    +'<button onclick="closeWrappedStory()" aria-label="Cerrar" style="position:absolute;top:26px;right:14px;z-index:3;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);border:none;color:#fff;font-size:13px;cursor:pointer;line-height:28px;padding:0">✕</button>'
     +'<button onclick="wsGo(-1)" aria-label="Anterior" style="position:absolute;top:0;bottom:78px;left:0;width:35%;z-index:1;background:transparent;border:none;cursor:pointer;padding:0"></button>'
     +'<button onclick="wsGo(1)" aria-label="Siguiente" style="position:absolute;top:0;bottom:78px;right:0;width:65%;z-index:1;background:transparent;border:none;cursor:pointer;padding:0"></button>'
     +'<div id="ws-track" style="position:absolute;inset:0;display:flex;transition:transform .4s cubic-bezier(.22,.9,.3,1);z-index:0">'+slides.map(wsSlideHtml).join('')+'</div>'
@@ -34995,6 +34995,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.61.3",
+  "fecha": "03/12/26",
+  "cambios": [
+   "🐛 El botón \"✕\" para cerrar el \"🎉 Wrapped\" estaba conectado por error a la función de reiniciar la historia en vez de a la de cerrarla — por eso al tocarlo no parecía pasar nada (sobre todo si ya estabas en la primera diapositiva). Ya cierra correctamente."
+  ]
+ },
  {
   "v": "v2.61.2",
   "fecha": "03/12/26",
