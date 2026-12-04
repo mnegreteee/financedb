@@ -1532,6 +1532,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-mxd-r{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}
 .gs-mxd-d{width:96px;flex:none;font-size:11px;color:var(--text3);font-family:var(--mono);padding-top:2px}
 .gs-mxd-m{flex:1;min-width:0}.gs-mxd-n{font-size:13px;font-weight:600;word-break:break-word}
+.gs-mxd-n.ir{cursor:pointer}.gs-mxd-n.ir:hover{color:var(--accent);text-decoration:underline}
 .gs-mxd-s{font-size:11px;color:var(--text3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
 .gs-mxd-a{text-align:right;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--red);flex:none}
 .gs-mxd-e{display:block;font-size:10px;color:var(--text3);font-weight:400}
@@ -4882,8 +4883,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.4';
-const APP_VERSION_DATE = '03/12/26 - 21:18'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.5';
+const APP_VERSION_DATE = '03/12/26 - 21:40'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🐛 Wrapped: el km recorridos en el año salía duplicado en autos con GLP+Gasolina (contaba la misma distancia dos veces). 🧹 Degravamen ya no aparece en comercios/consumos más frecuentes. 🆕 Nuevo slide "Tus cuentas y tarjetas top 3". 🆕 En Combustible, nueva tarjeta de "Recargas" que respeta el filtro de periodo (semana/mes/año/todo).';
 
 // ══════════════════════════════════════════════════════
@@ -8270,7 +8271,7 @@ function gsMxDet(fi,j,cur){
   const mostrarTitulos=grupos.length>1;
   const fdate=i=>{ const [,mo,d]=i.fecha.split('-'); return d+'-'+GS_MES[+mo-1]+(multi||j<0?' '+i.fecha.slice(2,4):'')+(i.hora?' · '+i.hora:''); };
   const fila_=i=>{ const usd=i.cur==='USD';
-    return `<div class="gs-mxd-r"><div class="gs-mxd-d">${escapeHtml(fdate(i))}</div><div class="gs-mxd-m"><div class="gs-mxd-n">${escapeHtml(i.desc)}${ubicPinCatHtml(i.tipo==='tarjeta'?'tc':'mov',i.id,i.ub)}</div><div class="gs-mxd-s"><span class="gs-mxd-chip" style="color:${i.color}">${i.tipo==='tarjeta'?'💳':'🏦'} ${escapeHtml(i.origen)}</span>${i.cuota?` <span>cuota ${i.cuota}</span>`:''} <span style="color:${i.estado==='Pendiente'?'var(--amber)':'var(--green)'}">${i.estado}</span></div></div><div class="gs-mxd-a">${M(gsFmt(i.amount,i.cur))}${usd?`<span class="gs-mxd-e">≈ ${M(fmtS(i.pen))}</span>`:''}</div></div>`; };
+    return `<div class="gs-mxd-r"><div class="gs-mxd-d">${escapeHtml(fdate(i))}</div><div class="gs-mxd-m"><div class="gs-mxd-n ir" title="Abrir este consumo" onclick="gsMxCerrar();gsAbrir('${i.tipo}','${String(i.id).replace(/'/g,"\\'")}'${i.tid?`,'${i.tid}','${i.mk}'`:''})">${escapeHtml(i.desc)}${ubicPinCatHtml(i.tipo==='tarjeta'?'tc':'mov',i.id,i.ub)}</div><div class="gs-mxd-s"><span class="gs-mxd-chip" style="color:${i.color}">${i.tipo==='tarjeta'?'💳':'🏦'} ${escapeHtml(i.origen)}</span>${i.cuota?` <span>cuota ${i.cuota}</span>`:''} <span style="color:${i.estado==='Pendiente'?'var(--amber)':'var(--green)'}">${i.estado}</span></div></div><div class="gs-mxd-a">${M(gsFmt(i.amount,i.cur))}${usd?`<span class="gs-mxd-e">≈ ${M(fmtS(i.pen))}</span>`:''}</div></div>`; };
   const cuerpo=grupos.map(g=>{ g.items.sort((a,b)=>(b.fecha+(b.hora||'')).localeCompare(a.fecha+(a.hora||'')));
     const t=gsSum(g.items);
     return (mostrarTitulos?`<div class="gs-mxd-g"><span>${escapeHtml(g.titulo)} · ${g.items.length}</span><b>${M(gsMix(t.pen,t.usd))}</b></div>`:'')+g.items.map(fila_).join(''); }).join('');
@@ -35031,6 +35032,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.61.5",
+  "fecha": "03/12/26",
+  "cambios": [
+   "🆕 En la tabla \"📊 Por categoría y mes\" de Gastos, ahora puedes hacer clic en el nombre/descripción de cualquier movimiento del detalle para ir directo a editarlo (funciona tanto para movimientos de cuenta como para consumos de tarjeta)."
+  ]
+ },
  {
   "v": "v2.61.4",
   "fecha": "03/12/26",
