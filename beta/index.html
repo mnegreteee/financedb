@@ -3356,7 +3356,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div id="pbq-duplicado-aviso" style="display:none;font-size:11px;background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:8px 10px;margin-bottom:10px"></div>
     <div class="field"><label>🏷️ ¿Qué categoría le pones?</label><select id="pbq-cat"></select>
       <div id="pbq-cat-hint" style="font-size:10px;color:var(--text3);margin-top:4px"></div></div>
-    <div class="field" id="pbq-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="pbq-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="pbq-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="pbq-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -3427,7 +3427,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div class="field"><label>Categoría</label><select id="pbm-cat"></select></div>
     <div class="field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><textarea id="pbm-nota" placeholder="Agrega un comentario o detalle..."></textarea></div>
-    <div class="field" id="pbm-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="pbm-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="pbm-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="pbm-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -4528,7 +4528,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div class="field" id="f-note-field"><label>Nota (opcional)</label><textarea id="f-note" placeholder="Agrega un comentario o detalle..."></textarea></div>
     <div class="field" id="mov-ubic"></div>
-    <div class="field" id="f-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="f-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="f-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="f-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -4883,9 +4883,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.61.7';
-const APP_VERSION_DATE = '04/12/26 - 10:17'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 SOLO BETA: las 14 categorías fijas ahora tienen colores propios para modo oscuro (antes usaban el mismo color de modo claro, que podía verse apagado o poco legible sobre fondo oscuro).';
+const APP_VERSION = 'v2.61.8';
+const APP_VERSION_DATE = '04/12/26 - 10:26'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 SOLO BETA: "Cargar a la deuda de una persona" ahora también funciona en ingresos y en compras a cuotas de tarjeta (antes solo aplicaba a gastos sueltos).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -12801,7 +12801,7 @@ function setType(t){
 // tipo es "Ahorro", solo las de ahorro). preservar = cuenta que debe seguir
 // apareciendo (ej. al editar un movimiento viejo).
 function refrescarCuentasMov(preservar){
-  refrescarDescPF('f-descpf','f-descpf-wrap',document.getElementById('f-currency').value,currentType==='expense',false,state.editId||'');
+  refrescarDescPF('f-descpf','f-descpf-wrap',document.getElementById('f-currency').value,currentType!=='ahorro',false,state.editId||'');
   const sel=document.getElementById('f-account'); if(!sel) return;
   const mon=document.getElementById('f-currency').value==='USD'?'USD':'PEN';
   const soloAh=(currentType==='ahorro');
@@ -12843,7 +12843,7 @@ function editMovimiento(id){
   refrescarCuentasMov(m.account);
   document.getElementById('f-account').value=m.account;
   // ➖/🤝 preselecciona el pago frecuente / la deuda que ya tenga enlazado este gasto
-  refrescarDescPF('f-descpf','f-descpf-wrap',m.currency||'PEN',m.type==='expense',true,id);
+  refrescarDescPF('f-descpf','f-descpf-wrap',m.currency||'PEN',m.type!=='ahorro',true,id);
   document.getElementById('modal-overlay').classList.add('open');
 }
 function revertAccount(m){
@@ -13224,7 +13224,14 @@ function vinculosPorOrigenWeb(origenId){
   const de=(state.deudas||[]).find(d=>(d.items||[]).some(it=>it.origenId===origenId)||(d.cargos||[]).some(c=>c.origenId===origenId)); if(de) r.deudaId=de.id;
   return r;
 }
-function refrescarDescPF(selId, wrapId, currency, visible, reset, origenId){
+// visibleDeuda: visibilidad del selector "🤝 Cargar a deuda", independiente de `visible`
+// (que sigue controlando solo "➖ Descontar de pago frecuente"). Si no se pasa, se
+// usa el mismo valor que `visible` (comportamiento anterior, sin cambios para quien
+// no pase este parámetro nuevo). Esto permite que un ingreso o una compra a cuotas
+// puedan cargarse a una deuda sin habilitar también el descuento de pago frecuente
+// (que sigue siendo solo para gastos — no aplica a ingresos/cuotas).
+function refrescarDescPF(selId, wrapId, currency, visible, reset, origenId, visibleDeuda){
+  if(visibleDeuda===undefined) visibleDeuda=visible;
   const sel=document.getElementById(selId), wrap=document.getElementById(wrapId); if(!sel||!wrap) return;
   const vinc=vinculosPorOrigenWeb(origenId);
   if(reset) sel.dataset.orig=vinc.pfId;
@@ -13237,13 +13244,13 @@ function refrescarDescPF(selId, wrapId, currency, visible, reset, origenId){
   wrap.style.display=lista.length?'':'none';
   // 🤝 Cargar a la deuda de una persona (monto único o "voy sumando gastos") o crear una nueva
   const dsel=document.getElementById(selId.replace('descpf','deuda')), dwrap=document.getElementById(wrapId.replace('descpf','deuda')); if(!dsel||!dwrap) return;
-  let dl=visible?deudasCargables(currency):[];
-  if(visible&&vinc.deudaId&&!dl.some(d=>d.id===vinc.deudaId)){ const x=(state.deudas||[]).find(d=>d.id===vinc.deudaId); if(x) dl=[x].concat(dl); }
+  let dl=visibleDeuda?deudasCargables(currency):[];
+  if(visibleDeuda&&vinc.deudaId&&!dl.some(d=>d.id===vinc.deudaId)){ const x=(state.deudas||[]).find(d=>d.id===vinc.deudaId); if(x) dl=[x].concat(dl); }
   if(reset) dsel.dataset.orig=vinc.deudaId;
   const dprev=reset?vinc.deudaId:dsel.value;
-  dsel.innerHTML='<option value="">No cargar a deuda</option>'+dl.map(d=>'<option value="'+escapeHtml(d.id)+'">🤝 '+escapeHtml(d.nombre)+(Array.isArray(d.items)?' (voy sumando gastos)':' (monto único)')+'</option>').join('')+(visible?'<option value="__new__">➕ Deuda nueva…</option>':'');
+  dsel.innerHTML='<option value="">No cargar a deuda</option>'+dl.map(d=>'<option value="'+escapeHtml(d.id)+'">🤝 '+escapeHtml(d.nombre)+(Array.isArray(d.items)?' (voy sumando gastos)':' (monto único)')+'</option>').join('')+(visibleDeuda?'<option value="__new__">➕ Deuda nueva…</option>':'');
   if(dprev==='__new__'||dl.some(d=>d.id===dprev)) dsel.value=dprev;
-  dwrap.style.display=visible?'':'none';
+  dwrap.style.display=visibleDeuda?'':'none';
   onDeudaCargoChange(dsel.id);
 }
 function onDeudaCargoChange(dselId){
@@ -13441,11 +13448,15 @@ function saveMovimiento(){
       else { /* monedas distintas: se deja el saldo como estaba y se avisa */ if(par.type==='income') state.cuentas[par.account]=(state.cuentas[par.account]||0)+Number(par.amount)||0; else state.cuentas[par.account]=(state.cuentas[par.account]||0)-Number(par.amount)||0; }
     }
   }
-  if(esNuevoMov && currentType==='expense') aplicarDescuentoPF('f-descpf',desc,amount,mov.id,date,currency);
+  // ➖/🤝 Descontar de pago frecuente / cargar a deuda: gastos E ingresos (ej. te
+  // depositan el reembolso de un pago frecuente "base con descuentos" que
+  // adelantaste, o una transferencia recibida en realidad era de otra persona
+  // y queda a cargo de su deuda). "Ahorro" nunca aplica ninguna de las dos.
+  if(esNuevoMov && currentType!=='ahorro') aplicarDescuentoPF('f-descpf',desc,amount,mov.id,date,currency);
   else if(!esNuevoMov){
     actualizarDescuentoPorOrigenWeb(mov.id,amount);
-    if(currentType==='expense') cambiarVinculosConsumoWeb('f-descpf',desc,amount,mov.id,date,currency);
-    else quitarDescuentosPorOrigenWeb([mov.id]); // un ingreso/ahorro no descuenta de pagos ni se carga a deudas
+    if(currentType!=='ahorro') cambiarVinculosConsumoWeb('f-descpf',desc,amount,mov.id,date,currency);
+    else quitarDescuentosPorOrigenWeb([mov.id]); // ahorro: no descuenta de pagos ni se carga a deudas
   }
   const sym=currency==='USD'?'$':'S/';
   if(esNuevoMov){
@@ -19923,6 +19934,7 @@ function saveTCMov(){
     const cuotaRedondeadaC=Math.round(cuotaCalculadaC*100)/100;
     let sumaAcumuladaC=0;
     const mkPrimeraC=getBillingMonthKey(fecha,t);
+    let primeraCuotaIdC=null;
     for(let i=1;i<=numCuotasC;i++){
       const fechaCuotaC=i===1?fecha:sumarMesesConDia(fecha,i-1);
       let montoEstaC;
@@ -19943,9 +19955,14 @@ function saveTCMov(){
       const paisCacheC=getPaisCache();
       if(paisCacheC){ nuevoMovC.pais=paisCacheC.pais; nuevoMovC.paisCode=paisCacheC.code; }
       t.movs[mkC].push(nuevoMovC);
+      if(i===1) primeraCuotaIdC=nuevoMovC.id;
     }
     const symTCcc=currency==='USD'?'$':'S/';
     logActividad('tc_consumo_convertido_cuotas', `${desc} convertido a ${numCuotasC} cuotas de ${symTCcc} ${numFmtSigned(cuotaRedondeadaC,2)} (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId, grupoCuotaId:grupoCuotaIdC, monthKeyAntes:foundInMonthC, consumoAntes:antesC});
+    // ➖/🤝 re-aplica lo que haya elegido en los selectores (se habían limpiado
+    // arriba junto con el consumo original) sobre la PRIMERA cuota, por el
+    // MONTO TOTAL de la compra.
+    aplicarDescuentoPF('tc-m-descpf', desc, monto, primeraCuotaIdC, fecha, currency);
     if(tarjetaId===currentTCId){ currentTCMonth=mkPrimeraC; renderTCMonthSelector(t); }
     saveState(); closeTCMovModal();
     renderTarjetas();
@@ -19967,6 +19984,7 @@ function saveTCMov(){
     const cuotaRedondeada=Math.round(cuotaCalculada*100)/100;
     let sumaAcumulada=0;
     let ultimoMk=null;
+    let primeraCuotaId=null;
     const mkPrimera=getBillingMonthKey(fecha,t);
     for(let i=1;i<=numCuotas;i++){
       const fechaCuota=i===1?fecha:sumarMesesConDia(fecha,i-1);
@@ -19990,9 +20008,15 @@ function saveTCMov(){
       const paisCache=getPaisCache();
       if(paisCache){ nuevoMov.pais=paisCache.pais; nuevoMov.paisCode=paisCache.code; }
       t.movs[mk].push(nuevoMov);
+      if(i===1) primeraCuotaId=nuevoMov.id;
     }
     const symTCc=currency==='USD'?'$':'S/';
     logActividad('tc_consumo', `${desc} a ${numCuotas} cuotas de ${symTCc} ${numFmtSigned(cuotaRedondeada,2)} (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId, grupoCuotaId});
+    // ➖/🤝 igual que un consumo suelto, pero ancla el vínculo a la PRIMERA
+    // cuota y usa el MONTO TOTAL de la compra (no el de una sola cuota) —
+    // antes esta rama no aplicaba descuento de pago frecuente ni cargo a
+    // deuda aunque los selectores estuvieran visibles y con algo elegido.
+    aplicarDescuentoPF('tc-m-descpf', desc, monto, primeraCuotaId, fecha, currency);
     if(tarjetaId===currentTCId && ultimoMk!==currentTCMonth){
       // se queda viendo el mes de la PRIMERA cuota (más relevante que la última)
       currentTCMonth=getBillingMonthKey(fecha,t);
@@ -33117,7 +33141,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     else state.cuentas[destino.id]=(state.cuentas[destino.id]||0)-monto;
     pushMovimiento(mv);
     refCreado={movId:mv.id};
-    if(descSelId&&tipoMov!=='ingreso') aplicarDescuentoPF(descSelId, desc, monto, mv.id, fecha, currency);
+    if(descSelId) aplicarDescuentoPF(descSelId, desc, monto, mv.id, fecha, currency);
   } else if(cuotas){
     // Compra a cuotas marcada al editar un pendiente del banco — mismo
     // cálculo y mismo tipo de actividad (con grupoCuotaId) que al crear una
@@ -33131,6 +33155,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     const cuotaRedondeada=Math.round(cuotaCalculada*100)/100;
     let sumaAcumulada=0;
     const mkPrimera=getBillingMonthKey(fecha,t);
+    let primeraCuotaId=null;
     for(let i=1;i<=numCuotas;i++){
       const fechaCuota=i===1?fecha:sumarMesesConDia(fecha,i-1);
       let montoEsta;
@@ -33141,12 +33166,17 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
       if(!t.movs[mk]) t.movs[mk]=[];
       const nuevoTc={id:'pb-tcm-'+Date.now()+'c'+i,desc:`${desc} — Cuota ${i}/${numCuotas}`,fecha:fechaCuota,monto:montoEsta,pagado:false,cat,currency,grupoCuotaId,cuotaNumero:i,cuotaTotal:numCuotas,conIntereses:conInteres};
       if(nota) nuevoTc.note=nota;
-      if(i===1){ nuevoTc.hora=hora||horaLimaActual(); if(ubPend) nuevoTc.ubicacion=ubPend; }
+      if(i===1){ nuevoTc.hora=hora||horaLimaActual(); if(ubPend) nuevoTc.ubicacion=ubPend; primeraCuotaId=nuevoTc.id; }
       if(conInteres) nuevoTc.tea=tea;
       t.movs[mk].push(nuevoTc);
     }
     logActividad('tc_consumo', `Editado y aprobado desde correo del banco: ${desc} a ${numCuotas} cuotas (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId:t.id, grupoCuotaId});
     refCreado={tarjetaId:t.id, grupoCuotaId};
+    // ➖/🤝 el vínculo (descuento de pago frecuente / cargo a deuda) se ancla a la
+    // PRIMERA cuota, por el MONTO TOTAL de la compra (no el de una sola cuota) —
+    // así, si luego se borra la compra completa, se limpia solo (ver
+    // eliminarGrupoCuotas → elimina también la primera cuota → quitarDescuentosPorOrigenWeb).
+    if(descSelId&&primeraCuotaId) aplicarDescuentoPF(descSelId, desc, monto, primeraCuotaId, fecha, currency);
   } else {
     const t=getTarjeta(destino.id);
     if(!t){ alert('Esa tarjeta ya no existe — selecciona otra.'); return false; }
@@ -33158,7 +33188,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     if(ubPend) nuevoTc.ubicacion=ubPend;
     t.movs[monthKey].push(nuevoTc);
     refCreado={tarjetaId:t.id, monthKey, consumoId:nuevoTc.id};
-    if(descSelId&&tipoMov!=='ingreso') aplicarDescuentoPF(descSelId, desc, monto, nuevoTc.id, fecha, currency);
+    if(descSelId) aplicarDescuentoPF(descSelId, desc, monto, nuevoTc.id, fecha, currency);
   }
   logActividad('pendiente_banco_aprobado', `Aprobado desde correo del banco: ${desc} — ${currency==='USD'?'$':'S/'} ${numFmtSigned(monto,2)}`, {pendienteId:p.id, pSnapshot:{...p}, ...refCreado});
   const pfMarcado=pfMarcarTrasAprobar(p,destino,tipoMov,monto,currency,fecha);
@@ -33193,7 +33223,7 @@ function aprobarRapido(id){
   avisoEl.style.display=dup?'block':'none';
   if(dup) avisoEl.textContent=`⚠ Ya existe "${dup}" el ${fmtFechaCorta(p.fecha)} por el mismo monto — revisa que no sea el mismo.`;
   _llenarSelectCatPendiente('pbq-cat', sug);
-  refrescarDescPF('pbq-descpf','pbq-descpf-wrap',p.moneda,p.tipoMovimiento!=='ingreso'&&p.monto>0,true);
+  refrescarDescPF('pbq-descpf','pbq-descpf-wrap',p.moneda,p.monto>0,true);
   document.getElementById('pbq-cat-hint').innerHTML = sug
     ? `Sugerida por tu historial: <b>${escapeHtml(sug)}</b> (puedes cambiarla)`
     : 'Sin sugerencia para este comercio: elige una categoría (o «Sin categoría»).';
@@ -33314,10 +33344,11 @@ function onPbmConInteresChange(){
     }
   }
 }
-// ➖/🤝 en el modal de editar pendiente: solo para gastos; depende de la moneda elegida.
+// ➖/🤝 en el modal de editar pendiente: gastos e ingresos (no aplica a "ahorro",
+// que no existe como tipo en pendientes bancarios); depende de la moneda elegida.
 function refrescarDescPFPend(reset){
-  const tipo=document.getElementById('pbm-tipo-mov'), cur=document.getElementById('pbm-currency'); if(!tipo||!cur) return;
-  refrescarDescPF('pbm-descpf','pbm-descpf-wrap',cur.value,tipo.value!=='ingreso',reset===true);
+  const cur=document.getElementById('pbm-currency'); if(!cur) return;
+  refrescarDescPF('pbm-descpf','pbm-descpf-wrap',cur.value,true,reset===true);
 }
 function confirmarAprobarPendiente(){
   const p=pendientesBanco.find(x=>x.id===aprobarPendienteId);
@@ -33354,7 +33385,7 @@ function confirmarAprobarPendiente(){
     if(conInteres&&tea<=0){ alert('Ingresa la TEA del banco (debe ser mayor a 0).'); return; }
     cuotas={numCuotas, conInteres, tea};
   }
-  if(tipoMov!=='ingreso' && !validarDeudaNuevaWeb('pbm-deuda')) return;
+  if(!validarDeudaNuevaWeb('pbm-deuda')) return;
   if(_registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, fecha, cat, hora, descSelId:'pbm-descpf', nota, cuotas})){
     cerrarAprobarPendienteModal();
   }
@@ -35069,6 +35100,11 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.61.8",
+  "fecha": "04/12/26",
+  "cambios": ["🆕 SOLO BETA: Descuento a deuda en más orígenes — \"🤝 Cargar a la deuda de una persona\" (y \"➖ Descontar de un pago frecuente\") ahora también funciona al registrar un INGRESO (ej. te depositan el reembolso de un gasto compartido, o una transferencia recibida en realidad era de otra persona), y en COMPRAS A CUOTAS de tarjeta (tanto al crearlas desde cero como al convertir un consumo existente, o al aprobar un correo del banco como cuotas) — antes solo funcionaba en un gasto suelto. En cuotas, el cargo se anota por el monto TOTAL de la compra (no el de una sola cuota) y se limpia solo si borras la compra completa."]
+ },
  {
   "v": "v2.61.7",
   "fecha": "04/12/26",
@@ -38648,7 +38684,7 @@ if(state.projGoals){
       </div>
     </div>
     <div class="field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><input id="tr-nota" type="text" placeholder="Ej. Para gastos del mes"></div>
-    <div class="field" id="tr-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="tr-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="tr-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="tr-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
