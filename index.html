@@ -4002,7 +4002,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3)" id="fuel-glp-titulo">🔵 Gas Licuado de Petróleo (GLP)</div>
       <button class="btn btn-primary" id="fuel-glp-addbtn" style="font-size:11px;padding:5px 14px" onclick="addFuelRow('glp')">+ Nueva recarga GLP</button>
     </div>
+    <div id="fs-glp-periodo-label" style="font-size:11px;color:var(--text3);margin-bottom:8px">📅 Periodo: Todo el historial</div>
     <div class="fuel-summary" id="fs-glp">
+      <div class="fuel-sum-card" style="border-top-color:var(--blue,#5b8def)"><div class="fuel-sum-label">Recargas</div><div class="fuel-sum-val" id="fs-glp-recargas" style="color:#5b8def">—</div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--accent)"><div class="fuel-sum-label">KM Totales</div><div class="fuel-sum-val" id="fs-glp-km" style="color:var(--accent)">—</div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--teal)"><div class="fuel-sum-label" id="fuel-glp-l-kxg">KxG Promedio</div><div class="fuel-sum-val" id="fs-glp-kxg" style="color:var(--teal)">—</div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--amber)"><div class="fuel-sum-label">Total Gastado</div><div class="fuel-sum-val" id="fs-glp-gasto" style="color:var(--amber)">—</div></div>
@@ -4049,7 +4051,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3)" id="fuel-gas-titulo">🟡 Gasolina</div>
       <button class="btn btn-primary" id="fuel-gas-addbtn" style="font-size:11px;padding:5px 14px" onclick="addFuelRow('gas')">+ Nueva recarga Gasolina</button>
     </div>
+    <div id="fs-gas-periodo-label" style="font-size:11px;color:var(--text3);margin-bottom:8px">📅 Periodo: Todo el historial</div>
     <div class="fuel-summary" id="fs-gas">
+      <div class="fuel-sum-card" style="border-top-color:#f0a53c"><div class="fuel-sum-label">Recargas</div><div class="fuel-sum-val" id="fs-gas-recargas" style="color:#f0a53c">—</div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--accent)"><div class="fuel-sum-label">KM Totales</div><div class="fuel-sum-val" id="fs-gas-km" style="color:var(--accent)">—</div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--teal)"><div class="fuel-sum-label">KxG Promedio</div><div class="fuel-sum-val" id="fs-gas-kxg" style="color:var(--teal)">—</div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--amber)"><div class="fuel-sum-label">Total Gastado</div><div class="fuel-sum-val" id="fs-gas-gasto" style="color:var(--amber)">—</div></div>
@@ -4878,9 +4882,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.3';
-const APP_VERSION_DATE = '03/12/26 - 21:05'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 El botón "✕" para cerrar el "🎉 Wrapped" estaba conectado por error a "reiniciar" en vez de "cerrar" — por eso no pasaba nada visible al tocarlo (sobre todo estando en la primera diapositiva). Ya cierra correctamente.';
+const APP_VERSION = 'v2.60.4';
+const APP_VERSION_DATE = '03/12/26 - 21:18'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Wrapped: el km recorridos en el año salía duplicado en autos con GLP+Gasolina (contaba la misma distancia dos veces). 🧹 Degravamen ya no aparece en comercios/consumos más frecuentes. 🆕 Nuevo slide "Tus cuentas y tarjetas top 3". 🆕 En Combustible, nueva tarjeta de "Recargas" que respeta el filtro de periodo (semana/mes/año/todo).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -14515,7 +14519,7 @@ function calcularResumenWrappedV2(year){
   // Comercios (grupo por descripción normalizada) — top por monto y por frecuencia
   const hrItems=(typeof hrGastosTodos==='function'?hrGastosTodos():[]).filter(i=>i.fecha && i.fecha.slice(0,4)===String(year));
   const grupos={};
-  hrItems.forEach(i=>{ if(i.cuota) return; const n=hrNorm(i.desc); if(n.length<2) return; const k=n+'|'+i.cur; (grupos[k]=grupos[k]||{desc:i.desc,count:0,pen:0,items:[]}); grupos[k].desc=i.desc; grupos[k].count++; grupos[k].pen+=i.pen; grupos[k].items.push(i); });
+  hrItems.forEach(i=>{ if(i.cuota) return; const n=hrNorm(i.desc); if(n.length<2) return; if(n.includes('degravamen')||n.includes('desgravamen')) return; const k=n+'|'+i.cur; (grupos[k]=grupos[k]||{desc:i.desc,count:0,pen:0,items:[]}); grupos[k].desc=i.desc; grupos[k].count++; grupos[k].pen+=i.pen; grupos[k].items.push(i); });
   const gruposArr=Object.values(grupos);
   const comerciosTop3=gruposArr.slice().sort((a,b)=>b.pen-a.pen).slice(0,3);
   const comerciosTop3Sum=comerciosTop3.reduce((s,x)=>s+x.pen,0);
@@ -14537,6 +14541,11 @@ function calcularResumenWrappedV2(year){
     {key:'efectivo', nombre:'Efectivo', emoji:'💵', monto:metodoBuckets.efectivo},
     {key:'cuenta', nombre:'Transferencia/Cuenta', emoji:'🏦', monto:metodoBuckets.cuenta},
   ].filter(x=>x.monto>0).sort((a,b)=>b.monto-a.monto);
+
+  // Detalle por cuenta/tarjeta específica (para ver el share real de cada una)
+  const cuentaBuckets={};
+  hrItems.forEach(i=>{ const nombre=i.origen||'Sin cuenta'; cuentaBuckets[nombre]=(cuentaBuckets[nombre]||0)+i.pen; });
+  const cuentaTop3=Object.entries(cuentaBuckets).map(([nombre,monto])=>({nombre,monto})).filter(x=>x.monto>0).sort((a,b)=>b.monto-a.monto).slice(0,3);
 
   // Suscripciones — series recurrentes detectadas dentro del año (misma heurística que Herramientas, sin excluir las ya conocidas)
   const subGrupos={};
@@ -14602,17 +14611,24 @@ function calcularResumenWrappedV2(year){
     const vehiculos=(typeof _autoV==='function'&&_autoV().length)?_autoV():[{id:''}];
     let kmTotal=0, gastoTotal=0, nGas=0, nGlp=0, kxgSum=0, kxgN=0;
     vehiculos.forEach(v=>{
+      // Gasolina y GLP comparten el MISMO odómetro físico del auto, así que
+      // hay que encadenar kmInicial/kmFinal sobre UNA sola línea de tiempo
+      // con ambos tipos mezclados y ordenados por fecha — si se calculan
+      // por separado (cada combustible contra sí mismo), cada tramo sin
+      // cargas del otro tipo se cuenta dos veces y el km anual sale inflado.
+      const merged=[];
       ['combustibleGas','combustibleGlp'].forEach(key=>{
-        const rowsRaw=(typeof autoFA==='function'?autoFA(key,v.id):(state[key]||[])).slice().sort((a,b)=>String(a.fFinal||'').localeCompare(String(b.fFinal||'')));
-        if(!rowsRaw.length) return;
-        const rows=computeFuelRows(rowsRaw);
-        rows.forEach(r=>{
-          if(!r.fFinal || r.fFinal.slice(0,4)!==String(year)) return;
-          if(key==='combustibleGas') nGas++; else nGlp++;
-          if(r.kmUsado!==null && r.kmUsado>0) kmTotal+=r.kmUsado;
-          if(r.totalGlp!==null) gastoTotal+=r.totalGlp;
-          if(r.kxg!==null && r.kxg>0){ kxgSum+=r.kxg; kxgN++; }
-        });
+        (typeof autoFA==='function'?autoFA(key,v.id):(state[key]||[])).forEach(r=>merged.push(Object.assign({},r,{_fuelKey:key})));
+      });
+      if(!merged.length) return;
+      merged.sort((a,b)=>String(a.fFinal||'').localeCompare(String(b.fFinal||'')));
+      const rows=computeFuelRows(merged);
+      rows.forEach(r=>{
+        if(!r.fFinal || r.fFinal.slice(0,4)!==String(year)) return;
+        if(r._fuelKey==='combustibleGas') nGas++; else nGlp++;
+        if(r.kmUsado!==null && r.kmUsado>0) kmTotal+=r.kmUsado;
+        if(r.totalGlp!==null) gastoTotal+=r.totalGlp;
+        if(r.kxg!==null && r.kxg>0){ kxgSum+=r.kxg; kxgN++; }
       });
     });
     if(nGas+nGlp>0){
@@ -14660,6 +14676,10 @@ function calcularResumenWrappedV2(year){
   if(metodoTop3.length) push({colorA:'#4c1d95', colorB:'#2563eb', colorC:'#93c5fd', icon1:'💳', icon2:'🏦', icon3:'💵', eyebrow:'TU MÉTODO DE PAGO TOP 3',
     hasList:true, list:metodoTop3.map((x,i)=>({rank:String(i+1), emoji:x.emoji, label:x.nombre, value:(metodoTotal>0?(x.monto/metodoTotal*100).toFixed(0):'0')+'%'})),
     sub:wsSoles(metodoTop3[0].monto)+' con '+metodoTop3[0].nombre.toLowerCase()+' este año, tu método más usado'});
+
+  if(cuentaTop3.length) push({colorA:'#1e3a8a', colorB:'#6d28d9', colorC:'#a5b4fc', icon1:'🏦', icon2:'💳', icon3:'💰', eyebrow:'TUS CUENTAS Y TARJETAS TOP 3',
+    hasList:true, list:cuentaTop3.map((x,i)=>({rank:String(i+1), emoji:['🥇','🥈','🥉'][i]||'💳', label:x.nombre, value:(metodoTotal>0?(x.monto/metodoTotal*100).toFixed(0):'0')+'%'})),
+    sub:wsSoles(cuentaTop3[0].monto)+' con '+cuentaTop3[0].nombre+' — tu cuenta o tarjeta más usada este año'});
 
   if(suscripcionesDetectadas.length) push({colorA:'#831843', colorB:'#be185d', colorC:'#f9a8d4', icon1:'📺', icon2:'🎵', icon3:'📱', eyebrow:'TUS SUSCRIPCIONES',
     hasStats:true, stats:[{icon:'📺',value:String(suscripcionesDetectadas.length),label:'detectadas este año'},{icon:'💸',value:wsSoles(suscripcionesTotal),label:'gastado en total'},{icon:'📅',value:wsSoles(suscripcionesTotal/12),label:'promedio al mes'},{icon:'🔝',value:suscripcionTop?suscripcionTop.nombre:'—',label:'tu más cara'}],
@@ -26484,10 +26504,15 @@ function fuelRangoDesde(r){
   if(r==='12m') return iso(new Date(h.getFullYear()-1, h.getMonth(), h.getDate()));
   return '';
 }
+function fuelRangoLabel(r){
+  return ({semana:'Esta semana', mes:'Este mes', '3m':'Últimos 3 meses', '6m':'Últimos 6 meses', anio:'Este año', '12m':'Último año'})[r] || 'Todo el historial';
+}
 function setFuelRango(type, r){
   fuelChartRango[type]=r;
   document.querySelectorAll('#frango-'+type+' .fuel-chart-tab').forEach(b=>b.classList.toggle('active', b.dataset.r===r));
-  renderFuelChart(type, computeFuelRows(state[fuelStateKey(type)]||[]));
+  const rows=computeFuelRows(state[fuelStateKey(type)]||[]);
+  renderFuelChart(type, rows);
+  renderFuelSummary(type, rows);
 }
 function toggleFuelVerTodo(type){ fuelVerTodo[type]=!fuelVerTodo[type]; renderFuelSection(type); }
 // Etiqueta del combustible según el auto activo: la pestaña "glp" guarda el gas (GLP o GNV) y la "gas" el líquido (Gasolina o Diésel)
@@ -27830,19 +27855,30 @@ function renderFuelSection(type){
 
 // ── SUMMARY ───────────────────────────────────────────
 function renderFuelSummary(type, rows){
-  const complete=rows.filter(r=>r.kmUsado!==null&&r.kxg!==null);
+  // Las tarjetas de resumen (incluida "Recargas") respetan el mismo filtro
+  // de periodo del gráfico de abajo (Esta semana/Este mes/Este año/Todo…),
+  // así se puede ver cuántas recargas se hicieron en un periodo puntual.
+  const _desde=fuelRangoDesde(fuelChartRango[type]||'todo');
+  const rowsPeriodo = _desde ? rows.filter(r=>(r.fFinal||r.fInicial||'')>=_desde) : rows;
+  const lbl=document.getElementById(`fs-${type}-periodo-label`);
+  if(lbl) lbl.textContent='📅 Periodo: '+fuelRangoLabel(fuelChartRango[type]||'todo');
+  const complete=rowsPeriodo.filter(r=>r.kmUsado!==null&&r.kxg!==null);
   const kmTotal =complete.reduce((s,r)=>s+(r.kmUsado||0),0);
-  const galTotal=rows.reduce((s,r)=>s+(parseFloat(r.galones)||0),0);
-  const gasTotal=rows.reduce((s,r)=>s+(r.totalGlp||0),0);
+  const galTotal=rowsPeriodo.reduce((s,r)=>s+(parseFloat(r.galones)||0),0);
+  const gasTotal=rowsPeriodo.reduce((s,r)=>s+(r.totalGlp||0),0);
   const galCompletos=complete.reduce((s,r)=>s+(parseFloat(r.galones)||0),0);
   const kxgAvg  =galCompletos>0?kmTotal/galCompletos:null; // km y galones de las MISMAS cargas
-  const lastPxg =[...rows].reverse().find(r=>parseFloat(r.pxg)>0);
+  const lastPxg =[...rowsPeriodo].reverse().find(r=>parseFloat(r.pxg)>0);
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set(`fs-${type}-recargas`, String(rowsPeriodo.length));
   set(`fs-${type}-km`,    kmTotal >0?fuelFmt(kmTotal,0)+' km':'—');
   set(`fs-${type}-kxg`,   kxgAvg!==null?fuelFmt(kxgAvg,2)+' km/'+fuelUni(type):'—');
   set(`fs-${type}-gasto`, gasTotal>0?'S/ '+fuelFmt(gasTotal,2):'—');
   set(`fs-${type}-gal`,   galTotal>0?fuelFmt(galTotal,2)+' '+fuelUni(type):'—');
   set(`fs-${type}-pxg`,   lastPxg?'S/ '+fuelFmt(parseFloat(lastPxg.pxg),2):'—');
+  // Costo por km y próxima recarga se calculan siempre con el historial
+  // completo (sin filtrar), porque son estimaciones que necesitan una
+  // muestra representativa y no solo lo que caiga dentro del periodo visto.
   fuelCostoYProxima(type, rows);
 }
 
@@ -34995,6 +35031,16 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.61.4",
+  "fecha": "03/12/26",
+  "cambios": [
+   "🐛 En el \"🎉 Wrapped\", el km recorridos en el año salía inflado en autos con GLP + Gasolina: se calculaba la distancia por separado para cada combustible, y como ambos comparten el mismo odómetro, cada tramo sin cargas del otro tipo se contaba dos veces. Ahora se calcula una sola vez, combinando ambos en una línea de tiempo.",
+   "🧹 \"Degravamen\" ya no aparece en \"Tus comercios top 3\" ni en \"Tus consumos más frecuentes\" del Wrapped — es un pago obligatorio (seguro ligado a un préstamo), no un consumo discrecional.",
+   "🆕 Nuevo slide en el Wrapped: \"Tus cuentas y tarjetas top 3\", con el share de gasto por cuenta o tarjeta específica (no solo tarjeta/efectivo/transferencia).",
+   "🆕 En Auto → Combustible, nueva tarjeta de \"Recargas\" con el total de recargas — y ahora todas las tarjetas del resumen (incluida esta) respetan el filtro de periodo (Esta semana/Este mes/Este año/Todo…) que ya existía para el gráfico, así puedes ver cuántas recargas hiciste en un periodo puntual."
+  ]
+ },
  {
   "v": "v2.61.3",
   "fecha": "03/12/26",
