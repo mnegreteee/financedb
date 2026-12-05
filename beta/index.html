@@ -4884,9 +4884,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.64.0';
-const APP_VERSION_DATE = '05/12/26 - 13:23'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 SOLO BETA: botón "🔁 Repetir" al editar un movimiento — crea uno nuevo con los mismos datos, fechado hoy, sin tener que volver a escribirlo todo.';
+const APP_VERSION = 'v2.65.0';
+const APP_VERSION_DATE = '05/12/26 - 13:28'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 SOLO BETA: nuevo widget "Patrimonio proyectado" (activar desde ✏️ Editar → Mi Resumen) — estima dónde estaría tu patrimonio neto en 6 y 12 meses si mantienes tu ritmo actual de ahorro/gasto.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -21685,7 +21685,7 @@ const DASHBOARD_WIDGETS_DEFAULT = [
   {id:'alertas-presupuesto', visible:false},
   {id:'alerta-linea-credito', visible:false},
   {id:'membresias-tc', visible:false},
-  {id:'wx-conectado', visible:true}, {id:'wx-gastos-mes', visible:false}, {id:'wx-gasto-categoria', visible:false}, {id:'wx-gastos-por-mes', visible:false}, {id:'wx-proximos-pagos', visible:false}, {id:'wx-compras-camino', visible:false}, {id:'wx-aprobaciones', visible:false}, {id:'wx-dolares', visible:false}, {id:'wx-ahorros', visible:false}, {id:'wx-racha', visible:false}, {id:'wx-deuda-evolucion', visible:false}, {id:'wx-vencimientos', visible:false}, {id:'hw-fondo', visible:false}, {id:'hw-mealcanza', visible:false}, {id:'hw-diacompra', visible:false}, {id:'hw-subs', visible:false}, {id:'hw-dups', visible:false}, {id:'hw-tags', visible:false}, {id:'hw-meta', visible:false}, {id:'hw-alertas', visible:false},
+  {id:'wx-conectado', visible:true}, {id:'wx-gastos-mes', visible:false}, {id:'wx-gasto-categoria', visible:false}, {id:'wx-gastos-por-mes', visible:false}, {id:'wx-proximos-pagos', visible:false}, {id:'wx-compras-camino', visible:false}, {id:'wx-aprobaciones', visible:false}, {id:'wx-dolares', visible:false}, {id:'wx-ahorros', visible:false}, {id:'wx-racha', visible:false}, {id:'wx-deuda-evolucion', visible:false}, {id:'wx-patrimonio-proyectado', visible:false}, {id:'wx-vencimientos', visible:false}, {id:'hw-fondo', visible:false}, {id:'hw-mealcanza', visible:false}, {id:'hw-diacompra', visible:false}, {id:'hw-subs', visible:false}, {id:'hw-dups', visible:false}, {id:'hw-tags', visible:false}, {id:'hw-meta', visible:false}, {id:'hw-alertas', visible:false},
 ];
 function ensureDashboardWidgetsDefault(){
   if(!Array.isArray(state.dashboardWidgets)){
@@ -22317,6 +22317,7 @@ Object.assign(DASHBOARD_WIDGET_DEFS,{
   'wx-ahorros':{label:'🏦 Ahorros e intereses',size:'small',shell:()=>wxShell('wx-ahorros','🏦 Ahorros e intereses',"showPage('ahorros-intereses')",'Abrir ahorros →')},
   'wx-racha':{label:'🔥 Racha de registro',size:'small',shell:()=>wxShell('wx-racha','🔥 Racha de registro',"openModal()",'Registrar un movimiento →')},
   'wx-deuda-evolucion':{label:'📉 Evolución de la deuda',size:'medium',shell:()=>wxShell('wx-deuda-evolucion','📉 Evolución de la deuda',"showPage('deudas')",'Abrir deudas →')},
+  'wx-patrimonio-proyectado':{label:'📈 Patrimonio proyectado',size:'medium',shell:()=>wxShell('wx-patrimonio-proyectado','📈 Patrimonio proyectado',"showPage('finanzas');setTimeout(()=>{setChartTab(7);const e=document.getElementById('card-graficos-mov');if(e)e.scrollIntoView({behavior:'smooth'})},200)",'Ver gráfico de Patrimonio Neto →')},
 });
 // ══════════════════════════════════════════════════════
 //  🏡 HOGAR — alquiler/hipoteca, luz, agua, internet, gas… con historial,
@@ -23992,7 +23993,7 @@ function autoGuardarEdicion(pid){
 }
 
 function renderWidgetsExtra(){
-  [wxGastosMes,wxGastoCategoria,wxGastosPorMes,wxProximosPagos,wxComprasCamino,wxAprobaciones,wxDolares,wxAhorros,wxRacha,wxDeudaEvolucion,wxConectado].forEach(f=>{ try{ f(); }catch(e){ console.warn('Widget omitido por error ('+f.name+'):',e&&e.message); } });
+  [wxGastosMes,wxGastoCategoria,wxGastosPorMes,wxProximosPagos,wxComprasCamino,wxAprobaciones,wxDolares,wxAhorros,wxRacha,wxDeudaEvolucion,wxPatrimonioProyectado,wxConectado].forEach(f=>{ try{ f(); }catch(e){ console.warn('Widget omitido por error ('+f.name+'):',e&&e.message); } });
 }
 function wxGastosMes(){
   const el=document.getElementById('wx-gastos-mes-body'); if(!el) return;
@@ -24121,6 +24122,52 @@ function wxDeudaEvolucion(){
   const nomMes=k=>tcMesesLong()[parseInt(k.slice(5),10)-1].slice(0,3);
   el.innerHTML=big+`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.map(a=>a.join(',')).join(' ')}" fill="none" stroke="${bajo?'var(--green)':'var(--red)'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
    +wxFila('Desde '+nomMes(pts[0].k),M(fmtS(pts[0].v)))+wxFila(bajo?'Bajó':'Subió',M((bajo?'▼ ':'▲ ')+fmtS(Math.abs(dif))),bajo?'var(--green)':'var(--red)');
+}
+// Patrimonio neto proyectado: extrapola linealmente el ritmo promedio de los
+// últimos meses (mismo cálculo de Disponible+Ahorros+Inversiones−Deuda de
+// tarjetas que ya usa el gráfico "Patrimonio Neto" en Movimientos — la deuda
+// de tarjeta y el valor de inversiones usan el valor de HOY como aproximación
+// constante en todos los meses, porque no se guarda su historial). No es una
+// predicción real: solo responde "si sigo ahorrando/gastando igual que estos
+// últimos meses, ¿dónde estaría en 6 y 12 meses?".
+function wxPatrimonioProyectado(){
+  const el=document.getElementById('wx-patrimonio-proyectado-body'); if(!el) return;
+  const rate=state.tc?.venta||3.45;
+  let deudaTCTotalAhora=0;
+  (state.tarjetas||[]).forEach(t=>{
+    getAllTCMovs(t.id).filter(m=>!m.pagado).forEach(m=>{
+      deudaTCTotalAhora += (m.currency||t.currency)==='USD' ? m.monto*rate : m.monto;
+    });
+  });
+  const invValorAhora = invGetResumenUSD().totalValorizadoUSD * rate;
+  const NMESES=6;
+  const meses=[];
+  for(let i=NMESES-1;i>=0;i--){
+    let y=state.currentYear, m=state.currentMonth-i;
+    while(m<0){m+=12;y--;}
+    meses.push({y,m});
+  }
+  const data=meses.map(({y,m})=>{
+    if(!tieneDatosHasta(y,m)) return null;
+    const s=reconstructSaldoAt(y,m);
+    const disponible=sumaDisponibleDe(s)+sumaDisponibleDe(s,'USD')*(state.tc?.compra||3.45);
+    const ahorroPEN=sumaAhorroDe(s,'PEN'), ahorroUSD=sumaAhorroDe(s,'USD');
+    const ahorro=ahorroPEN+(ahorroUSD*(state.tc?.compra||3.45));
+    return +(disponible+ahorro+(state.incluirInvEnPatrimonio!==false?invValorAhora:0)-deudaTCTotalAhora).toFixed(2);
+  });
+  const validos=data.map((v,i)=>({v,i})).filter(p=>p.v!==null);
+  if(validos.length<2){ el.innerHTML=wxVacio('Aún no hay suficiente historial para proyectar (se necesitan al menos 2 meses con datos).','📈'); return; }
+  const actual=validos[validos.length-1].v;
+  const primero=validos[0];
+  const mesesTranscurridos=validos[validos.length-1].i-primero.i;
+  const ritmo = mesesTranscurridos>0 ? (actual-primero.v)/mesesTranscurridos : 0;
+  const p6=actual+ritmo*6, p12=actual+ritmo*12;
+  const subiendo=ritmo>=0;
+  el.innerHTML=`<div style="font-size:11px;color:var(--text3)">Patrimonio neto actual</div><div style="font-family:var(--mono);font-size:24px;font-weight:600;margin:4px 0 6px;color:${actual>=0?'var(--text)':'var(--red)'}">${M((actual<0?'-':'')+fmtS(Math.abs(actual)))}</div>`
+   +`<div style="font-size:11px;color:var(--text3);margin-bottom:4px">Ritmo promedio: ${subiendo?'+':'-'}${M(fmtS(Math.abs(ritmo)))}/mes (últimos ${mesesTranscurridos} mes${mesesTranscurridos===1?'':'es'})</div>`
+   +wxFila('En 6 meses, a este ritmo',M((p6<0?'-':'')+fmtS(Math.abs(p6))),subiendo?'var(--green)':'var(--red)')
+   +wxFila('En 12 meses, a este ritmo',M((p12<0?'-':'')+fmtS(Math.abs(p12))),subiendo?'var(--green)':'var(--red)')
+   +`<div style="font-size:10px;color:var(--text3);line-height:1.4;margin-top:6px">Estimado: supone que mantienes el mismo ritmo de ahorro/gasto de los últimos meses. La deuda de tarjeta y el valor de inversiones usan el valor de hoy en todos los meses.</div>`;
 }
 // ═══════════════════════════════════════════════════════
 //  🧰 HERRAMIENTAS — suscripciones, duplicados, mejor día de compra, ¿me alcanza?,
@@ -35333,6 +35380,11 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.65.0",
+  "fecha": "05/12/26",
+  "cambios": ["🆕 SOLO BETA: Nuevo widget para el Resumen — \"📈 Patrimonio proyectado\" (se activa desde ✏️ Editar → Mi Resumen, empieza oculto como todo widget nuevo). Toma el ritmo promedio de cambio de tu Patrimonio Neto en los últimos meses (mismo cálculo ya usado en el gráfico \"Patrimonio Neto\" de Movimientos) y proyecta, de forma simple y lineal, dónde estarías en 6 y 12 meses si mantienes ese mismo ritmo de ahorro (o de deuda, si el patrimonio viene bajando). Se deja claro que es solo una estimación, no una predicción."]
+ },
  {
   "v": "v2.64.0",
   "fecha": "05/12/26",
