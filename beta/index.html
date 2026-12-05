@@ -4883,8 +4883,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.62.0';
-const APP_VERSION_DATE = '04/12/26 - 12:02'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.63.0';
+const APP_VERSION_DATE = '04/12/26 - 23:27'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🆕 SOLO BETA: "Cargar a la deuda de una persona" ahora también funciona en ingresos y en compras a cuotas de tarjeta (antes solo aplicaba a gastos sueltos).';
 
 // ══════════════════════════════════════════════════════
@@ -15846,8 +15846,44 @@ function renderServicios(){
       return`<div class="person-row"><div class="person-info"><div class="person-avatar" style="background:${paid?'var(--green-bg)':'var(--red-bg)'}">${p.avatar||'👤'}</div><div><div class="person-name">${escapeHtml(p.name)}</div><div class="person-amount">${M(fmtS(svc.pricePerPerson))}/mes${(()=>{ if(!paid) return ''; const mv=(state.movimientos||[]).find(x=>x.id==='srv-'+key); return mv&&mv.mesServicio&&mv.date?' · pagó el '+mv.date.slice(8,10)+'/'+mv.date.slice(5,7):''; })()}</div></div></div><button class="pay-btn ${paid?'paid':'unpaid'}" onclick="togglePayment('${sid}','${p.id}')">${paid?'✓ Pagó':'✕ Debe'}</button></div>`;
     }).join('');
     const pend=(svc.people.length-paidCount)*svc.pricePerPerson;
-    grid.innerHTML+=`<div class="srv-card" id="srv-card-${sid}"><div class="srv-header-actions"><div style="display:flex;align-items:center;gap:9px"><span style="font-size:22px">${svc.icon||'📡'}</span><div><div class="srv-title">${escapeHtml(svc.name)}</div><div class="srv-sub">${M(fmtS(svc.pricePerPerson))}/persona · Día ${svc.payDay||9} · ${svc.account||'BBVA'}</div></div></div><div style="display:flex;gap:5px"><button class="srv-edit-btn" onclick="openEditService('${sid}')">✏️</button><button class="srv-edit-btn" style="color:var(--red)" onclick="deleteService('${sid}')">🗑</button></div></div>${ph}<div class="srv-summary"><div><div class="srv-total-label">Cobrado</div><div class="srv-total-val">${M(fmtS(paidTotal))}</div></div><div style="text-align:right"><div class="srv-total-label">Pendiente</div><div style="font-family:var(--mono);font-size:14px;font-weight:500;color:${pend>0?'var(--red)':'var(--text3)'}">${M(fmtS(pend))}</div></div></div></div>`;
+    grid.innerHTML+=`<div class="srv-card" id="srv-card-${sid}"><div class="srv-header-actions"><div style="display:flex;align-items:center;gap:9px"><span style="font-size:22px">${svc.icon||'📡'}</span><div><div class="srv-title">${escapeHtml(svc.name)}</div><div class="srv-sub">${M(fmtS(svc.pricePerPerson))}/persona · Día ${svc.payDay||9} · ${svc.account||'BBVA'}</div></div></div><div style="display:flex;gap:5px"><button class="srv-edit-btn" title="Compartir como imagen" onclick="compartirServicioImagen('${sid}')">📷</button><button class="srv-edit-btn" title="Compartir como Excel" onclick="compartirServicioExcel('${sid}')">📊</button><button class="srv-edit-btn" onclick="openEditService('${sid}')">✏️</button><button class="srv-edit-btn" style="color:var(--red)" onclick="deleteService('${sid}')">🗑</button></div></div>${ph}<div class="srv-summary"><div><div class="srv-total-label">Cobrado</div><div class="srv-total-val">${M(fmtS(paidTotal))}</div></div><div style="text-align:right"><div class="srv-total-label">Pendiente</div><div style="font-family:var(--mono);font-size:14px;font-weight:500;color:${pend>0?'var(--red)':'var(--text3)'}">${M(fmtS(pend))}</div></div></div></div>`;
   });
+}
+// ── Compartir un servicio compartido (imagen/Excel) — reusa el MISMO motor
+// de exportarPFHistorialImagen()/Excel() de la tarea anterior (el que lee de
+// window._pfHistorialExport), armando los mismos {titulo,resumen,filas} a
+// partir de quién pagó y quién debe. Pensado para mandarle a cada persona
+// su propio comprobante de "ya pagaste" o "todavía debes".
+function compartirServicioExport_(sid){
+  const svc=getServiceDef(sid,state.currentYear,state.currentMonth);
+  if(!svc) return null;
+  let paidTotal=0,paidCount=0;
+  const filas=svc.people.map(p=>{
+    const key=paymentKey(sid,p.id);
+    const paid=!!(state.payments&&state.payments[key]);
+    if(paid){paidTotal+=svc.pricePerPerson;paidCount++;}
+    let detalle=null;
+    if(paid){
+      const mv=(state.movimientos||[]).find(x=>x.id==='srv-'+key);
+      if(mv&&mv.date) detalle='Pagó el '+mv.date.slice(8,10)+'/'+mv.date.slice(5,7)+'/'+mv.date.slice(0,4)+(mv.mesServicio?' (adelanto de '+(MONTHS[parseInt(mv.mesServicio.slice(5,7),10)-1]||'')+')':'');
+    }
+    return {label:(p.avatar?p.avatar+' ':'')+p.name, estado:(paid?'✅ ':'❌ ')+fmtS(svc.pricePerPerson), color:paid?'#3ec96e':'#f05c5c', detalle};
+  });
+  const pend=(svc.people.length-paidCount)*svc.pricePerPerson;
+  const resumen=`${paidCount} de ${svc.people.length} pagaron · Cobrado ${fmtS(paidTotal)} · Pendiente ${fmtS(pend)} · Día ${svc.payDay||9} de cada mes`;
+  return {titulo:(svc.icon||'📡')+' '+svc.name+' — '+MONTHS[state.currentMonth]+' '+state.currentYear, resumen, filas};
+}
+function compartirServicioImagen(sid){
+  const data=compartirServicioExport_(sid);
+  if(!data){toast('Servicio no encontrado');return;}
+  window._pfHistorialExport=data;
+  exportarPFHistorialImagen();
+}
+async function compartirServicioExcel(sid){
+  const data=compartirServicioExport_(sid);
+  if(!data){toast('Servicio no encontrado');return;}
+  window._pfHistorialExport=data;
+  await exportarPFHistorialExcel();
 }
 function openNewServiceModal(){
   editingSrvId=null;
@@ -26253,9 +26289,52 @@ function renderDeudas(){
         ${(esAcumulativa&&!isPaid)?`<button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" onclick="openDeudaItemModal('${d.id}')">+ Agregar gasto</button>`:''}
         <button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" onclick="openDeudaModal('${d.id}')">✏ Editar</button>
         ${isPaid?`<button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" onclick="revertDeudaPago('${d.id}')">↩ Revertir ${esYoDebo?'pago':'cobro'}</button>`:''}
+        <button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" title="Compartir como imagen" onclick="compartirDeudaImagen('${d.id}')">📷</button>
+        <button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" title="Compartir como Excel" onclick="compartirDeudaExcel('${d.id}')">📊</button>
       </div>
     </div>`;
   }).join('');
+}
+// ── Compartir una deuda personal (imagen/Excel) — reusa el MISMO motor de
+// exportarPFHistorialImagen()/Excel() (window._pfHistorialExport). Pensado
+// para mandarle a la persona el "recibo" de lo que debe/le debes — si es
+// acumulativa, detalla cada gasto que la fue formando.
+function compartirDeudaExport_(id){
+  const d=(state.deudas||[]).find(x=>x.id===id);
+  if(!d) return null;
+  const sym=d.currency==='USD'?'$':'S/';
+  const fmtAmt=v=>sym+' '+Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const esYoDebo=d.direccion==='yo_debo';
+  const isPaid=d.status==='pagado';
+  const fechaCorta=iso=>iso?new Date(iso+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
+  let filas;
+  if(Array.isArray(d.items)&&d.items.length){
+    filas=d.items.slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).map(it=>({
+      label:fechaCorta(it.fecha),
+      estado:(it.monto<0?'− ':'+ ')+fmtAmt(it.monto),
+      color: it.monto<0?'#3ec96e':'#5c5d67',
+      detalle:it.desc||null,
+    }));
+  } else {
+    filas=[{label:fechaCorta(d.fecha), estado:fmtAmt(d.monto), color:'#5c5d67', detalle:d.nota||null}];
+  }
+  const estadoTxt=isPaid
+    ? `✅ ${esYoDebo?'Pagado':'Cobrado'} el ${fechaCorta(d.fechaPago)}`
+    : '⏳ Pendiente';
+  const resumen=`${esYoDebo?'Yo le debo a':'Me debe'} ${d.nombre} · Total ${fmtAmt(d.monto)} · ${estadoTxt}`;
+  return {titulo:'🤝 '+d.nombre, resumen, filas};
+}
+function compartirDeudaImagen(id){
+  const data=compartirDeudaExport_(id);
+  if(!data){toast('Deuda no encontrada');return;}
+  window._pfHistorialExport=data;
+  exportarPFHistorialImagen();
+}
+async function compartirDeudaExcel(id){
+  const data=compartirDeudaExport_(id);
+  if(!data){toast('Deuda no encontrada');return;}
+  window._pfHistorialExport=data;
+  await exportarPFHistorialExcel();
 }
 
 function setDeudaFilter(f){
