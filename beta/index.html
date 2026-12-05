@@ -4885,7 +4885,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 // ══════════════════════════════════════════════════════
 const APP_VERSION = 'v2.63.1';
 const APP_VERSION_DATE = '05/12/26 - 10:48'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 SOLO BETA: "Cargar a la deuda de una persona" ahora también funciona en ingresos y en compras a cuotas de tarjeta (antes solo aplicaba a gastos sueltos).';
+const APP_VERSION_NOTE = '🐛 SOLO BETA: Gratificación/CTS ya no desaparecen de "Detalle de lo pendiente" en Proyección de cierre cuando nunca se registró un monto — ahora usan el estimado de Análisis de Sueldos. 🆕 SOLO BETA: exportar Servicios Compartidos y Deudas personales como imagen o Excel.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -35308,6 +35308,16 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.63.1",
+  "fecha": "05/12/26",
+  "cambios": ["🐛 SOLO BETA: Gratificación/CTS configurados como Pago Frecuente semestral \"variable\" (sin monto fijo, porque el monto real depende del cálculo D.S. 005-2002-TR) desaparecían por completo de \"Detalle de lo pendiente\" en Proyección de cierre cuando nunca se había registrado un monto real para ese periodo — en vez de mostrar una estimación, se calculaba en S/0 y se ocultaba. Ahora, si no hay monto registrado ni fijo, usa el mismo cálculo oficial que ya se ve en Análisis de Sueldos → \"Gratificación y CTS\", para el mes que corresponde. Un monto ya registrado sigue teniendo prioridad siempre."]
+ },
+ {
+  "v": "v2.63.0",
+  "fecha": "04/12/26",
+  "cambios": ["🆕 SOLO BETA: Exportar como imagen o Excel — Servicios Compartidos (cada tarjeta de servicio) y Deudas personales (me deben/yo debo) ahora tienen botones 📷 Imagen / 📊 Excel, igual que ya existía para el historial de Pago Frecuente/Meta Grande, para compartir el detalle de quién pagó y cuánto falta."]
+ },
  {
   "v": "v2.61.8",
   "fecha": "04/12/26",
