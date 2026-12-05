@@ -4883,8 +4883,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.63.0';
-const APP_VERSION_DATE = '04/12/26 - 23:27'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.63.1';
+const APP_VERSION_DATE = '05/12/26 - 10:48'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🆕 SOLO BETA: "Cargar a la deuda de una persona" ahora también funciona en ingresos y en compras a cuotas de tarjeta (antes solo aplicaba a gastos sueltos).';
 
 // ══════════════════════════════════════════════════════
@@ -9795,6 +9795,24 @@ function calcularProyeccionCierre(){
       const ultimoReal=ultimoMontoRegistradoPF(pf,y,m);
       monto=ultimoReal!==null?ultimoReal:(pf.montoFijo||0);
       esEstimado=(ultimoReal===null);
+      // Caso especial: Gratificación/CTS configurados como pago frecuente
+      // semestral "variable" (sin monto fijo, porque el monto real depende
+      // del cálculo D.S. 005-2002-TR) — si nunca se registró nada y no hay
+      // monto fijo, en vez de caer a S/0 (lo que hacía que desaparecieran
+      // de "Detalle de lo pendiente") se usa el mismo cálculo que ya se ve
+      // en Análisis de Sueldos → Gratificación y CTS, para el periodo que
+      // corresponde a este mes.
+      if(monto<=0 && pf.frecuencia==='semestral' && pf.tipoMonto!=='fijo'){
+        const nombreLC=(pf.nombre||'').toLowerCase();
+        try{
+          if(/gratificaci/.test(nombreLC)){
+            const tipoSem = mesActualNum===7?'jul':(mesActualNum===12?'dic':null);
+            if(tipoSem){ const g=calcularGratificacion(y,tipoSem,true); if(g&&g.total>0){ monto=g.total; esEstimado=true; } }
+          } else if(/\bcts\b/.test(nombreLC)){
+            if(mesActualNum===5||mesActualNum===11){ const cc=calcularCTS(y,m,true); if(cc&&cc.cts>0){ monto=cc.cts; esEstimado=true; } }
+          }
+        }catch(e){ console.warn('Estimación de Gratificación/CTS en Proyección de cierre omitida:', e&&e.message); }
+      }
     }
     if(monto<=0) return;
     // Si el pago frecuente entra/sale de una cuenta de AHORRO, no afecta el
