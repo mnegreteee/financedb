@@ -4883,8 +4883,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.5';
-const APP_VERSION_DATE = '03/12/26 - 21:40'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.60.6';
+const APP_VERSION_DATE = '04/12/26 - 23:14'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🐛 Wrapped: el km recorridos en el año salía duplicado en autos con GLP+Gasolina (contaba la misma distancia dos veces). 🧹 Degravamen ya no aparece en comercios/consumos más frecuentes. 🆕 Nuevo slide "Tus cuentas y tarjetas top 3". 🆕 En Combustible, nueva tarjeta de "Recargas" que respeta el filtro de periodo (semana/mes/año/todo).';
 
 // ══════════════════════════════════════════════════════
@@ -25800,32 +25800,39 @@ function openPFHistorial(id){
     const anios=[];
     for(let i=0;i<6;i++) anios.push(ancAnio-i);
     let pagadosCount=0, aplicablesCount=0;
+    const filas=[];
     const rows=anios.map(y=>{
       const reg=registrados[String(y)];
       const label='Ciclo '+y;
       const esAntesDeCrear=y<anioOrigen;
       if(reg){
         pagadosCount++; aplicablesCount++;
+        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}`;
+        filas.push({label,estado,color:'#3ec96e',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px">${label}</span>
-          <span style="font-size:12px;color:var(--green)">✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}</span>
+          <span style="font-size:12px;color:var(--green)">${estado}</span>
         </div>`;
       } else if(esAntesDeCrear){
+        filas.push({label,estado:'— No aplica',color:'#5c5d67',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px;color:var(--text3)">${label}</span>
           <span style="font-size:12px;color:var(--text3)">— No aplica</span>
         </div>`;
       } else {
         aplicablesCount++;
+        filas.push({label,estado:'❌ Sin registrar',color:'#f05c5c',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px;color:var(--text3)">${label}</span>
           <span style="font-size:12px;color:var(--red)">❌ Sin registrar</span>
         </div>`;
       }
     }).join('');
-    document.getElementById('pf-historial-summary').textContent=`${pagadosCount} de ${aplicablesCount} ciclos registrados (desde ${anioOrigen}, últimos 6 años)`;
+    const resumen1=`${pagadosCount} de ${aplicablesCount} ciclos registrados (desde ${anioOrigen}, últimos 6 años)`;
+    document.getElementById('pf-historial-summary').textContent=resumen1;
     document.getElementById('pf-historial-list').innerHTML=rows;
     document.getElementById('pf-historial-overlay').classList.add('open');
+    window._pfHistorialExport={titulo:document.getElementById('pf-historial-title').textContent, resumen:resumen1, filas};
     return;
   }
 
@@ -25853,6 +25860,7 @@ function openPFHistorial(id){
       cursorM--; if(cursorM<1){cursorM=12;cursorY--;}
     }
     let pagadosCount=0, aplicablesCount=0;
+    const filas=[];
     const rows=ciclos.map(({y,m})=>{
       const key=y+'-'+String(m).padStart(2,'0');
       const reg=registrados[key];
@@ -25860,19 +25868,24 @@ function openPFHistorial(id){
       aplicablesCount++;
       if(reg){
         pagadosCount++;
+        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}`;
+        filas.push({label,estado,color:'#3ec96e',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px">${label}</span>
-          <span style="font-size:12px;color:var(--green)">✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}</span>
+          <span style="font-size:12px;color:var(--green)">${estado}</span>
         </div>`;
       }
+      filas.push({label,estado:'❌ Sin registrar',color:'#f05c5c',detalle:null});
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px;color:var(--text3)">${label}</span>
           <span style="font-size:12px;color:var(--red)">❌ Sin registrar</span>
         </div>`;
     }).join('');
-    document.getElementById('pf-historial-summary').textContent=`${pagadosCount} de ${aplicablesCount} ciclos registrados (últimos ${ciclos.length})`;
+    const resumen2=`${pagadosCount} de ${aplicablesCount} ciclos registrados (últimos ${ciclos.length})`;
+    document.getElementById('pf-historial-summary').textContent=resumen2;
     document.getElementById('pf-historial-list').innerHTML=rows||'<div style="font-size:11px;color:var(--text3)">Configura al menos un mes para ver el historial.</div>';
     document.getElementById('pf-historial-overlay').classList.add('open');
+    window._pfHistorialExport=rows?{titulo:document.getElementById('pf-historial-title').textContent, resumen:resumen2, filas}:null;
     return;
   }
 
@@ -25909,31 +25922,39 @@ function openPFHistorial(id){
   }
 
   let pagadosCount=0, aplicablesCount=0;
+  const filas=[];
   const rows=meses.map(({y,m,key})=>{
     const reg=registrados[key];
     const label=MONTHS[m]+' '+y;
     const esAntesDeCrear=creadoDate && (y<creadoDate.getFullYear() || (y===creadoDate.getFullYear() && m<creadoDate.getMonth()));
     if(reg){
       pagadosCount++; aplicablesCount++;
+      const detalleTxt = (reg.deducciones && reg.deducciones.length)
+        ? `Base ${sym} ${numFmtSigned(reg.montoBase,2)} − ${reg.deducciones.map(d=>`${d.concepto} (${sym} ${numFmtSigned(d.monto,2)}${d.fecha?' · '+fmtFechaCorta(d.fecha):''})`).join(', ')}`
+        : null;
       const desglose = (reg.deducciones && reg.deducciones.length)
         ? `<div style="font-size:10px;color:var(--text3);margin-top:3px;padding-left:2px">
             Base ${sym} ${numFmtSigned(reg.montoBase,2)} − ${reg.deducciones.map(d=>`${escapeHtml(d.concepto)} (${sym} ${numFmtSigned(d.monto,2)}${d.fecha?' · '+fmtFechaCorta(d.fecha):''})`).join(', ')}
           </div>`
         : '';
+      const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}`;
+      filas.push({label,estado,color:'#3ec96e',detalle:detalleTxt});
       return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between">
           <span style="font-size:12px">${label}</span>
-          <span style="font-size:12px;color:var(--green)">✅ ${sym} ${numFmtSigned(reg.monto,2)}</span>
+          <span style="font-size:12px;color:var(--green)">${estado}</span>
         </div>
         ${desglose}
       </div>`;
     } else if(esAntesDeCrear){
+      filas.push({label,estado:'— No aplica',color:'#5c5d67',detalle:null});
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;color:var(--text3)">${label}</span>
         <span style="font-size:12px;color:var(--text3)">— No aplica</span>
       </div>`;
     } else {
       aplicablesCount++;
+      filas.push({label,estado:'❌ Sin registrar',color:'#f05c5c',detalle:null});
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
         <span style="font-size:12px;color:var(--text3)">${label}</span>
         <span style="font-size:12px;color:var(--red)">❌ Sin registrar</span>
@@ -25941,9 +25962,93 @@ function openPFHistorial(id){
     }
   }).join('');
 
-  document.getElementById('pf-historial-summary').textContent=`${pagadosCount} de ${aplicablesCount} meses pagados (desde que se configuró, últimos 12 meses)`;
+  const resumen3=`${pagadosCount} de ${aplicablesCount} meses pagados (desde que se configuró, últimos 12 meses)`;
+  document.getElementById('pf-historial-summary').textContent=resumen3;
   document.getElementById('pf-historial-list').innerHTML=rows;
   document.getElementById('pf-historial-overlay').classList.add('open');
+  window._pfHistorialExport={titulo:document.getElementById('pf-historial-title').textContent, resumen:resumen3, filas};
+}
+
+// ── Exportar el historial del modal "📅 Historial" (Pagos/Ingresos
+// Frecuentes y aportes de Meta Grande) como imagen o Excel — pensado para
+// compartir con alguien fuera de la app (ej. mostrarle a la persona a la
+// que le pagas la Cochera que ya se descontó de otros gastos y por eso no
+// le toca cobrar este mes). Ambas funciones leen SIEMPRE de
+// window._pfHistorialExport, que cada openXHistorial() deja listo con los
+// mismos datos que ya se ven en pantalla — nunca vuelven a calcular nada
+// por su cuenta, así lo que se descarga es exactamente lo que se ve.
+function pfHistorialPartirLineas_(ctx, texto, maxAncho){
+  const palabras=texto.split(' ');
+  const lineas=[]; let actual='';
+  palabras.forEach(w=>{
+    const prueba=actual?actual+' '+w:w;
+    if(ctx.measureText(prueba).width>maxAncho && actual){ lineas.push(actual); actual=w; }
+    else actual=prueba;
+  });
+  if(actual) lineas.push(actual);
+  return lineas;
+}
+function exportarPFHistorialImagen(){
+  const data=window._pfHistorialExport;
+  if(!data || !data.filas || !data.filas.length){ toast('No hay nada que exportar todavía'); return; }
+  const accent = localStorage.getItem('miguel_mf_accent') || '#5b8def';
+  const W=680, PAD=24, FONT="-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  const tmp=document.createElement('canvas'), tctx=tmp.getContext('2d');
+  tctx.font='11px '+FONT;
+  const detalleLineas=data.filas.map(f=>f.detalle?pfHistorialPartirLineas_(tctx,f.detalle,W-PAD*2):[]);
+  let y=86;
+  const filaTops=[];
+  data.filas.forEach((f,i)=>{
+    filaTops.push(y);
+    y+=22+detalleLineas[i].length*14+10;
+  });
+  y+=28;
+  const H=Math.ceil(y);
+  const canvas=document.createElement('canvas');
+  canvas.width=W*2; canvas.height=H*2;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(2,2);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=accent; ctx.fillRect(0,0,W,54);
+  ctx.fillStyle='#ffffff'; ctx.font="bold 18px "+FONT;
+  ctx.fillText(data.titulo, PAD, 34);
+  ctx.fillStyle='#666666'; ctx.font='12px '+FONT;
+  ctx.fillText(data.resumen, PAD, 72);
+  data.filas.forEach((f,i)=>{
+    const yy=filaTops[i]+14;
+    ctx.fillStyle='#222222'; ctx.font='13px '+FONT;
+    ctx.fillText(f.label, PAD, yy);
+    ctx.fillStyle=f.color||'#222222'; ctx.font='bold 13px '+FONT;
+    ctx.textAlign='right';
+    ctx.fillText(f.estado, W-PAD, yy);
+    ctx.textAlign='left';
+    if(detalleLineas[i].length){
+      ctx.fillStyle='#888888'; ctx.font='11px '+FONT;
+      detalleLineas[i].forEach((ln,j)=>ctx.fillText(ln, PAD, yy+16+j*14));
+    }
+    const bottom=filaTops[i]+22+detalleLineas[i].length*14+4;
+    ctx.strokeStyle='#eeeeee'; ctx.beginPath(); ctx.moveTo(PAD,bottom); ctx.lineTo(W-PAD,bottom); ctx.stroke();
+  });
+  ctx.fillStyle='#aaaaaa'; ctx.font='10px '+FONT;
+  ctx.fillText('Generado el '+new Date().toLocaleDateString('es-PE')+' · DB Finance', PAD, H-14);
+  const a=document.createElement('a');
+  a.href=canvas.toDataURL('image/png',1.0);
+  a.download=(data.titulo.replace(/[^\p{L}\p{N} ]/gu,'').trim().replace(/\s+/g,'_')||'historial')+'.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Imagen descargada');
+}
+async function exportarPFHistorialExcel(){
+  const data=window._pfHistorialExport;
+  if(!data || !data.filas || !data.filas.length){ toast('No hay nada que exportar todavía'); return; }
+  await cargarLibsPesadas();
+  if(typeof XLSX==='undefined'){ toast('No se pudo cargar Excel, intenta de nuevo'); return; }
+  const aoa=[[data.titulo],[data.resumen],[],['Periodo','Estado','Detalle']];
+  data.filas.forEach(f=>aoa.push([f.label, f.estado, f.detalle||'']));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=[{wch:16},{wch:22},{wch:70}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Historial');
+  XLSX.writeFile(wb,(data.titulo.replace(/[^\p{L}\p{N} ]/gu,'').trim().replace(/\s+/g,'_')||'historial')+'.xlsx');
 }
 function closePFHistorial(){
   document.getElementById('pf-historial-overlay').classList.remove('open');
@@ -25967,24 +26072,30 @@ function openMetaHistorial(id){
     meses.push({y,mo});
   }
   let pagadosCount=0;
+  const filas=[];
   const rows=meses.map(({y,mo})=>{
     const label=MONTHS[mo]+' '+y;
     const total=totalAportadoEnMes(m.cuentaVinculada,y,mo);
     if(total>0){
       pagadosCount++;
+      const estado=`✅ ${sym} ${numFmtSigned(total,2)}`;
+      filas.push({label,estado,color:'#3ec96e',detalle:null});
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
         <span style="font-size:12px">${label}</span>
-        <span style="font-size:12px;color:var(--green)">✅ ${sym} ${numFmtSigned(total,2)}</span>
+        <span style="font-size:12px;color:var(--green)">${estado}</span>
       </div>`;
     }
+    filas.push({label,estado:'❌ Sin transferencia',color:'#f05c5c',detalle:null});
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
       <span style="font-size:12px;color:var(--text3)">${label}</span>
       <span style="font-size:12px;color:var(--red)">❌ Sin transferencia</span>
     </div>`;
   }).join('');
-  document.getElementById('pf-historial-summary').textContent=`${pagadosCount} de 12 meses con aporte (últimos 12 meses)`;
+  const resumen4=`${pagadosCount} de 12 meses con aporte (últimos 12 meses)`;
+  document.getElementById('pf-historial-summary').textContent=resumen4;
   document.getElementById('pf-historial-list').innerHTML=rows;
   document.getElementById('pf-historial-overlay').classList.add('open');
+  window._pfHistorialExport={titulo:document.getElementById('pf-historial-title').textContent, resumen:resumen4, filas};
 }
 
 
@@ -38856,7 +38967,11 @@ if(state.projGoals){
 <div class="modal-overlay" id="pf-historial-overlay" onclick="if(event.target===this)confirmAndClose(this,'closePFHistorial')">
   <div class="modal" style="width:420px;max-height:85vh;overflow-y:auto">
     <div class="modal-title"><span id="pf-historial-title">Historial de pagos</span><button class="modal-close" onclick="closePFHistorial()">✕</button></div>
-    <div id="pf-historial-summary" style="font-size:11px;color:var(--text3);margin-bottom:12px"></div>
+    <div id="pf-historial-summary" style="font-size:11px;color:var(--text3);margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn" style="flex:1;font-size:12px;padding:6px 10px" onclick="exportarPFHistorialImagen()">📷 Imagen</button>
+      <button class="btn" style="flex:1;font-size:12px;padding:6px 10px" onclick="exportarPFHistorialExcel()">📊 Excel</button>
+    </div>
     <div id="pf-historial-list"></div>
   </div>
 </div>
