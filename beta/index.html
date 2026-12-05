@@ -4536,6 +4536,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <input id="f-deuda-new" type="text" placeholder="Nombre de la persona" style="display:none;margin-top:6px">
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" id="btn-repetir-mov" style="display:none;margin-right:auto;color:var(--accent)" onclick="repetirMovimiento(state.editId)">🔁 Repetir</button>
       <button class="btn" onclick="closeModal()">Cancelar</button>
       <button class="btn btn-primary" onclick="saveMovimiento()">Guardar</button>
     </div>
@@ -4883,9 +4884,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.63.1';
-const APP_VERSION_DATE = '05/12/26 - 10:48'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 SOLO BETA: Gratificación/CTS ya no desaparecen de "Detalle de lo pendiente" en Proyección de cierre cuando nunca se registró un monto — ahora usan el estimado de Análisis de Sueldos. 🆕 SOLO BETA: exportar Servicios Compartidos y Deudas personales como imagen o Excel.';
+const APP_VERSION = 'v2.64.0';
+const APP_VERSION_DATE = '05/12/26 - 13:23'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 SOLO BETA: botón "🔁 Repetir" al editar un movimiento — crea uno nuevo con los mismos datos, fechado hoy, sin tener que volver a escribirlo todo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -12744,6 +12745,7 @@ function closeTCModal(){document.getElementById('tc-modal-overlay').classList.re
 // ── MOVIMIENTO MODAL ──────────────────────────────────
 function openModal(){
   state.editId=null;
+  document.getElementById('btn-repetir-mov').style.display='none';
   ubicTmp.mov=null; ubicPintarCampo('mov');
   document.getElementById('modal-overlay').classList.remove('modo-simple-form'); // por si quedó de un registro anterior desde Modo Simple
   document.getElementById('modal-title-text').textContent='Nuevo movimiento';
@@ -12844,6 +12846,7 @@ function editMovimiento(id){
   state.editId=id;
   ubicTmp.mov=ubicLimpia(m.ubicacion); ubicPintarCampo('mov');
   document.getElementById('modal-title-text').textContent='Editar movimiento';
+  document.getElementById('btn-repetir-mov').style.display=(m.type==='income'||m.type==='expense')?'inline-block':'none'; // repetir solo tiene sentido para ingreso/gasto, no para ahorro (movimiento antiguo)
   document.getElementById('f-desc').value=m.desc;
   document.getElementById('f-amount').value=m.amount;
   document.getElementById('f-date').value=m.date;
@@ -12863,6 +12866,28 @@ function editMovimiento(id){
   // ➖/🤝 preselecciona el pago frecuente / la deuda que ya tenga enlazado este gasto
   refrescarDescPF('f-descpf','f-descpf-wrap',m.currency||'PEN',m.type!=='ahorro',true,id);
   document.getElementById('modal-overlay').classList.add('open');
+}
+// ── Repetir un movimiento con un toque ───────────────────
+// Crea un movimiento NUEVO e independiente (fechado hoy), copiando
+// desc/monto/cuenta/moneda/categoría del original. A propósito NO copia
+// nota, ubicación, ni vínculos con pago frecuente / deuda / transferencia:
+// así se mantiene simple y de bajo riesgo (igual que la versión del bot),
+// en vez de intentar replicar toda la lógica de /nuevo. El original queda
+// intacto — esto no es "editar", es "crear otro igual".
+function repetirMovimiento(id){
+  const orig=state.movimientos.find(x=>x.id===id);
+  if(!orig){toast('Ese movimiento ya no existe.');return;}
+  const date=todayLocalISO();
+  const mov={id:Date.now().toString(),type:orig.type,desc:orig.desc,amount:orig.amount,account:orig.account,date,currency:orig.currency};
+  if(orig.cat) mov.cat=orig.cat;
+  const amount=Number(orig.amount);
+  if(orig.type==='income') state.cuentas[orig.account]=(state.cuentas[orig.account]||0)+amount;
+  else if(orig.type==='expense') state.cuentas[orig.account]=(state.cuentas[orig.account]||0)-amount;
+  else if(orig.type==='ahorro') state.cuentas[orig.account]=(state.cuentas[orig.account]||0)+amount;
+  pushMovimiento(mov);
+  const sym=mov.currency==='USD'?'$':'S/';
+  logActividad('movimiento', `${mov.desc} — ${sym} ${numFmtSigned(amount,2)} (${mov.account}) (repetido)`, {movId:mov.id});
+  saveState();closeModal();render();toast('🔁 Repetido como movimiento nuevo');
 }
 function revertAccount(m){
   const a=m.currency==='PEN'?m.amount:0;
@@ -35308,6 +35333,11 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.64.0",
+  "fecha": "05/12/26",
+  "cambios": ["🆕 SOLO BETA: Repetir un movimiento con un toque — al editar un ingreso o gasto, el botón \"🔁 Repetir\" crea un movimiento NUEVO e independiente (fechado hoy) con la misma descripción, monto, cuenta, moneda y categoría, sin tocar el original ni tener que volver a escribirlo todo. No copia nota, ubicación, ni vínculos con pago frecuente/deuda/transferencia — se mantiene simple a propósito. Mismo botón ya disponible en el bot de Telegram (en /ultimo y /buscar)."]
+ },
  {
   "v": "v2.63.1",
   "fecha": "05/12/26",
