@@ -16,9 +16,10 @@
 //     se toca para nada — nunca se intercepta ni se cachea, para no
 //     arriesgarse a romper la sincronización en vivo con datos viejos.
 //
-//  🧪 SOLO BETA por ahora: este archivo vive en /beta/, así que el navegador
-//  lo registra con alcance (scope) solo dentro de /beta/ — nunca afecta a la
-//  app real en la raíz del sitio.
+//  Este archivo vive en /beta/, así que el navegador lo registra con alcance
+//  (scope) solo dentro de /beta/ — nunca afecta a la app real en la raíz del
+//  sitio. Producción tiene su propia copia en la raíz (sw.js), con su propio
+//  nombre de caché, completamente aparte.
 // ══════════════════════════════════════════════════════
 const CACHE_NAME = 'dbfinance-beta-shell-v1';
 const PAGINA = './index.html';

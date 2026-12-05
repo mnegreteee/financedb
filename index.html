@@ -1866,6 +1866,10 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <button class="config-action-btn neutral" onclick="openHistoricoModal();closeConfig()">🗂 Cargar</button>
             </div>
           </div>
+          <div class="config-row" id="cfg-offline-row" style="display:none">
+            <div class="config-row-label">Modo sin conexión<small>Si la app se queda pegada en una versión vieja o se ve rara, borra esto y recarga</small></div>
+            <button class="config-action-btn neutral" onclick="borrarCacheSinConexion()">🧹 Borrar caché</button>
+          </div>
         </div>
 
         <!-- SECCIÓN: Tarjetas -->
@@ -4536,6 +4540,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <input id="f-deuda-new" type="text" placeholder="Nombre de la persona" style="display:none;margin-top:6px">
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" id="btn-repetir-mov" style="display:none;margin-right:auto;color:var(--accent)" onclick="repetirMovimiento(state.editId)">🔁 Repetir</button>
       <button class="btn" onclick="closeModal()">Cancelar</button>
       <button class="btn btn-primary" onclick="saveMovimiento()">Guardar</button>
     </div>
@@ -4883,9 +4888,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.7';
-const APP_VERSION_DATE = '05/12/26 - 11:13'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Gratificación/CTS ya no desaparecen de "Detalle de lo pendiente" en Proyección de cierre cuando nunca se registró un monto — ahora usan el estimado de Análisis de Sueldos.';
+const APP_VERSION = 'v2.60.8';
+const APP_VERSION_DATE = '05/12/26 - 13:56'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 Repetir un movimiento con un toque, 📈 widget de Patrimonio proyectado y 🔌 Modo sin internet (instala la app y podrás abrirla, y ver tus últimos datos, aunque no tengas conexión — lo que registres sin internet se sube solo en cuanto vuelve la señal). En Config → Datos hay un botón "Borrar caché" por si la app se queda pegada en una versión vieja.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -4943,6 +4948,41 @@ if(IS_BETA){
     };
     if(document.body) add(); else document.addEventListener('DOMContentLoaded', add);
   })();
+}
+
+// Modo sin internet (parte 2, junto con enablePersistence en initFirebase())
+// — registra sw.js para que la propia página quede guardada y pueda abrirse
+// sin conexión. Corre en beta Y en producción por igual: cada una tiene su
+// propio sw.js en su propia carpeta (beta/sw.js y sw.js), así que el
+// navegador los registra con el alcance correcto automáticamente — no hacen
+// falta rutas absolutas ni distinguir entorno acá.
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(e=>console.warn('No se pudo activar el modo sin conexión (service worker):', e));
+  });
+}
+// Muestra el botón de "Borrar caché" en Config → Datos (ver cfg-offline-row
+// más arriba).
+document.addEventListener('DOMContentLoaded', ()=>{
+  const r=document.getElementById('cfg-offline-row'); if(r) r.style.display='';
+});
+// Válvula de seguridad del modo sin conexión: desregistra el service worker
+// y borra todo lo que haya guardado (la página y los recursos externos
+// cacheados), por si alguna vez la app se queda mostrando una versión vieja
+// o se comporta raro. Después recarga normal (ya sin el service worker).
+async function borrarCacheSinConexion(){
+  if(!confirm('¿Borrar la caché del modo sin conexión y recargar? Esto no afecta tus datos (solo los archivos guardados de la app).')) return;
+  try{
+    if('serviceWorker' in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.unregister()));
+    }
+    if('caches' in window){
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k=>caches.delete(k)));
+    }
+  }catch(e){ console.warn('Error borrando la caché sin conexión:', e); }
+  location.reload();
 }
 
 // Envuelve una referencia de Firestore (CollectionReference/DocumentReference/
@@ -12734,6 +12774,7 @@ function closeTCModal(){document.getElementById('tc-modal-overlay').classList.re
 // ── MOVIMIENTO MODAL ──────────────────────────────────
 function openModal(){
   state.editId=null;
+  document.getElementById('btn-repetir-mov').style.display='none';
   ubicTmp.mov=null; ubicPintarCampo('mov');
   document.getElementById('modal-overlay').classList.remove('modo-simple-form'); // por si quedó de un registro anterior desde Modo Simple
   document.getElementById('modal-title-text').textContent='Nuevo movimiento';
@@ -12834,6 +12875,7 @@ function editMovimiento(id){
   state.editId=id;
   ubicTmp.mov=ubicLimpia(m.ubicacion); ubicPintarCampo('mov');
   document.getElementById('modal-title-text').textContent='Editar movimiento';
+  document.getElementById('btn-repetir-mov').style.display=(m.type==='income'||m.type==='expense')?'inline-block':'none'; // repetir solo tiene sentido para ingreso/gasto, no para ahorro (movimiento antiguo)
   document.getElementById('f-desc').value=m.desc;
   document.getElementById('f-amount').value=m.amount;
   document.getElementById('f-date').value=m.date;
@@ -12853,6 +12895,28 @@ function editMovimiento(id){
   // ➖/🤝 preselecciona el pago frecuente / la deuda que ya tenga enlazado este gasto
   refrescarDescPF('f-descpf','f-descpf-wrap',m.currency||'PEN',m.type==='expense',true,id);
   document.getElementById('modal-overlay').classList.add('open');
+}
+// ── Repetir un movimiento con un toque ───────────────────
+// Crea un movimiento NUEVO e independiente (fechado hoy), copiando
+// desc/monto/cuenta/moneda/categoría del original. A propósito NO copia
+// nota, ubicación, ni vínculos con pago frecuente / deuda / transferencia:
+// así se mantiene simple y de bajo riesgo (igual que la versión del bot),
+// en vez de intentar replicar toda la lógica de /nuevo. El original queda
+// intacto — esto no es "editar", es "crear otro igual".
+function repetirMovimiento(id){
+  const orig=state.movimientos.find(x=>x.id===id);
+  if(!orig){toast('Ese movimiento ya no existe.');return;}
+  const date=todayLocalISO();
+  const mov={id:Date.now().toString(),type:orig.type,desc:orig.desc,amount:orig.amount,account:orig.account,date,currency:orig.currency};
+  if(orig.cat) mov.cat=orig.cat;
+  const amount=Number(orig.amount);
+  if(orig.type==='income') state.cuentas[orig.account]=(state.cuentas[orig.account]||0)+amount;
+  else if(orig.type==='expense') state.cuentas[orig.account]=(state.cuentas[orig.account]||0)-amount;
+  else if(orig.type==='ahorro') state.cuentas[orig.account]=(state.cuentas[orig.account]||0)+amount;
+  pushMovimiento(mov);
+  const sym=mov.currency==='USD'?'$':'S/';
+  logActividad('movimiento', `${mov.desc} — ${sym} ${numFmtSigned(amount,2)} (${mov.account}) (repetido)`, {movId:mov.id});
+  saveState();closeModal();render();toast('🔁 Repetido como movimiento nuevo');
 }
 function revertAccount(m){
   const a=m.currency==='PEN'?m.amount:0;
@@ -21586,7 +21650,7 @@ const DASHBOARD_WIDGETS_DEFAULT = [
   {id:'alertas-presupuesto', visible:false},
   {id:'alerta-linea-credito', visible:false},
   {id:'membresias-tc', visible:false},
-  {id:'wx-conectado', visible:true}, {id:'wx-gastos-mes', visible:false}, {id:'wx-gasto-categoria', visible:false}, {id:'wx-gastos-por-mes', visible:false}, {id:'wx-proximos-pagos', visible:false}, {id:'wx-compras-camino', visible:false}, {id:'wx-aprobaciones', visible:false}, {id:'wx-dolares', visible:false}, {id:'wx-ahorros', visible:false}, {id:'wx-racha', visible:false}, {id:'wx-deuda-evolucion', visible:false}, {id:'wx-vencimientos', visible:false}, {id:'hw-fondo', visible:false}, {id:'hw-mealcanza', visible:false}, {id:'hw-diacompra', visible:false}, {id:'hw-subs', visible:false}, {id:'hw-dups', visible:false}, {id:'hw-tags', visible:false}, {id:'hw-meta', visible:false}, {id:'hw-alertas', visible:false},
+  {id:'wx-conectado', visible:true}, {id:'wx-gastos-mes', visible:false}, {id:'wx-gasto-categoria', visible:false}, {id:'wx-gastos-por-mes', visible:false}, {id:'wx-proximos-pagos', visible:false}, {id:'wx-compras-camino', visible:false}, {id:'wx-aprobaciones', visible:false}, {id:'wx-dolares', visible:false}, {id:'wx-ahorros', visible:false}, {id:'wx-racha', visible:false}, {id:'wx-deuda-evolucion', visible:false}, {id:'wx-patrimonio-proyectado', visible:false}, {id:'wx-vencimientos', visible:false}, {id:'hw-fondo', visible:false}, {id:'hw-mealcanza', visible:false}, {id:'hw-diacompra', visible:false}, {id:'hw-subs', visible:false}, {id:'hw-dups', visible:false}, {id:'hw-tags', visible:false}, {id:'hw-meta', visible:false}, {id:'hw-alertas', visible:false},
 ];
 function ensureDashboardWidgetsDefault(){
   if(!Array.isArray(state.dashboardWidgets)){
@@ -22218,6 +22282,7 @@ Object.assign(DASHBOARD_WIDGET_DEFS,{
   'wx-ahorros':{label:'🏦 Ahorros e intereses',size:'small',shell:()=>wxShell('wx-ahorros','🏦 Ahorros e intereses',"showPage('ahorros-intereses')",'Abrir ahorros →')},
   'wx-racha':{label:'🔥 Racha de registro',size:'small',shell:()=>wxShell('wx-racha','🔥 Racha de registro',"openModal()",'Registrar un movimiento →')},
   'wx-deuda-evolucion':{label:'📉 Evolución de la deuda',size:'medium',shell:()=>wxShell('wx-deuda-evolucion','📉 Evolución de la deuda',"showPage('deudas')",'Abrir deudas →')},
+  'wx-patrimonio-proyectado':{label:'📈 Patrimonio proyectado',size:'medium',shell:()=>wxShell('wx-patrimonio-proyectado','📈 Patrimonio proyectado',"showPage('finanzas');setTimeout(()=>{setChartTab(7);const e=document.getElementById('card-graficos-mov');if(e)e.scrollIntoView({behavior:'smooth'})},200)",'Ver gráfico de Patrimonio Neto →')},
 });
 // ══════════════════════════════════════════════════════
 //  🏡 HOGAR — alquiler/hipoteca, luz, agua, internet, gas… con historial,
@@ -23893,7 +23958,7 @@ function autoGuardarEdicion(pid){
 }
 
 function renderWidgetsExtra(){
-  [wxGastosMes,wxGastoCategoria,wxGastosPorMes,wxProximosPagos,wxComprasCamino,wxAprobaciones,wxDolares,wxAhorros,wxRacha,wxDeudaEvolucion,wxConectado].forEach(f=>{ try{ f(); }catch(e){ console.warn('Widget omitido por error ('+f.name+'):',e&&e.message); } });
+  [wxGastosMes,wxGastoCategoria,wxGastosPorMes,wxProximosPagos,wxComprasCamino,wxAprobaciones,wxDolares,wxAhorros,wxRacha,wxDeudaEvolucion,wxPatrimonioProyectado,wxConectado].forEach(f=>{ try{ f(); }catch(e){ console.warn('Widget omitido por error ('+f.name+'):',e&&e.message); } });
 }
 function wxGastosMes(){
   const el=document.getElementById('wx-gastos-mes-body'); if(!el) return;
@@ -24022,6 +24087,52 @@ function wxDeudaEvolucion(){
   const nomMes=k=>tcMesesLong()[parseInt(k.slice(5),10)-1].slice(0,3);
   el.innerHTML=big+`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.map(a=>a.join(',')).join(' ')}" fill="none" stroke="${bajo?'var(--green)':'var(--red)'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
    +wxFila('Desde '+nomMes(pts[0].k),M(fmtS(pts[0].v)))+wxFila(bajo?'Bajó':'Subió',M((bajo?'▼ ':'▲ ')+fmtS(Math.abs(dif))),bajo?'var(--green)':'var(--red)');
+}
+// Patrimonio neto proyectado: extrapola linealmente el ritmo promedio de los
+// últimos meses (mismo cálculo de Disponible+Ahorros+Inversiones−Deuda de
+// tarjetas que ya usa el gráfico "Patrimonio Neto" en Movimientos — la deuda
+// de tarjeta y el valor de inversiones usan el valor de HOY como aproximación
+// constante en todos los meses, porque no se guarda su historial). No es una
+// predicción real: solo responde "si sigo ahorrando/gastando igual que estos
+// últimos meses, ¿dónde estaría en 6 y 12 meses?".
+function wxPatrimonioProyectado(){
+  const el=document.getElementById('wx-patrimonio-proyectado-body'); if(!el) return;
+  const rate=state.tc?.venta||3.45;
+  let deudaTCTotalAhora=0;
+  (state.tarjetas||[]).forEach(t=>{
+    getAllTCMovs(t.id).filter(m=>!m.pagado).forEach(m=>{
+      deudaTCTotalAhora += (m.currency||t.currency)==='USD' ? m.monto*rate : m.monto;
+    });
+  });
+  const invValorAhora = invGetResumenUSD().totalValorizadoUSD * rate;
+  const NMESES=6;
+  const meses=[];
+  for(let i=NMESES-1;i>=0;i--){
+    let y=state.currentYear, m=state.currentMonth-i;
+    while(m<0){m+=12;y--;}
+    meses.push({y,m});
+  }
+  const data=meses.map(({y,m})=>{
+    if(!tieneDatosHasta(y,m)) return null;
+    const s=reconstructSaldoAt(y,m);
+    const disponible=sumaDisponibleDe(s)+sumaDisponibleDe(s,'USD')*(state.tc?.compra||3.45);
+    const ahorroPEN=sumaAhorroDe(s,'PEN'), ahorroUSD=sumaAhorroDe(s,'USD');
+    const ahorro=ahorroPEN+(ahorroUSD*(state.tc?.compra||3.45));
+    return +(disponible+ahorro+(state.incluirInvEnPatrimonio!==false?invValorAhora:0)-deudaTCTotalAhora).toFixed(2);
+  });
+  const validos=data.map((v,i)=>({v,i})).filter(p=>p.v!==null);
+  if(validos.length<2){ el.innerHTML=wxVacio('Aún no hay suficiente historial para proyectar (se necesitan al menos 2 meses con datos).','📈'); return; }
+  const actual=validos[validos.length-1].v;
+  const primero=validos[0];
+  const mesesTranscurridos=validos[validos.length-1].i-primero.i;
+  const ritmo = mesesTranscurridos>0 ? (actual-primero.v)/mesesTranscurridos : 0;
+  const p6=actual+ritmo*6, p12=actual+ritmo*12;
+  const subiendo=ritmo>=0;
+  el.innerHTML=`<div style="font-size:11px;color:var(--text3)">Patrimonio neto actual</div><div style="font-family:var(--mono);font-size:24px;font-weight:600;margin:4px 0 6px;color:${actual>=0?'var(--text)':'var(--red)'}">${M((actual<0?'-':'')+fmtS(Math.abs(actual)))}</div>`
+   +`<div style="font-size:11px;color:var(--text3);margin-bottom:4px">Ritmo promedio: ${subiendo?'+':'-'}${M(fmtS(Math.abs(ritmo)))}/mes (últimos ${mesesTranscurridos} mes${mesesTranscurridos===1?'':'es'})</div>`
+   +wxFila('En 6 meses, a este ritmo',M((p6<0?'-':'')+fmtS(Math.abs(p6))),subiendo?'var(--green)':'var(--red)')
+   +wxFila('En 12 meses, a este ritmo',M((p12<0?'-':'')+fmtS(Math.abs(p12))),subiendo?'var(--green)':'var(--red)')
+   +`<div style="font-size:10px;color:var(--text3);line-height:1.4;margin-top:6px">Estimado: supone que mantienes el mismo ritmo de ahorro/gasto de los últimos meses. La deuda de tarjeta y el valor de inversiones usan el valor de hoy en todos los meses.</div>`;
 }
 // ═══════════════════════════════════════════════════════
 //  🧰 HERRAMIENTAS — suscripciones, duplicados, mejor día de compra, ¿me alcanza?,
@@ -35162,6 +35273,15 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.60.8",
+  "fecha": "05/12/26",
+  "cambios": [
+   "🆕 Repetir un movimiento con un toque — al editar un ingreso o gasto, el botón \"🔁 Repetir\" crea un movimiento NUEVO e independiente (fechado hoy) con la misma descripción, monto, cuenta, moneda y categoría, sin tocar el original ni tener que volver a escribirlo todo. No copia nota, ubicación, ni vínculos con pago frecuente/deuda/transferencia — se mantiene simple a propósito. Mismo botón ya disponible en el bot de Telegram (en /ultimo y /buscar).",
+   "🆕 Nuevo widget para el Resumen — \"📈 Patrimonio proyectado\" (se activa desde ✏️ Editar → Mi Resumen, empieza oculto como todo widget nuevo). Toma el ritmo promedio de cambio de tu Patrimonio Neto en los últimos meses (mismo cálculo ya usado en el gráfico \"Patrimonio Neto\" de Movimientos) y proyecta, de forma simple y lineal, dónde estarías en 6 y 12 meses si mantienes ese mismo ritmo de ahorro (o de deuda, si el patrimonio viene bajando). Es solo una estimación, no una predicción.",
+   "🆕 Modo sin internet (primera versión) — dos piezas trabajando juntas: (1) Firestore ahora guarda una copia de tus datos en el propio navegador (IndexedDB), así que si abres la app sin conexión ves la última información guardada, y si registras algo sin internet queda en espera y se sube solo en cuanto vuelve la señal, disponible en todos tus dispositivos; (2) un Service Worker (sw.js) guarda una copia de la propia página, para que cargue aunque no haya red. Nada de esto toca cómo se sincroniza en vivo cuando SÍ hay internet. Se agregó un botón \"🧹 Borrar caché\" en Config → Datos por si alguna vez la app se queda pegada en una versión vieja."
+  ]
+ },
+ {
   "v": "v2.60.7",
   "fecha": "05/12/26",
   "cambios": ["🐛 Gratificación/CTS configurados como Pago Frecuente semestral \"variable\" (sin monto fijo, porque el monto real depende del cálculo D.S. 005-2002-TR) desaparecían por completo de \"Detalle de lo pendiente\" en Proyección de cierre cuando nunca se había registrado un monto real para ese periodo — en vez de mostrar una estimación, se calculaba en S/0 y se ocultaba. Ahora, si no hay monto registrado ni fijo, usa el mismo cálculo oficial que ya se ve en Análisis de Sueldos → \"Gratificación y CTS\", para el mes que corresponde. Un monto ya registrado sigue teniendo prioridad siempre."]
@@ -36752,7 +36872,7 @@ window.addEventListener('beforeunload', ()=>actualizarUltimaActividadSesion(true
 })();
 
 // Init Firebase then load state
-function initFirebase(){
+async function initFirebase(){
   const firebaseConfig = {
     apiKey: "AIzaSyDxszRWIYlIPckVf3QM6E9u9seFw1evp3s",
     authDomain: "financedb-3bcff.firebaseapp.com",
@@ -36766,6 +36886,18 @@ function initFirebase(){
     db = firebase.firestore();
     // Red de seguridad: si algún objeto llega con un campo undefined, Firestore lo omite en vez de rechazar la escritura completa.
     try{ db.settings({ignoreUndefinedProperties:true}); }catch(e){ console.warn('No se pudo aplicar ignoreUndefinedProperties:', e); }
+    // Modo sin internet (parte 1 de 2, junto con sw.js) — cachea las lecturas
+    // en IndexedDB y encola las escrituras mientras no hay conexión (se
+    // sincronizan solas al volver). Tiene que activarse ANTES de cualquier
+    // otra operación sobre `db` (antes incluso de crear DOC_REF), si no,
+    // Firestore la rechaza. synchronizeTabs:true permite tener la app abierta
+    // en más de una pestaña del mismo navegador sin que choquen.
+    try{ await db.enablePersistence({synchronizeTabs:true}); }
+    catch(e){
+      if(e && e.code==='failed-precondition') console.warn('Modo sin conexión no disponible: hay otra pestaña de la app abierta sin sincronizar.');
+      else if(e && e.code==='unimplemented') console.warn('Este navegador no soporta guardar datos sin conexión.');
+      else console.warn('No se pudo activar el modo sin conexión:', e);
+    }
     // En beta: a partir de acá, cualquier escritura (directa o via DOC_REF,
     // que se crea a partir de `db`) queda bloqueada — ver _betaGuardRef().
     if(IS_BETA) db = _betaGuardRef(db);

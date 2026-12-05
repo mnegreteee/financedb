@@ -1867,7 +1867,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
             </div>
           </div>
           <div class="config-row" id="cfg-offline-row" style="display:none">
-            <div class="config-row-label">Modo sin conexión (🧪 beta)<small>Si la app se queda pegada en una versión vieja o se ve rara, borra esto y recarga</small></div>
+            <div class="config-row-label">Modo sin conexión<small>Si la app se queda pegada en una versión vieja o se ve rara, borra esto y recarga</small></div>
             <button class="config-action-btn neutral" onclick="borrarCacheSinConexion()">🧹 Borrar caché</button>
           </div>
         </div>
@@ -4948,22 +4948,24 @@ if(IS_BETA){
     };
     if(document.body) add(); else document.addEventListener('DOMContentLoaded', add);
   })();
+}
 
-  // 🧪 SOLO BETA: modo sin internet (parte 2, junto con enablePersistence en
-  // initFirebase()) — registra sw.js para que la propia página quede
-  // guardada y pueda abrirse sin conexión. Vive ÚNICAMENTE en /beta/sw.js:
-  // en producción no existe ese archivo, así que ahí nunca se registra nada.
-  if('serviceWorker' in navigator){
-    window.addEventListener('load', ()=>{
-      navigator.serviceWorker.register('sw.js').catch(e=>console.warn('No se pudo activar el modo sin conexión (service worker):', e));
-    });
-  }
-  // Muestra el botón de "Borrar caché" en Config → Datos (ver cfg-offline-row
-  // e id="cfg-offline-row" más arriba) — solo existe en beta por ahora.
-  document.addEventListener('DOMContentLoaded', ()=>{
-    const r=document.getElementById('cfg-offline-row'); if(r) r.style.display='';
+// Modo sin internet (parte 2, junto con enablePersistence en initFirebase())
+// — registra sw.js para que la propia página quede guardada y pueda abrirse
+// sin conexión. Corre en beta Y en producción por igual: cada una tiene su
+// propio sw.js en su propia carpeta (beta/sw.js y sw.js), así que el
+// navegador los registra con el alcance correcto automáticamente — no hacen
+// falta rutas absolutas ni distinguir entorno acá.
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(e=>console.warn('No se pudo activar el modo sin conexión (service worker):', e));
   });
 }
+// Muestra el botón de "Borrar caché" en Config → Datos (ver cfg-offline-row
+// más arriba).
+document.addEventListener('DOMContentLoaded', ()=>{
+  const r=document.getElementById('cfg-offline-row'); if(r) r.style.display='';
+});
 // Válvula de seguridad del modo sin conexión: desregistra el service worker
 // y borra todo lo que haya guardado (la página y los recursos externos
 // cacheados), por si alguna vez la app se queda mostrando una versión vieja
@@ -37058,12 +37060,12 @@ async function initFirebase(){
     db = firebase.firestore();
     // Red de seguridad: si algún objeto llega con un campo undefined, Firestore lo omite en vez de rechazar la escritura completa.
     try{ db.settings({ignoreUndefinedProperties:true}); }catch(e){ console.warn('No se pudo aplicar ignoreUndefinedProperties:', e); }
-    // 🧪 SOLO BETA: modo sin internet (parte 1 de 2, junto con sw.js) — cachea
-    // las lecturas en IndexedDB y encola las escrituras mientras no hay
-    // conexión (se sincronizan solas al volver). Tiene que activarse ANTES de
-    // cualquier otra operación sobre `db` (antes incluso de crear DOC_REF),
-    // si no, Firestore la rechaza. synchronizeTabs:true permite tener la app
-    // abierta en más de una pestaña del mismo navegador sin que choquen.
+    // Modo sin internet (parte 1 de 2, junto con sw.js) — cachea las lecturas
+    // en IndexedDB y encola las escrituras mientras no hay conexión (se
+    // sincronizan solas al volver). Tiene que activarse ANTES de cualquier
+    // otra operación sobre `db` (antes incluso de crear DOC_REF), si no,
+    // Firestore la rechaza. synchronizeTabs:true permite tener la app abierta
+    // en más de una pestaña del mismo navegador sin que choquen.
     try{ await db.enablePersistence({synchronizeTabs:true}); }
     catch(e){
       if(e && e.code==='failed-precondition') console.warn('Modo sin conexión no disponible: hay otra pestaña de la app abierta sin sincronizar.');
