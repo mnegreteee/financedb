@@ -1668,9 +1668,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <button class="config-btn" onclick="toggleConfig(event)">⚙ Config <span id="config-arrow">▾</span></button>
       <div class="config-dropdown" id="config-dropdown">
 
-        <!-- SECCIÓN: Apariencia -->
+        <!-- SECCIÓN: Perfil -->
         <div class="config-section">
-          <div class="config-section-title">Apariencia</div>
+          <div class="config-section-title">Perfil</div>
           <div class="config-row">
             <div class="config-row-label">Nombre del dueño<small id="cfg-owner-name-display">Sin configurar</small></div>
             <button class="config-action-btn neutral" onclick="editOwnerName()">✏ Editar</button>
@@ -1709,6 +1709,11 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <span id="cfg-owner-photo-opacity-val" style="font-size:11px;color:var(--text2);min-width:32px;text-align:right">22%</span>
             </div>
           </div>
+        </div>
+
+        <!-- SECCIÓN: Apariencia -->
+        <div class="config-section">
+          <div class="config-section-title">Apariencia</div>
           <div class="config-row">
             <div class="config-row-label">Tema<small>Oscuro / Claro</small></div>
             <button class="config-action-btn neutral" onclick="toggleTheme()">🌙 / ☀️ Cambiar tema</button>
@@ -1721,18 +1726,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <button class="config-action-btn neutral" onclick="aplicarTemaPredefinido('colorido')">🌈 Colorido</button>
             </div>
           </div>
-          <div class="config-row">
-            <div class="config-row-label">Orden del menú<small>Reordena las secciones y subsecciones, o muévelas de un grupo a otro</small></div>
-            <button class="config-action-btn neutral" onclick="abrirOrdenMenu()">↕ Ordenar</button>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Accesos rápidos<small>Hasta 4 botones arriba del dashboard para ir directo a lo que más usas</small></div>
-            <button class="config-action-btn neutral" onclick="abrirAccesosRapidosModal()">⚡ Configurar</button>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Vistas favoritas<small>Hasta 3 íconos anclados en la barra de arriba — se ven en cualquier página, no solo el Dashboard</small></div>
-            <button class="config-action-btn neutral" onclick="abrirVistasFavoritasModal()">📌 Configurar</button>
-          </div>
           <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="config-row-label">Color de acento<small>Botones, enlaces y resaltados — elige uno sugerido o el que quieras</small></div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -1740,45 +1733,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <div id="cfg-accent-swatches" style="display:flex;gap:5px;flex-wrap:wrap"></div>
               <button class="config-action-btn neutral" onclick="resetAccentColor()">↺ Restablecer</button>
             </div>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Ícono del chat IA<small>El emoji del botón flotante abajo a la izquierda — pega el que quieras</small></div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <input type="text" id="cfg-chatia-icono" maxlength="4" placeholder="🤖" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setChatIAIcono(this.value)">
-              <button class="config-action-btn neutral" onclick="resetChatIAIcono()">↺ Restablecer</button>
-            </div>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Color del chat IA<small>El fondo del círculo del botón flotante — elige el que quieras</small></div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <input type="color" id="cfg-chatia-color" value="#25d366" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setChatIAColor(this.value)" title="Elegir color del botón de chat">
-              <button class="config-action-btn neutral" onclick="resetChatIAColor()">↺ Restablecer</button>
-            </div>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Números en tarjetas<small>Toca cualquier número para ver el otro formato al instante</small></div>
-            <button class="config-action-btn neutral" id="cfg-numeros-compactos-btn" onclick="toggleNumerosCompactosDefault()">🔢 Mostrando compactos (15.4K)</button>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Ocultar cifras<small>Enmascara todos los montos — también con el ícono 👁 de la barra de arriba, o Ctrl/Cmd+Shift+H</small></div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <select id="cfg-privacy-style" onchange="setPrivacyStyle(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
-                <option value="texto">Texto "••••"</option>
-                <option value="blur">Difuminado</option>
-                <option value="glass">Vidrio esmerilado 🔒</option>
-                <option value="barras">Barras</option>
-              </select>
-              <button class="config-action-btn neutral" onclick="toggleHide()">👁 Ocultar / Mostrar</button>
-            </div>
-          </div>
-          <div class="config-row" id="cfg-blur-level-row" style="display:none">
-            <div class="config-row-label">Nivel de difuminado<small>Qué tan borroso se ve — súbelo si todavía alcanzas a leer algún monto</small></div>
-            <select id="cfg-blur-level" onchange="setPrivacyBlurLevel(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
-              <option value="5">Suave</option>
-              <option value="10">Medio</option>
-              <option value="16">Fuerte</option>
-              <option value="26">Muy fuerte</option>
-            </select>
           </div>
           <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="config-row-label">Fondo personalizado<small>Elige un patrón sutil de fondo para toda la app</small></div>
@@ -1802,6 +1756,76 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
             </div>
           </div>
           <div class="config-row">
+            <div class="config-row-label">Ícono del chat IA<small>El emoji del botón flotante abajo a la izquierda — pega el que quieras</small></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="text" id="cfg-chatia-icono" maxlength="4" placeholder="🤖" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setChatIAIcono(this.value)">
+              <button class="config-action-btn neutral" onclick="resetChatIAIcono()">↺ Restablecer</button>
+            </div>
+          </div>
+          <div class="config-row">
+            <div class="config-row-label">Color del chat IA<small>El fondo del círculo del botón flotante — elige el que quieras</small></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="color" id="cfg-chatia-color" value="#25d366" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setChatIAColor(this.value)" title="Elegir color del botón de chat">
+              <button class="config-action-btn neutral" onclick="resetChatIAColor()">↺ Restablecer</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Privacidad -->
+        <div class="config-section">
+          <div class="config-section-title">Privacidad</div>
+          <div class="config-row">
+            <div class="config-row-label">Ocultar cifras<small>Enmascara todos los montos — también con el ícono 👁 de la barra de arriba, o Ctrl/Cmd+Shift+H</small></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <select id="cfg-privacy-style" onchange="setPrivacyStyle(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
+                <option value="texto">Texto "••••"</option>
+                <option value="blur">Difuminado</option>
+                <option value="glass">Vidrio esmerilado 🔒</option>
+                <option value="barras">Barras</option>
+              </select>
+              <button class="config-action-btn neutral" onclick="toggleHide()">👁 Ocultar / Mostrar</button>
+            </div>
+          </div>
+          <div class="config-row" id="cfg-blur-level-row" style="display:none">
+            <div class="config-row-label">Nivel de difuminado<small>Qué tan borroso se ve — súbelo si todavía alcanzas a leer algún monto</small></div>
+            <select id="cfg-blur-level" onchange="setPrivacyBlurLevel(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
+              <option value="5">Suave</option>
+              <option value="10">Medio</option>
+              <option value="16">Fuerte</option>
+              <option value="26">Muy fuerte</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Navegación y Accesos -->
+        <div class="config-section">
+          <div class="config-section-title">Navegación y Accesos</div>
+          <div class="config-row">
+            <div class="config-row-label">Orden del menú<small>Reordena las secciones y subsecciones, o muévelas de un grupo a otro</small></div>
+            <button class="config-action-btn neutral" onclick="abrirOrdenMenu()">↕ Ordenar</button>
+          </div>
+          <div class="config-row">
+            <div class="config-row-label">Accesos rápidos<small>Hasta 4 botones arriba del dashboard para ir directo a lo que más usas</small></div>
+            <button class="config-action-btn neutral" onclick="abrirAccesosRapidosModal()">⚡ Configurar</button>
+          </div>
+          <div class="config-row">
+            <div class="config-row-label">Vistas favoritas<small>Hasta 3 íconos anclados en la barra de arriba — se ven en cualquier página, no solo el Dashboard</small></div>
+            <button class="config-action-btn neutral" onclick="abrirVistasFavoritasModal()">📌 Configurar</button>
+          </div>
+          <div class="config-row">
+            <div class="config-row-label">Números en tarjetas<small>Toca cualquier número para ver el otro formato al instante</small></div>
+            <button class="config-action-btn neutral" id="cfg-numeros-compactos-btn" onclick="toggleNumerosCompactosDefault()">🔢 Mostrando compactos (15.4K)</button>
+          </div>
+          <div class="config-row">
+            <div class="config-row-label">Relojes Mundiales<small id="cfg-relojes-count">4 ciudades</small></div>
+            <button class="config-action-btn neutral" onclick="closeConfig();abrirGestionRelojes()">🌍 Administrar</button>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Preferencias -->
+        <div class="config-section">
+          <div class="config-section-title">Preferencias</div>
+          <div class="config-row">
             <div class="config-row-label">Notificaciones del navegador<small>Solo mientras esta pestaña esté abierta — para avisos aunque esté cerrada, usa el bot de Telegram</small></div>
             <button class="config-action-btn neutral" id="browser-notifs-btn" onclick="toggleBrowserNotifs()">🔕 Activar</button>
           </div>
@@ -1812,10 +1836,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <div class="config-row">
             <div class="config-row-label">Resumen del año<small>Tarjeta visual con tus números más destacados — para ver en un vistazo, no para imprimir</small></div>
             <button class="config-action-btn neutral" onclick="closeConfig();abrirResumenWrappedStory()">🎉 Ver resumen</button>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Relojes Mundiales<small id="cfg-relojes-count">4 ciudades</small></div>
-            <button class="config-action-btn neutral" onclick="closeConfig();abrirGestionRelojes()">🌍 Administrar</button>
           </div>
           <div class="config-row">
             <div class="config-row-label">País en movimientos<small id="cfg-pais-status">Detectando ubicación en segundo plano para guardar el país de cada consumo</small></div>
@@ -1833,6 +1853,49 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <div class="config-row">
             <div class="config-row-label">Venta<small id="cfg-tc-venta">S/ 3.4530</small></div>
             <button class="config-action-btn neutral" onclick="editTC('venta');closeConfig()">✏ Editar</button>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Cuentas -->
+        <div class="config-section">
+          <div class="config-section-title">Cuentas</div>
+          <div class="config-row">
+            <div class="config-row-label">Gestionar cuentas<small>Agrega o modifica BCP, BBVA, etc.</small></div>
+            <button class="config-action-btn neutral" onclick="openCuentasModal();closeConfig()">🏦 Gestionar</button>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Tarjetas -->
+        <div class="config-section">
+          <div class="config-section-title">Tarjetas de Crédito</div>
+          <div class="config-row">
+            <div class="config-row-label">Gestionar tarjetas<small>Agregar, editar o quitar tarjetas</small></div>
+            <button class="config-action-btn neutral" onclick="showPage('tarjetas');closeConfig()">💳 Gestionar</button>
+          </div>
+          <div class="config-row">
+            <div class="config-row-label">Cargar histórico TC<small>Importar movimientos desde Excel</small></div>
+            <div style="display:flex;gap:6px">
+              <button class="config-action-btn neutral" style="font-size:10px" onclick="descargarPlantillaHistoricoTC()" title="Descargar plantilla en blanco">📥 Plantilla</button>
+              <button class="config-action-btn neutral" onclick="openTCHistoricoModal();closeConfig()">📂 Cargar Excel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Categorías -->
+        <div class="config-section">
+          <div class="config-section-title">Categorías</div>
+          <div class="config-row">
+            <div class="config-row-label">Gestionar categorías<small>Agrega categorías nuevas para movimientos y presupuesto</small></div>
+            <button class="config-action-btn neutral" onclick="openCategoriasModal();closeConfig()">🏷️ Gestionar</button>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Usuarios -->
+        <div class="config-section">
+          <div class="config-section-title">Usuarios</div>
+          <div class="config-row">
+            <div class="config-row-label">Gestionar usuarios<small>Crear, editar o eliminar accesos</small></div>
+            <button class="config-action-btn neutral" onclick="openUsersModal();closeConfig()">👤 Gestionar</button>
           </div>
         </div>
 
@@ -1897,49 +1960,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           </div>
         </div>
 
-        <!-- SECCIÓN: Tarjetas -->
-        <div class="config-section">
-          <div class="config-section-title">Tarjetas de Crédito</div>
-          <div class="config-row">
-            <div class="config-row-label">Gestionar tarjetas<small>Agregar, editar o quitar tarjetas</small></div>
-            <button class="config-action-btn neutral" onclick="showPage('tarjetas');closeConfig()">💳 Gestionar</button>
-          </div>
-          <div class="config-row">
-            <div class="config-row-label">Cargar histórico TC<small>Importar movimientos desde Excel</small></div>
-            <div style="display:flex;gap:6px">
-              <button class="config-action-btn neutral" style="font-size:10px" onclick="descargarPlantillaHistoricoTC()" title="Descargar plantilla en blanco">📥 Plantilla</button>
-              <button class="config-action-btn neutral" onclick="openTCHistoricoModal();closeConfig()">📂 Cargar Excel</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- SECCIÓN: Cuentas -->
-        <div class="config-section">
-          <div class="config-section-title">Cuentas</div>
-          <div class="config-row">
-            <div class="config-row-label">Gestionar cuentas<small>Agrega o modifica BCP, BBVA, etc.</small></div>
-            <button class="config-action-btn neutral" onclick="openCuentasModal();closeConfig()">🏦 Gestionar</button>
-          </div>
-        </div>
-
-        <!-- SECCIÓN: Categorías -->
-        <div class="config-section">
-          <div class="config-section-title">Categorías</div>
-          <div class="config-row">
-            <div class="config-row-label">Gestionar categorías<small>Agrega categorías nuevas para movimientos y presupuesto</small></div>
-            <button class="config-action-btn neutral" onclick="openCategoriasModal();closeConfig()">🏷️ Gestionar</button>
-          </div>
-        </div>
-
-        <!-- SECCIÓN: Usuarios -->
-        <div class="config-section">
-          <div class="config-section-title">Usuarios</div>
-          <div class="config-row">
-            <div class="config-row-label">Gestionar usuarios<small>Crear, editar o eliminar accesos</small></div>
-            <button class="config-action-btn neutral" onclick="openUsersModal();closeConfig()">👤 Gestionar</button>
-          </div>
-        </div>
-
         <!-- SECCIÓN: Seguridad -->
         <div class="config-section">
           <div class="config-section-title">Seguridad</div>
@@ -1955,9 +1975,22 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
             <div class="config-row-label">PIN de acceso<small id="cfg-pin-label">Sin PIN — crea uno de 6 dígitos para entrar más rápido</small></div>
             <div style="display:flex;gap:6px"><button class="config-action-btn neutral" id="cfg-pin-btn" onclick="iniciarPin()">🔢 Crear</button><button class="config-action-btn neutral" id="cfg-pin-del" style="display:none" onclick="quitarPin()">🗑 Quitar</button></div>
           </div>
+          <div class="config-row">
+            <div class="config-row-label">Historial de inicios de sesión<small>Dispositivo, fecha/hora y ubicación aproximada de cada acceso</small></div>
+            <button class="config-action-btn neutral" onclick="abrirHistorialSesiones();closeConfig()">🔒 Ver accesos</button>
+          </div>
         </div>
 
         <!-- SECCIÓN: Actividad Reciente -->
+        <div class="config-section">
+          <div class="config-section-title">Actividad Reciente</div>
+          <div class="config-row">
+            <div class="config-row-label">Ver y deshacer últimas acciones<small>Movimientos, consumos, transferencias, deudas...</small></div>
+            <button class="config-action-btn neutral" onclick="abrirActividadReciente();closeConfig()">🕓 Ver actividad</button>
+          </div>
+        </div>
+
+        <!-- SECCIÓN: Versión y novedades -->
         <div class="config-section">
           <div class="config-section-title">Versión y novedades</div>
           <div class="config-row">
@@ -1967,23 +2000,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <div class="config-row">
             <div class="config-row-label">Buscar actualización<small>Revisa si hay una versión nueva publicada</small></div>
             <button class="config-action-btn neutral" onclick="buscarActualizacion(true)">🔄 Buscar</button>
-          </div>
-        </div>
-
-        <div class="config-section">
-          <div class="config-section-title">Actividad Reciente</div>
-          <div class="config-row">
-            <div class="config-row-label">Ver y deshacer últimas acciones<small>Movimientos, consumos, transferencias, deudas...</small></div>
-            <button class="config-action-btn neutral" onclick="abrirActividadReciente();closeConfig()">🕓 Ver actividad</button>
-          </div>
-        </div>
-
-        <!-- SECCIÓN: Seguridad -->
-        <div class="config-section">
-          <div class="config-section-title">Seguridad</div>
-          <div class="config-row">
-            <div class="config-row-label">Historial de inicios de sesión<small>Dispositivo, fecha/hora y ubicación aproximada de cada acceso</small></div>
-            <button class="config-action-btn neutral" onclick="abrirHistorialSesiones();closeConfig()">🔒 Ver accesos</button>
           </div>
         </div>
 
@@ -4913,9 +4929,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.67.4';
-const APP_VERSION_DATE = '06/12/26 - 12:59'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 SOLO BETA: el estilo "Difuminado" tenía un nivel de blur fijo (5px) que en montos grandes o en negrita todavía se alcanzaba a leer. Ahora el nivel es elegible desde Config → Apariencia (Suave/Medio/Fuerte/Muy fuerte, nuevo default: Medio, más fuerte que antes) — aparece solo cuando tienes "Difuminado" seleccionado.';
+const APP_VERSION = 'v2.67.5';
+const APP_VERSION_DATE = '06/12/26 - 13:47'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🗂️ SOLO BETA: se reorganizó el menú de Config para que sea más fácil de ubicar — la sección "Apariencia" (que tenía 23 ajustes mezclados) ahora se dividió en Perfil, Apariencia, Privacidad, Navegación y Accesos, y Preferencias; además se fusionaron las dos secciones "Seguridad" que estaban separadas en una sola. Ningún ajuste se eliminó ni cambió de comportamiento, solo de ubicación.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -35469,6 +35485,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.67.5",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🗂️ SOLO BETA: reorganización del menú de Config para ubicar todo más fácil. La sección \"Apariencia\" tenía 23 ajustes distintos mezclados (perfil, tema, privacidad, accesos rápidos, notificaciones...) y ahora está dividida en 5 secciones más chicas y claras: Perfil (nombre, saludo, avatar, foto), Apariencia (tema, temas predefinidos, color de acento, fondo, chat IA), Privacidad (Ocultar cifras y su nivel de difuminado), Navegación y Accesos (orden del menú, accesos rápidos, vistas favoritas, números compactos, relojes mundiales) y Preferencias (notificaciones, reportes PDF, resumen del año, país en movimientos). También se fusionaron las dos secciones \"Seguridad\" que estaban separadas (una con bloqueo/Face ID/PIN y otra con historial de accesos) en una sola. Ningún ajuste cambió de comportamiento, solo de lugar."
+  ]
+ },
  {
   "v": "v2.67.4",
   "fecha": "06/12/26",
