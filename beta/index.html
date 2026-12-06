@@ -4933,9 +4933,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.67.7';
-const APP_VERSION_DATE = '06/12/26 - 13:58'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 SOLO BETA: en las tarjetas de Config, filas que combinan un selector con un botón (como "Ocultar cifras") se veían recortadas — el botón "Ocultar / Mostrar" aparecía cortado a la mitad. Pasa porque las tarjetas nuevas son un poco más angostas que el menú plano de antes, y antes esos controles no pasaban a una segunda línea cuando no entraban. Ahora sí: si el selector y el botón no caben juntos, el botón baja a su propia línea en vez de recortarse.';
+const APP_VERSION = 'v2.68.0';
+const APP_VERSION_DATE = '06/12/26 - 14:27'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 El historial de un Pago/Ingreso Frecuente (📅, al costado de cada uno en la lista) ahora muestra la fecha exacta en la que se registró cada mes pagado, junto al monto (ej. "✅ S/ 1,237.38 (14/11/26)") — antes solo se veía el monto, sin saber qué día se hizo. Aplica a los 3 tipos de frecuencia (mensual, semestral y anual) y también sale así en la exportación a imagen o Excel.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -26079,7 +26079,7 @@ function openPFHistorial(id){
       const esAntesDeCrear=y<anioOrigen;
       if(reg){
         pagadosCount++; aplicablesCount++;
-        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}`;
+        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+fmtFechaCorta(reg.fecha)+')':''}`;
         filas.push({label,estado,color:'#3ec96e',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px">${label}</span>
@@ -26140,7 +26140,7 @@ function openPFHistorial(id){
       aplicablesCount++;
       if(reg){
         pagadosCount++;
-        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}`;
+        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+fmtFechaCorta(reg.fecha)+')':''}`;
         filas.push({label,estado,color:'#3ec96e',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px">${label}</span>
@@ -26209,7 +26209,7 @@ function openPFHistorial(id){
             Base ${sym} ${numFmtSigned(reg.montoBase,2)} − ${reg.deducciones.map(d=>`${escapeHtml(d.concepto)} (${sym} ${numFmtSigned(d.monto,2)}${d.fecha?' · '+fmtFechaCorta(d.fecha):''})`).join(', ')}
           </div>`
         : '';
-      const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}`;
+      const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+fmtFechaCorta(reg.fecha)+')':''}`;
       filas.push({label,estado,color:'#3ec96e',detalle:detalleTxt});
       return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between">
@@ -35489,6 +35489,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.68.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🆕 El historial de un Pago/Ingreso Frecuente (📅 al costado de cada uno) ahora muestra la fecha exacta de cada mes pagado, junto al monto (ej. \"✅ S/ 1,237.38 (14/11/26)\") — antes solo aparecía el monto, sin indicar qué día se registró. Aplica a los 3 tipos de frecuencia (mensual, semestral, anual) y también en la exportación a imagen o Excel."
+  ]
+ },
  {
   "v": "v2.67.7",
   "fecha": "06/12/26",
