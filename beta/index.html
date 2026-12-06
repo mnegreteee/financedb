@@ -3403,6 +3403,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="modal-title"><span>✅ Aprobar movimiento</span><button class="modal-close" onclick="cerrarAprobarRapidoModal()">✕</button></div>
     <div id="pbq-resumen" style="font-size:12px;line-height:1.75;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;margin-bottom:10px"></div>
     <div id="pbq-duplicado-aviso" style="display:none;font-size:11px;background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:8px 10px;margin-bottom:10px"></div>
+    <div class="field" id="pbq-cuenta-wrap" style="display:none"><label>🏦 ¿De cuál cuenta? <span style="font-size:10px;color:var(--text3)">(el correo no especifica cuál — detectamos más de una)</span></label>
+      <select id="pbq-cuenta"></select></div>
     <div class="field"><label>🏷️ ¿Qué categoría le pones?</label><select id="pbq-cat"></select>
       <div id="pbq-cat-hint" style="font-size:10px;color:var(--text3);margin-top:4px"></div></div>
     <div class="field" id="pbq-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
@@ -4933,9 +4935,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.68.0';
-const APP_VERSION_DATE = '06/12/26 - 14:27'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 El historial de un Pago/Ingreso Frecuente (📅, al costado de cada uno en la lista) ahora muestra la fecha exacta en la que se registró cada mes pagado, junto al monto (ej. "✅ S/ 1,237.38 (14/11/26)") — antes solo se veía el monto, sin saber qué día se hizo. Aplica a los 3 tipos de frecuencia (mensual, semestral y anual) y también sale así en la exportación a imagen o Excel.';
+const APP_VERSION = 'v2.69.0';
+const APP_VERSION_DATE = '06/12/26 - 14:49'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 Cuando un movimiento bancario pendiente (ej. Pibank) puede ir a más de una cuenta tuya y el correo del banco no especifica cuál, "Aprobar rápido" ahora te deja elegir la cuenta correcta antes de confirmar, en vez de asumir una por defecto en silencio. La lista de Aprobaciones también marca con ⚠ los movimientos ambiguos.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -33276,6 +33278,23 @@ function updateAprobacionesBadge(){
 // entre a Aprobaciones ya calza sin tocar nada del bot/script. Un hint
 // puede traer varias alternativas separadas por coma (se prueba cada una).
 function _normTexto(s){ return (s||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); }
+// Todas las cuentas que calzan con el cuentaHint del correo, ordenadas con
+// el mismo criterio de desempate que resolverCuentaOTarjeta() usa para
+// elegir "la mejor" (cands[0]): moneda del movimiento primero, luego tipo
+// Disponible/operativa. Se usa para saber si hay AMBIGÜEDAD (2+ candidatas,
+// ej. "Pibank Disponible" y "Pibank Ahorro" calzan igual con el hint
+// genérico "Pibank") y poder preguntar en vez de adivinar en silencio.
+function resolverCuentaCandidatos(p){
+  if(!p.cuentaHint) return [];
+  const alternativas=p.cuentaHint.split(',').map(_normTexto).filter(Boolean);
+  const cands=getAllAccountKeys().filter(k=>{
+    const nk=_normTexto(k), nb=_normTexto(getBanco(k));
+    return alternativas.some(h=>nk.includes(h)||h.includes(nk)||nb.includes(h)||h.includes(nb));
+  });
+  const monP=p.moneda==='USD'?'USD':'PEN';
+  cands.sort((a,b)=>((getAccountCurrency(a)===monP?0:1)-(getAccountCurrency(b)===monP?0:1))||((getAccountType(a)==='operativa'?0:1)-(getAccountType(b)==='operativa'?0:1)));
+  return cands;
+}
 function resolverCuentaOTarjeta(p){
   if(p.tarjetaHint){
     const alternativas=p.tarjetaHint.split(',').map(_normTexto).filter(Boolean);
@@ -33287,15 +33306,7 @@ function resolverCuentaOTarjeta(p){
     if(t) return {tipo:'tarjeta', id:t.id, label:t.banco+(t.cat?' '+t.cat:'')};
   }
   if(p.cuentaHint){
-    const alternativas=p.cuentaHint.split(',').map(_normTexto).filter(Boolean);
-    const cands=getAllAccountKeys().filter(k=>{
-      const nk=_normTexto(k), nb=_normTexto(getBanco(k));
-      return alternativas.some(h=>nk.includes(h)||h.includes(nk)||nb.includes(h)||h.includes(nb));
-    });
-    // Con varias cuentas del mismo banco: primero la de la moneda del movimiento, luego la de tipo Disponible
-    const monP=p.moneda==='USD'?'USD':'PEN';
-    cands.sort((a,b)=>((getAccountCurrency(a)===monP?0:1)-(getAccountCurrency(b)===monP?0:1))||((getAccountType(a)==='operativa'?0:1)-(getAccountType(b)==='operativa'?0:1)));
-    const key=cands[0];
+    const key=resolverCuentaCandidatos(p)[0];
     if(key) return {tipo:'cuenta', id:key, label:accLabel(key)};
   }
   return null;
@@ -33344,6 +33355,7 @@ function renderAprobacionesBanco(){
     const sym = p.moneda==='USD' ? '$' : 'S/';
     const esIngreso = p.tipoMovimiento==='ingreso';
     const resuelto = resolverCuentaOTarjeta(p);
+    const candidatosAmb = resuelto && resuelto.tipo==='cuenta' ? resolverCuentaCandidatos(p) : [];
     const catSugerida = suggestCategoriaForDesc(p.descripcion);
     const iconoTipo = esIngreso ? '⬆️' : '⬇️';
     return `<div class="pb-card" id="pb-card-${p.id}" style="align-items:flex-start">
@@ -33356,7 +33368,7 @@ function renderAprobacionesBanco(){
         </div>
         <div class="pb-meta">${escapeHtml(p.banco||'')} · ${escapeHtml(p.tipoLabel||'')} · ${fmtFechaCorta(p.fecha)}${horaPendienteTxt(p)?' '+horaPendienteTxt(p):''}</div>
         <div class="pb-meta" style="margin-top:2px">
-          ${resuelto ? `Va a: <b>${escapeHtml(resuelto.label)}</b> ${resuelto.tipo==='tarjeta'?'(tarjeta)':'(cuenta)'}` : `<span style="color:var(--amber)">⚠ No se detectó a qué cuenta/tarjeta va — usa Editar</span>`}
+          ${resuelto ? `Va a: <b>${escapeHtml(resuelto.label)}</b> ${resuelto.tipo==='tarjeta'?'(tarjeta)':'(cuenta)'}${candidatosAmb.length>1?' <span style="color:var(--amber)">⚠ ambiguo, revisa con Aprobar rápido</span>':''}` : `<span style="color:var(--amber)">⚠ No se detectó a qué cuenta/tarjeta va — usa Editar</span>`}
           ${catSugerida?` · Categoría sugerida: <b>${escapeHtml(catSugerida)}</b>`:' · Sin categoría sugerida'}
         </div>
         ${pfPendienteHtml(p)}
@@ -33601,11 +33613,23 @@ function aprobarRapido(id){
   const sym=p.moneda==='USD'?'$':'S/';
   const sug=suggestCategoriaForDesc(p.descripcion);
   const hTxt=horaPendienteTxt(p);
+  // Si el hint del correo calza con MÁS de una cuenta (ej. "Pibank" calza
+  // con Disponible y con Ahorro), no asumimos en silencio cuál: se muestra
+  // un selector con todas las candidatas, con la detectada automáticamente
+  // ya puesta por defecto, para elegir la correcta en un toque.
+  const candidatos = resuelto.tipo==='cuenta' ? resolverCuentaCandidatos(p) : [];
+  const wrapCta=document.getElementById('pbq-cuenta-wrap');
+  if(candidatos.length>1){
+    document.getElementById('pbq-cuenta').innerHTML=candidatos.map(k=>`<option value="${escapeHtml(k)}"${k===resuelto.id?' selected':''}>${escapeHtml(accLabel(k))}</option>`).join('');
+    wrapCta.style.display='';
+  } else {
+    wrapCta.style.display='none';
+  }
   document.getElementById('pbq-resumen').innerHTML=
     `<div>${p.tipoMovimiento==='ingreso'?'⬆️ <b>Ingreso</b>':'⬇️ <b>Gasto</b>'} · ${escapeHtml(p.banco||'')}</div>`+
     `<div>📝 ${escapeHtml(p.descripcion||'Sin nombre')}</div>`+
     `<div class="money">💰 <b>${sym} ${M(numFmt(p.monto))}</b></div>`+
-    `<div>${resuelto.tipo==='tarjeta'?'💳':'🏦'} Va a: <b>${escapeHtml(resuelto.label)}</b> ${resuelto.tipo==='tarjeta'?'(tarjeta)':'(cuenta)'}</div>`+
+    `<div>${resuelto.tipo==='tarjeta'?'💳':'🏦'} Va a: <b>${escapeHtml(resuelto.label)}</b> ${resuelto.tipo==='tarjeta'?'(tarjeta)':'(cuenta)'}${candidatos.length>1?' <span style="color:var(--amber)">⚠ revisa abajo</span>':''}</div>`+
     `<div>📅 ${fmtFechaCorta(p.fecha)}${hTxt?' · 🕐 '+escapeHtml(hTxt):''}</div>`;
   const dup=buscarPosibleDuplicado(p.fecha, p.monto);
   const avisoEl=document.getElementById('pbq-duplicado-aviso');
@@ -33625,8 +33649,15 @@ function cerrarAprobarRapidoModal(){
 function confirmarAprobarRapido(){
   const p=pendientesBanco.find(x=>x.id===aprobarRapidoId);
   if(!p){ cerrarAprobarRapidoModal(); return; }
-  const resuelto=resolverCuentaOTarjeta(p);
+  let resuelto=resolverCuentaOTarjeta(p);
   if(!resuelto){ alert('Ya no se pudo resolver la cuenta/tarjeta — usa "Editar".'); return; }
+  // Si se mostró el selector de cuenta (hint ambiguo), manda lo que el
+  // usuario eligió ahí por sobre la adivinada automáticamente.
+  const wrapCta=document.getElementById('pbq-cuenta-wrap');
+  if(resuelto.tipo==='cuenta' && wrapCta && wrapCta.style.display!=='none'){
+    const elegida=document.getElementById('pbq-cuenta').value;
+    if(elegida) resuelto={tipo:'cuenta', id:elegida, label:accLabel(elegida)};
+  }
   const cat=_leerCatPendiente('pbq-cat');
   if(cat===null){ alert('Elige una categoría (o «Sin categoría») antes de registrar.'); return; }
   if(!validarDeudaNuevaWeb('pbq-deuda')) return;
@@ -35489,6 +35520,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.69.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🆕 Corrige la asignación automática de cuenta cuando un movimiento bancario pendiente (ej. correos de Pibank) coincide con más de una cuenta tuya (ej. \"Pibank Disponible\" y \"Pibank Ahorro\") — antes el sistema elegía siempre la misma por defecto (la de tipo 'operativa') sin avisar. Ahora \"Aprobar rápido\" detecta la ambigüedad y te muestra un selector para elegir la cuenta correcta antes de confirmar, y la lista de Aprobaciones pendientes marca esos movimientos con ⚠ para que los revises."
+  ]
+ },
  {
   "v": "v2.68.0",
   "fecha": "06/12/26",
