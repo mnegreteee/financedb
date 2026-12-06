@@ -4929,9 +4929,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.67.5';
-const APP_VERSION_DATE = '06/12/26 - 13:47'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🗂️ SOLO BETA: se reorganizó el menú de Config para que sea más fácil de ubicar — la sección "Apariencia" (que tenía 23 ajustes mezclados) ahora se dividió en Perfil, Apariencia, Privacidad, Navegación y Accesos, y Preferencias; además se fusionaron las dos secciones "Seguridad" que estaban separadas en una sola. Ningún ajuste se eliminó ni cambió de comportamiento, solo de ubicación.';
+const APP_VERSION = 'v2.67.6';
+const APP_VERSION_DATE = '06/12/26 - 13:54'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 SOLO BETA: el reordenamiento de Config de la versión anterior (v2.67.5) no aparecía bien en el menú con tarjetas — "Perfil" no se veía, y "Privacidad" (Ocultar cifras) había desaparecido por completo del menú, porque el agrupador de tarjetas todavía buscaba los nombres de sección viejos. Ahora el menú de tarjetas reconoce las nuevas secciones: Perfil y Privacidad tienen su propia tarjeta, y "Navegación y Accesos"/"Preferencias" se ven dentro de sus tarjetas correspondientes.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -35486,6 +35486,13 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.67.6",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: corrige el reordenamiento de Config de v2.67.5 — en el menú con tarjetas (Apariencia, Avisos y reportes, Finanzas...) la tarjeta \"Perfil\" no aparecía y \"Privacidad\" (Ocultar cifras) había desaparecido por completo, porque ese menú agrupaba las secciones por su nombre viejo y las nuevas (Perfil, Privacidad, Navegación y Accesos, Preferencias) no coincidían con ningún grupo. Se agregaron tarjetas propias para Perfil (👤) y Privacidad (🙈), y Navegación y Accesos / Preferencias ahora se muestran dentro de sus tarjetas."
+  ]
+ },
+ {
   "v": "v2.67.5",
   "fecha": "06/12/26",
   "cambios": [
@@ -37018,15 +37025,17 @@ async function buscarActualizacion(manual){
 
 // ── CONFIGURACIÓN AGRUPADA EN TEMAS (contraíbles) ─────────────
 const CFG_GRUPOS=[
+  {id:'perfil',i:'👤',t:'Perfil',secs:['Perfil']},
   {id:'apariencia',i:'🎨',t:'Apariencia',secs:['Apariencia']},
-  {id:'avisos',i:'🔔',t:'Avisos y reportes',secs:[]},
+  {id:'privacidad',i:'🙈',t:'Privacidad',secs:['Privacidad']},
+  {id:'accesos',i:'🧭',t:'Navegación y Accesos',secs:['Navegación y Accesos']},
+  {id:'avisos',i:'🔔',t:'Avisos y reportes',secs:['Preferencias']},
   {id:'finanzas',i:'💳',t:'Finanzas',secs:['Tipo de Cambio','Tarjetas de Crédito','Cuentas','Categorías']},
   {id:'datos',i:'💾',t:'Datos',secs:['Google Calendar','Datos — Exportar / Importar']},
   {id:'seguridad',i:'🔒',t:'Seguridad y accesos',secs:['Usuarios','Seguridad']},
   {id:'actividad',i:'🕓',t:'Actividad y versión',secs:['Actividad Reciente','Versión y novedades']},
   {id:'peligro',i:'⚠️',t:'Zona de peligro',secs:['Data — Eliminar'],danger:true}
 ];
-const CFG_FILAS_AVISOS=['Notificaciones del navegador','Reportes en PDF','País en movimientos'];
 function cfgToggleGrupo(id,forzar){
   const g=document.getElementById('cfg-g-'+id); if(!g) return;
   g.classList.toggle('open', forzar===undefined ? !g.classList.contains('open') : forzar);
@@ -37081,7 +37090,10 @@ function cfgResumenes(){
   const set=(id,t)=>{ const e=document.getElementById('cfg-s-'+id); if(e) e.textContent=t; };
   try{
     const oscuro=(document.documentElement.getAttribute('data-theme')||'dark')==='dark';
-    set('apariencia','Tema '+(oscuro?'oscuro':'claro')+' · acento, fondo, cifras, relojes');
+    set('perfil','Nombre · saludo · avatar · foto');
+    set('apariencia','Tema '+(oscuro?'oscuro':'claro')+' · acento · fondo · chat IA');
+    set('privacidad',(typeof hiddenMode!=='undefined'&&hiddenMode)?'🙈 Cifras ocultas':'👁 Cifras visibles');
+    set('accesos','Orden del menú · accesos rápidos · vistas favoritas · relojes');
     set('avisos','Notificaciones · reportes PDF · país');
     const tc=(typeof state!=='undefined'&&state.tc)?state.tc:null;
     set('finanzas',(tc?('TC '+Number(tc.compra).toFixed(3)+' / '+Number(tc.venta).toFixed(3)+' · '):'')+'tarjetas · cuentas · categorías');
@@ -37123,12 +37135,11 @@ function cfgAgrupar(){
     if(!g) return;
     mover(s,g, g.secs.length>1);
   });
-  // Filas de avisos/reportes salen de Apariencia
-  const bAp=cuerpos['apariencia'], bAv=cuerpos['avisos'];
+  // Sub-etiqueta para distinguir el bloque del chat IA dentro de Apariencia
+  const bAp=cuerpos['apariencia'];
   [...bAp.querySelectorAll(':scope > .config-row')].forEach(r=>{
     const lab=(r.querySelector('.config-row-label')||{}).textContent||'';
-    if(CFG_FILAS_AVISOS.some(x=>lab.trim().startsWith(x))) bAv.appendChild(r);
-    else if(lab.trim().startsWith('Ícono del chat IA')){ const sub=document.createElement('div'); sub.className='cfg-sub'; sub.textContent='Asistente IA'; bAp.insertBefore(sub,r); }
+    if(lab.trim().startsWith('Ícono del chat IA')){ const sub=document.createElement('div'); sub.className='cfg-sub'; sub.textContent='Asistente IA'; bAp.insertBefore(sub,r); }
   });
   secs.forEach(s=>s.remove());
   dd.appendChild(frag);
