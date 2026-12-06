@@ -936,27 +936,27 @@ body.compact-mode .modal-body,body.compact-mode .modal-content{padding:12px!impo
 body.compact-mode .dash-kpi{padding:10px!important;}
 body.compact-mode .section-title,body.compact-mode .dash-section-title{margin-bottom:6px!important;}
 body.compact-mode .btn,body.compact-mode .config-action-btn{padding:4px 9px!important;font-size:11px!important;}
-/* Modo privacidad — estilo "Difuminado" (25/11/26): alternativa al texto
-   "••••" de siempre. El selector por substring de `style` engancha los ~220
-   montos que ya usan font-family:var(--mono) en toda la app, sin tener que
-   agregarles una clase nueva uno por uno. :hover permite espiar sin apagar
-   el modo (solo en mouse; en celular se apaga con el mismo botón/atajo). */
-body.privacy-blur-active [style*="var(--mono)"]{filter:blur(5px);transition:filter .15s;}
-body.privacy-blur-active [style*="var(--mono)"]:hover{filter:none;}
-/* Modo privacidad — estilo "Vidrio esmerilado" (06/12/26): un chip
-   translúcido con 🔒 se dibuja ENCIMA del monto (que sigue intacto debajo,
-   sin tocarle el color) con un ::after posicionado absoluto — mismo truco de
-   selector por substring que "Difuminado". Al :hover el chip se desvanece y
-   aparece el monto real, igual que en "Difuminado". */
-body.privacy-glass-active [style*="var(--mono)"]{position:relative;}
-body.privacy-glass-active [style*="var(--mono)"]::after{content:'🔒';position:absolute;inset:-3px -5px;display:flex;align-items:center;justify-content:center;font-size:.85em;color:var(--text3);background:var(--bg4);border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:opacity .15s;}
-body.privacy-glass-active [style*="var(--mono)"]:hover::after{opacity:0;pointer-events:none;}
-/* Modo privacidad — estilo "Barras" (06/12/26): mismo look que los
-   esqueletos de carga de la app (.skeleton/skelShine), pero dibujado encima
-   de un monto real con el mismo truco de ::after + selector por substring. */
-body.privacy-barras-active [style*="var(--mono)"]{position:relative;}
-body.privacy-barras-active [style*="var(--mono)"]::after{content:'';position:absolute;inset:-2px -3px;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:skelShine 1.3s ease-in-out infinite;transition:opacity .15s;}
-body.privacy-barras-active [style*="var(--mono)"]:hover::after{opacity:0;pointer-events:none;}
+/* Modo privacidad — estilos "Difuminado" / "Vidrio esmerilado" / "Barras"
+   (25/11/26, ampliado 06/12/26). Los 3 usan el mismo selector combinado
+   (--mf-priv-sel abajo): el truco original por substring de `style` (los
+   montos que YA traían font-family:var(--mono) puesto inline) MÁS las
+   clases de la app donde ese mismo font mono se define en una regla de CSS
+   en vez de inline — eran las que se quedaban sin ocultar (Disponible,
+   Ahorro Soles/Dólares, filas de Cuentas, Movimientos, Tarjetas, Deudas,
+   Auto, Combustible, Servicios Compartidos, Meta Grande, Gratificación,
+   Modo Simple, etc.). A propósito quedan AFUERA: botones, inputs editables
+   (el monto que estás escribiendo no se oculta), selects, fechas, códigos,
+   km del auto y branding — ninguno de esos pasa por M() ni en "Texto", así
+   que tampoco debían ocultarse acá. :hover espía sin apagar el modo (solo
+   con mouse; en celular se apaga con el botón 👁 o el atajo). */
+body.privacy-blur-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip){filter:blur(5px);transition:filter .15s;}
+body.privacy-blur-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip):hover{filter:none;}
+body.privacy-glass-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip){position:relative;}
+body.privacy-glass-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip)::after{content:'🔒';position:absolute;inset:-3px -5px;display:flex;align-items:center;justify-content:center;font-size:.85em;color:var(--text3);background:var(--bg4);border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:opacity .15s;}
+body.privacy-glass-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip):hover::after{opacity:0;pointer-events:none;}
+body.privacy-barras-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip){position:relative;}
+body.privacy-barras-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip)::after{content:'';position:absolute;inset:-2px -3px;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:skelShine 1.3s ease-in-out infinite;transition:opacity .15s;}
+body.privacy-barras-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip):hover::after{opacity:0;pointer-events:none;}
 
 /* Modo Simple (26/11/26) — vista reducida a lo fundamental (saldo,
    movimientos recientes, categorías) para que un adulto mayor la entienda
@@ -4904,9 +4904,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.67.0';
-const APP_VERSION_DATE = '06/12/26 - 12:12'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 SOLO BETA: 2 estilos nuevos para "Ocultar cifras" (Config → Datos) — "Vidrio esmerilado 🔒" y "Barras", además de Texto y Difuminado que ya existían. Igual que Difuminado, el monto real queda debajo y se puede espiar pasando el mouse por encima.';
+const APP_VERSION = 'v2.67.1';
+const APP_VERSION_DATE = '06/12/26 - 12:23'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 SOLO BETA: "Difuminado"/"Vidrio esmerilado"/"Barras" (Ocultar cifras) solo tapaban los montos con el font puesto directo en el style="" — se quedaban sin tapar Disponible, Ahorros, Cuentas, Movimientos, Tarjetas, Deudas, Auto, Combustible y varios más, que usan el mismo font pero por una clase de CSS. Ahora tapan lo mismo que "Texto".';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -35443,6 +35443,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.67.1",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: \"Difuminado\", \"Vidrio esmerilado 🔒\" y \"Barras\" (Ocultar cifras) solo tapaban los montos que ya traían el font puesto directo en el style=\"\" de cada uno (~140 de ~370) — se quedaban sin tapar Disponible, Ahorro Soles/Dólares, Total Soles/Ahorros, la tabla de Cuentas, Movimientos, Tarjetas de crédito, Deudas, Auto, Combustible, Servicios Compartidos, Meta Grande, Gratificación/CTS y Modo Simple, que usan el mismo font pero puesto por una clase de CSS en vez de style=\"\". Ahora los 3 estilos tapan lo mismo que ya tapaba \"Texto\". Fechas, códigos, km del auto, botones e inputs que estás editando siguen sin tocarse, a propósito."
+  ]
+ },
  {
   "v": "v2.67.0",
   "fecha": "06/12/26",
