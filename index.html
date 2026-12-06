@@ -936,13 +936,27 @@ body.compact-mode .modal-body,body.compact-mode .modal-content{padding:12px!impo
 body.compact-mode .dash-kpi{padding:10px!important;}
 body.compact-mode .section-title,body.compact-mode .dash-section-title{margin-bottom:6px!important;}
 body.compact-mode .btn,body.compact-mode .config-action-btn{padding:4px 9px!important;font-size:11px!important;}
-/* Modo privacidad — estilo "Difuminado" (25/11/26): alternativa al texto
-   "••••" de siempre. El selector por substring de `style` engancha los ~220
-   montos que ya usan font-family:var(--mono) en toda la app, sin tener que
-   agregarles una clase nueva uno por uno. :hover permite espiar sin apagar
-   el modo (solo en mouse; en celular se apaga con el mismo botón/atajo). */
-body.privacy-blur-active [style*="var(--mono)"]{filter:blur(5px);transition:filter .15s;}
-body.privacy-blur-active [style*="var(--mono)"]:hover{filter:none;}
+/* Modo privacidad — estilos "Difuminado" / "Vidrio esmerilado" / "Barras"
+   (25/11/26, ampliado 06/12/26). Los 3 usan el mismo selector combinado
+   (--mf-priv-sel abajo): el truco original por substring de `style` (los
+   montos que YA traían font-family:var(--mono) puesto inline) MÁS las
+   clases de la app donde ese mismo font mono se define en una regla de CSS
+   en vez de inline — eran las que se quedaban sin ocultar (Disponible,
+   Ahorro Soles/Dólares, filas de Cuentas, Movimientos, Tarjetas, Deudas,
+   Auto, Combustible, Servicios Compartidos, Meta Grande, Gratificación,
+   Modo Simple, etc.). A propósito quedan AFUERA: botones, inputs editables
+   (el monto que estás escribiendo no se oculta), selects, fechas, códigos,
+   km del auto y branding — ninguno de esos pasa por M() ni en "Texto", así
+   que tampoco debían ocultarse acá. :hover espía sin apagar el modo (solo
+   con mouse; en celular se apaga con el botón 👁 o el atajo). */
+body.privacy-blur-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total){filter:blur(var(--mf-blur-level,10px));transition:filter .15s;}
+body.privacy-blur-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total):hover{filter:none;}
+body.privacy-glass-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total){position:relative;}
+body.privacy-glass-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total)::after{content:'🔒';position:absolute;inset:-3px -5px;display:flex;align-items:center;justify-content:center;font-size:.85em;color:var(--text3);background:var(--bg4);border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:opacity .15s;}
+body.privacy-glass-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total):hover::after{opacity:0;pointer-events:none;}
+body.privacy-barras-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total){position:relative;}
+body.privacy-barras-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total)::after{content:'';position:absolute;inset:-2px -3px;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:skelShine 1.3s ease-in-out infinite;transition:opacity .15s;}
+body.privacy-barras-active :is([style*="var(--mono)"],.card-value,.mov-amount,.dash-kpi-val,.dash-patrimonio-val,.dash-var-badge,.cm-sum .v,.cm-bal,.cm-bt,.account-table td:last-child,.anual-table td:not(:first-child),.auto-fila b,.auto-kpi .v,.auto-tbl td,.budget-nums,.chart-summary-top3-amt,.chart-summary-top3-rank,.chart-summary-value,.compare-val,.cp-row-precio,.cu-box .cu-l,.cu-tabla td.cu-n,.cu-tabla th.cu-n,.cu-var,.deuda-monto,.deuda-sum-val,.dm-sum-val,.dm-table td,.fuel-card .fc-tot,.fuel-card .fc-v,.fuel-sum-val,.fuel-table td,.gs-amt,.gs-eqb .v,.gs-kpi-v,.gs-line b,.gs-mx td,.gs-mx-vmini,.gs-mxd-a,.gs-mxd-d,.gs-res b,.gs-stats b,.gs-tip b,.hg-kpi .v,.hg-tbl td,.mg-kpi b,.mg-tot,.ms-cat-total,.ms-mov-amt,.pb-monto,.person-amount,.proj-val,.srv-total-val,.tc-global-table td,.tc-group-total,.tc-grouped-stat-val,.tc-info-cell-val,.tc-mov-card-amount,.tc-sum-val,.tct-table td,.tcx-stat b,.var-chip,.ar-big,.ar-part b,.ar-row b,.catdetail-amt,.ar-var,.gs-mxd-e,.gs-mxd-g,.srv-sub,.money,#catdetail-total):hover::after{opacity:0;pointer-events:none;}
 
 /* Modo Simple (26/11/26) — vista reducida a lo fundamental (saldo,
    movimientos recientes, categorías) para que un adulto mayor la entienda
@@ -1751,9 +1765,20 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <select id="cfg-privacy-style" onchange="setPrivacyStyle(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
                 <option value="texto">Texto "••••"</option>
                 <option value="blur">Difuminado</option>
+                <option value="glass">Vidrio esmerilado 🔒</option>
+                <option value="barras">Barras</option>
               </select>
               <button class="config-action-btn neutral" onclick="toggleHide()">👁 Ocultar / Mostrar</button>
             </div>
+          </div>
+          <div class="config-row" id="cfg-blur-level-row" style="display:none">
+            <div class="config-row-label">Nivel de difuminado<small>Qué tan borroso se ve — súbelo si todavía alcanzas a leer algún monto</small></div>
+            <select id="cfg-blur-level" onchange="setPrivacyBlurLevel(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
+              <option value="5">Suave</option>
+              <option value="10">Medio</option>
+              <option value="16">Fuerte</option>
+              <option value="26">Muy fuerte</option>
+            </select>
           </div>
           <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="config-row-label">Fondo personalizado<small>Elige un patrón sutil de fondo para toda la app</small></div>
@@ -2287,14 +2312,14 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="card-value money" id="sum-ahorro-soles">S/ 0.00</div>
       <div class="card-sub" id="sub-ahorro-soles">cuenta ahorro</div>
       <div class="card-equiv money" id="equiv-ahorro-soles"></div>
-      <div class="card-sub" id="proj-interes-soles" style="display:none;color:var(--teal)"></div>
+      <div class="card-sub money" id="proj-interes-soles" style="display:none;color:var(--teal)"></div>
     </div>
     <div class="card c-amber">
       <div class="card-label">Ahorro Dólares</div>
       <div class="card-value money" id="sum-ahorro-dolar">$ 0.00</div>
       <div class="card-sub" id="sub-ahorro-dolar">cuenta ahorro</div>
       <div class="card-equiv money" id="equiv-ahorro-dolar"></div>
-      <div class="card-sub" id="proj-interes-dolar" style="display:none;color:var(--teal)"></div>
+      <div class="card-sub money" id="proj-interes-dolar" style="display:none;color:var(--teal)"></div>
     </div>
     <div class="card c-accent">
       <div class="card-label">Total Soles</div>
@@ -2510,9 +2535,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div style="font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--text3);margin-bottom:10px">🗓️ CIERRE DE ESTE MES</div>
   <div class="card" style="padding:20px;margin-bottom:14px">
     <div class="section-header"><div class="section-title" id="cierre-titulo">📅 Proyección de cierre de mes</div></div>
-    <div style="font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent)" id="cierre-hero-pen">S/ 0.00</div>
-    <div style="font-size:13px;color:var(--text3);margin-top:2px" id="cierre-hero-usd" style="display:none"></div>
-    <div style="font-size:12px;color:var(--text3);margin-top:8px" id="cierre-vs-anterior"></div>
+    <div class="money" style="font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent)" id="cierre-hero-pen">S/ 0.00</div>
+    <div class="money" style="font-size:13px;color:var(--text3);margin-top:2px" id="cierre-hero-usd" style="display:none"></div>
+    <div class="money" style="font-size:12px;color:var(--text3);margin-top:8px" id="cierre-vs-anterior"></div>
   </div>
 
   <div class="card" style="padding:18px;margin-bottom:14px">
@@ -4888,9 +4913,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.60.8';
-const APP_VERSION_DATE = '05/12/26 - 13:56'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 Repetir un movimiento con un toque, 📈 widget de Patrimonio proyectado y 🔌 Modo sin internet (instala la app y podrás abrirla, y ver tus últimos datos, aunque no tengas conexión — lo que registres sin internet se sube solo en cuanto vuelve la señal). En Config → Datos hay un botón "Borrar caché" por si la app se queda pegada en una versión vieja.';
+const APP_VERSION = 'v2.62.0';
+const APP_VERSION_DATE = '06/12/26 - 13:32'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 Ocultar cifras ahora tiene 4 formas de tapar los montos: además del texto "••••" de siempre, puedes elegir Difuminado (con nivel ajustable: Suave/Medio/Fuerte/Muy fuerte), "Vidrio esmerilado 🔒" o Barras. Se activa desde el ícono 👁 de arriba, Ctrl/Cmd+Shift+H, o Config → Apariencia (ahí también eliges el estilo y, si usas Difuminado, el nivel).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7783,7 +7808,25 @@ function mostrarAvisoWidgetsOcultos(){
 // toggle a otro (se reiniciaba en falso al recargar), no tenía atajo de
 // teclado y solo tenía un estilo (texto "••••"). Se agregan las 3 cosas sin
 // tocar cómo funcionaba antes para quien no las usa.
-let hiddenStyle='texto'; // 'texto' (••••, como siempre) | 'blur' (difumina los montos, mismo valor real debajo)
+let hiddenStyle='texto'; // 'texto' (••••, como siempre) | 'blur' | 'glass' (vidrio esmerilado) | 'barras' — estos 3 últimos dejan el monto real intacto en el DOM y lo tapan con CSS (mismo valor real debajo, se puede espiar con :hover)
+const PRIVACY_STYLES_CSS=['blur','glass','barras']; // estilos que se implementan con una clase en <body> (ver privacy-*-active en el CSS) — 'texto' es aparte, lo maneja M()
+const PRIVACY_BLUR_LEVELS=[5,10,16,26]; // px — "Difuminado" era fijo en 5px y en montos grandes/en negrita todavía se alcanzaba a leer; ahora es elegible (06/12/26)
+let hiddenBlurLevel=10; // default más fuerte que el 5px original
+// Prende/apaga en <body> la clase CSS que corresponde al estilo elegido
+// (ninguna si el modo privacidad está apagado, o si el estilo es 'texto').
+function aplicarClasePrivacidad(){
+  const activo = hiddenMode && PRIVACY_STYLES_CSS.includes(hiddenStyle);
+  PRIVACY_STYLES_CSS.forEach(s=>document.body.classList.toggle('privacy-'+s+'-active', activo && hiddenStyle===s));
+  const row=document.getElementById('cfg-blur-level-row');
+  if(row) row.style.display=(hiddenStyle==='blur')?'flex':'none';
+}
+function setPrivacyBlurLevel(px){
+  hiddenBlurLevel = PRIVACY_BLUR_LEVELS.includes(+px) ? +px : 10;
+  localStorage.setItem('miguel_mf_blur_level', String(hiddenBlurLevel));
+  document.documentElement.style.setProperty('--mf-blur-level', hiddenBlurLevel+'px');
+  const sel=document.getElementById('cfg-blur-level');
+  if(sel) sel.value=String(hiddenBlurLevel);
+}
 function toggleHide(){
   hiddenMode=!hiddenMode;
   localStorage.setItem('miguel_mf_hidden_mode', hiddenMode?'1':'0');
@@ -7792,13 +7835,13 @@ function toggleHide(){
     btn.textContent=hiddenMode?'🙈':'👁';
     btn.classList.toggle('hidden-active',hiddenMode);
   }
-  document.body.classList.toggle('privacy-blur-active', hiddenMode && hiddenStyle==='blur');
+  aplicarClasePrivacidad();
   render();
 }
 function setPrivacyStyle(style){
-  hiddenStyle = style==='blur' ? 'blur' : 'texto';
+  hiddenStyle = (style==='texto'||PRIVACY_STYLES_CSS.includes(style)) ? style : 'texto';
   localStorage.setItem('miguel_mf_privacy_style', hiddenStyle);
-  document.body.classList.toggle('privacy-blur-active', hiddenMode && hiddenStyle==='blur');
+  aplicarClasePrivacidad();
   const sel=document.getElementById('cfg-privacy-style');
   if(sel) sel.value=hiddenStyle;
   if(hiddenMode) render();
@@ -7807,15 +7850,21 @@ function setPrivacyStyle(style){
 // recuerda si lo dejaste activado la última vez, en vez de siempre empezar
 // visible.
 function loadHiddenMode(){
-  hiddenStyle = localStorage.getItem('miguel_mf_privacy_style')==='blur' ? 'blur' : 'texto';
+  const guardado=localStorage.getItem('miguel_mf_privacy_style');
+  hiddenStyle = (guardado==='texto'||PRIVACY_STYLES_CSS.includes(guardado)) ? guardado : 'texto';
   const sel=document.getElementById('cfg-privacy-style');
   if(sel) sel.value=hiddenStyle;
+  const guardadoBlur=parseInt(localStorage.getItem('miguel_mf_blur_level'),10);
+  hiddenBlurLevel = PRIVACY_BLUR_LEVELS.includes(guardadoBlur) ? guardadoBlur : 10;
+  document.documentElement.style.setProperty('--mf-blur-level', hiddenBlurLevel+'px');
+  const selBlur=document.getElementById('cfg-blur-level');
+  if(selBlur) selBlur.value=String(hiddenBlurLevel);
   if(localStorage.getItem('miguel_mf_hidden_mode')==='1'){
     hiddenMode=true;
     const btn=document.getElementById('eye-btn');
     if(btn){ btn.textContent='🙈'; btn.classList.add('hidden-active'); }
-    document.body.classList.toggle('privacy-blur-active', hiddenStyle==='blur');
   }
+  aplicarClasePrivacidad();
 }
 // Atajo de teclado Ctrl/Cmd+Shift+H — en cualquier parte de la app, salvo
 // mientras se escribe dentro de un campo de texto.
@@ -9376,8 +9425,8 @@ function renderAhiDetalleDias(){
     const etiquetaInteres = f.cantidad>1 ? M(sym+' '+numFmt(interesPorDia))+' c/día' : M(sym+' '+numFmt(interesPorDia));
     return `<tr>
       <td style="font-size:11px;color:var(--text2)">${rango}</td>
-      <td style="text-align:right">${M(sym+' '+numFmt(f.saldo))}</td>
-      <td style="text-align:right;color:var(--teal)">${trea?etiquetaInteres:'—'}</td>
+      <td class="money" style="text-align:right">${M(sym+' '+numFmt(f.saldo))}</td>
+      <td class="money" style="text-align:right;color:var(--teal)">${trea?etiquetaInteres:'—'}</td>
     </tr>`;
   }).join('');
 }
@@ -9596,7 +9645,7 @@ function renderAhiGrafico(cuenta, sym, saldoActual, treaVigente, metodo){
   const sum=a=>a.reduce((s,v)=>s+(v||0),0);
   const intReal=sum(reales.map(r=>r.interes)), intProy=sum(proy.map(p=>p.interes));
   const ultimo=proy[proy.length-1];
-  const stat=(l,v,nota,color)=>`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px"><div style="font-size:10px;color:var(--text3)">${l}</div><div style="font-size:15px;font-weight:700;color:${color||'var(--text)'};margin:2px 0">${v}</div><div style="font-size:10px;color:var(--text3)">${nota}</div></div>`;
+  const stat=(l,v,nota,color)=>`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px"><div style="font-size:10px;color:var(--text3)">${l}</div><div class="money" style="font-size:15px;font-weight:700;color:${color||'var(--text)'};margin:2px 0">${v}</div><div style="font-size:10px;color:var(--text3)">${nota}</div></div>`;
   const aviso=hayTrea?'':`<div style="font-size:11px;color:var(--amber);margin-top:8px">Esta cuenta aún no tiene TREA: no hay interés que proyectar. Agrégala en «TREA por mes».</div>`;
   el.innerHTML=`
     <div style="display:flex;align-items:stretch">
@@ -9618,10 +9667,10 @@ function renderAhiGrafico(cuenta, sym, saldoActual, treaVigente, metodo){
       <span>▮ Saldo al cierre del mes; en proyección, al inicio (eje izq.)</span><span>━ Interés del mes (eje der.)</span>${hayTrea?'<span>┅ Proyección de interés con tu TREA (a la derecha de la línea gris)</span>':''}
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
-      ${stat('TREA vigente',hayTrea?treaVigente.toFixed(2)+'%':'—','según tu tabla de TREA')}
+      ${stat('TREA vigente',hayTrea?M(treaVigente.toFixed(2)+'%'):'—','según tu tabla de TREA')}
       ${stat('Interés en el gráfico',M('≈ '+sym+' '+numFmt(intReal)),'meses mostrados','var(--amber)')}
       ${stat('Interés proyectado',M('≈ '+sym+' '+numFmt(intProy)),AHI_MESES_PROY+' meses','var(--amber)')}
-      ${stat('Saldo proyectado a '+MONTHS_SHORT[ultimo.m],M(sym+' '+numFmt(ultimo.saldo)),'hoy '+M(sym+' '+numFmt(saldoActual)),'var(--accent)')}
+      ${stat('Saldo proyectado a '+MONTHS_SHORT[ultimo.m],M(sym+' '+numFmt(ultimo.saldo)),'hoy <span class="money">'+M(sym+' '+numFmt(saldoActual))+'</span>','var(--accent)')}
     </div>
     <div style="font-size:10px;color:var(--text3);margin-top:8px;line-height:1.5">💡 Pasa el mouse (o toca) una barra para ver su detalle: ahorro del mes, saldo al inicio (cierre del mes anterior), interés y saldo al cierre. En los meses cerrados el interés es el que registraste como movimiento (descripción con «interés»); el estimado con tu TREA se muestra solo como referencia. En el mes en curso y en los proyectados, el saldo al cierre (proy.) = saldo al inicio + ahorro del mes + interés proyectado, y ese cierre es el saldo al inicio del mes siguiente (ej.: noviembre arranca con el cierre proyectado de octubre). Se usa la TREA que registraste para cada mes (la última sigue vigente hasta que cargues otra). No se suponen ahorros ni retiros nuevos (solo cuentan los movimientos que ya registraste con fecha de un mes futuro). Todo es aproximado.</div>${aviso}`;
 }
@@ -9686,7 +9735,7 @@ function renderAhorrosIntereses(){
     const label = k==='2000-01' ? 'Desde siempre' : (MONTHS[parseInt(m,10)-1]+' '+y);
     return `<tr>
       <td>${label}</td>
-      <td style="text-align:right;font-weight:600">${hist[k].toFixed(2)}%</td>
+      <td class="money" style="text-align:right;font-weight:600">${M(hist[k].toFixed(2)+'%')}</td>
       <td style="text-align:right"><span style="cursor:pointer" onclick="abrirAhiTreaModal('${k}')" title="Editar">✏</span></td>
     </tr>`;
   }).join('');
@@ -9717,7 +9766,7 @@ function renderAhorrosIntereses(){
     const abierto=ahiMovsMesesOpen.has(mesKey);
     const filaHeader=`<tr style="cursor:pointer;background:var(--bg3)" onclick="toggleAhiMovsMes('${mesKey}')">
       <td colspan="2" style="font-weight:600">${abierto?'▼':'▶'} ${MONTHS[parseInt(mm,10)-1]} ${y} <span style="font-weight:400;color:var(--text3);font-size:11px">(${itemsDelMes.length})</span></td>
-      <td style="text-align:right;font-weight:600;color:${saldoAlCierre>=0?'var(--teal)':'var(--red)'}">${mSymCuenta} ${numFmt(saldoAlCierre)}</td>
+      <td class="money" style="text-align:right;font-weight:600;color:${saldoAlCierre>=0?'var(--teal)':'var(--red)'}">${M(mSymCuenta+' '+numFmt(saldoAlCierre))}</td>
     </tr>`;
     const filasItems = abierto ? itemsDelMes.map(m=>{
       const {signo,monto}=signoMontoMov(m);
@@ -9725,7 +9774,7 @@ function renderAhorrosIntereses(){
       return `<tr>
         <td style="font-size:11px;color:var(--text2);padding-left:22px">${fmtFechaDDMMYYYY(m.date)}</td>
         <td>${escapeHtml(m.desc||'')}</td>
-        <td style="text-align:right;color:${signo>0?'var(--green)':'var(--red)'}">${M((signo>0?'+ ':'− ')+mSym+' '+numFmt(monto))}</td>
+        <td class="money" style="text-align:right;color:${signo>0?'var(--green)':'var(--red)'}">${M((signo>0?'+ ':'− ')+mSym+' '+numFmt(monto))}</td>
       </tr>`;
     }).join('') : '';
     return filaHeader + filasItems;
@@ -10272,7 +10321,7 @@ function renderListaReparacion(){
     const inputId='reparar-fecha-'+idx;
     return `<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:12px;margin-bottom:10px">
       <div style="font-size:12px;font-weight:600;margin-bottom:2px">${escapeHtml(c.desc||'Sin descripción')}</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:8px">${escapeHtml(item.tarjetaLabel)} · ${sym} ${numFmtSigned((c.monto||0),2)}</div>
+      <div class="money" style="font-size:11px;color:var(--text3);margin-bottom:8px">${escapeHtml(item.tarjetaLabel)} · ${sym} ${M(numFmtSigned((c.monto||0),2))}</div>
       <div style="display:flex;gap:6px;align-items:center">
         <input id="${inputId}" type="date" style="flex:1;background:var(--bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:6px 8px;font-size:12px">
         <button class="btn btn-primary" style="font-size:11px;padding:6px 10px" onclick="guardarFechaReparada('${item.tarjetaId}','${item.monthKeyViejo}','${c.id}','${inputId}')">Guardar fecha</button>
@@ -10410,7 +10459,7 @@ function renderSummaryCards(){
 
   if(dp!==null){
     const diff=dc-dp;
-    document.getElementById('sub-disp-cur').innerHTML=`<span style="color:${diff>=0?'var(--green)':'var(--red)'}">${M((diff>=0?'+':'-')+fmtS(Math.abs(diff)))}</span> vs anterior`;
+    document.getElementById('sub-disp-cur').innerHTML=`<span class="money" style="color:${diff>=0?'var(--green)':'var(--red)'}">${M((diff>=0?'+':'-')+fmtS(Math.abs(diff)))}</span> vs anterior`;
   } else document.getElementById('sub-disp-cur').textContent=MONTHS[state.currentMonth]+' '+state.currentYear;
 
   // Reconstruir saldos del mes seleccionado para los cards
@@ -10422,12 +10471,12 @@ function renderSummaryCards(){
   document.getElementById('sum-ahorro-soles').textContent=M(fmtSS(aS));
   const _movsMesAh=getMovs(state.currentYear,state.currentMonth);
   const intS=_movsMesAh.filter(m=>monedaDeCuenta(m.account)!=='USD').reduce((s,m)=>s+aporteAhorroNeto(m),0);
-  document.getElementById('sub-ahorro-soles').innerHTML=intS>0?`<span style="color:var(--green)">${M('+'+fmtS(intS))}</span> este mes`:'cuenta ahorro';
+  document.getElementById('sub-ahorro-soles').innerHTML=intS>0?`<span class="money" style="color:var(--green)">${M('+'+fmtS(intS))}</span> este mes`:'cuenta ahorro';
   document.getElementById('equiv-ahorro-soles').textContent=M('≈ '+fmtD(aS/state.tc.venta));
 
   document.getElementById('sum-ahorro-dolar').textContent=M(fmtDS(aD));
   const intD=_movsMesAh.filter(m=>monedaDeCuenta(m.account)==='USD').reduce((s,m)=>s+aporteAhorroNeto(m),0);
-  document.getElementById('sub-ahorro-dolar').innerHTML=intD>0?`<span style="color:var(--green)">${M('+'+fmtD(intD))}</span> este mes`:'cuenta ahorro';
+  document.getElementById('sub-ahorro-dolar').innerHTML=intD>0?`<span class="money" style="color:var(--green)">${M('+'+fmtD(intD))}</span> este mes`:'cuenta ahorro';
   document.getElementById('equiv-ahorro-dolar').textContent=M('≈ '+fmtS(aD*state.tc.compra));
 
   // Interés mensual PROYECTADO según la TREA vigente ese mes (ver "💰
@@ -10877,19 +10926,19 @@ function openTCHeatmapDayModal(dia){
   const porTarjetaHtml=Object.entries(det.porTarjeta).map(([banco,d])=>`
     <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:5px 0">
       <span style="color:var(--text2)">💳 ${escapeHtml(banco)}</span>
-      <span>${d.count} ${d.count===1?'operación':'operaciones'} · S/ ${numFmtSigned(d.total,2)}</span>
+      <span class="money">${d.count} ${d.count===1?'operación':'operaciones'} · S/ ${M(numFmtSigned(d.total,2))}</span>
     </div>`).join('');
 
   const itemsHtml=det.items.slice().sort((a,b)=>b.monto-a.monto).map(it=>`
     <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:5px 0;border-top:1px solid var(--border)">
       <span>${escapeHtml(it.desc)} <span style="color:var(--text3);font-size:10px">· ${escapeHtml(it.banco)}</span></span>
-      <span style="color:var(--text2);flex-shrink:0;margin-left:8px">S/ ${numFmtSigned(it.monto,2)}</span>
+      <span class="money" style="color:var(--text2);flex-shrink:0;margin-left:8px">S/ ${M(numFmtSigned(it.monto,2))}</span>
     </div>`).join('');
 
   document.getElementById('tc-heatmap-day-content').innerHTML=`
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
       <span style="font-size:12px;color:var(--text3)">${det.items.length} ${det.items.length===1?'operación':'operaciones'}</span>
-      <span style="font-size:16px;font-weight:700">S/ ${numFmtSigned(total,2)}</span>
+      <span class="money" style="font-size:16px;font-weight:700">S/ ${M(numFmtSigned(total,2))}</span>
     </div>
     <div style="margin-bottom:10px">${porTarjetaHtml}</div>
     <div>${itemsHtml}</div>
@@ -10958,7 +11007,7 @@ function renderTCHeatmap(){
     const intensidad=gasto>0?Math.min(1,0.15+(gasto/max)*0.85):0;
     const bg=gasto>0?`rgba(240,92,92,${intensidad.toFixed(2)})`:'var(--bg3)';
     const esHoy=esMesActual && hoy.getDate()===dia;
-    const title=gasto>0?`${dia}: S/ ${numFmtSigned(gasto,2)} en tarjeta — clic para ver el detalle`:`${dia}: sin consumos`;
+    const title=gasto>0?`${dia}: S/ ${hiddenMode?'••••':numFmtSigned(gasto,2)} en tarjeta — clic para ver el detalle`:`${dia}: sin consumos`;
     const clickAttr=gasto>0?`onclick="openTCHeatmapDayModal(${dia})" style="cursor:pointer;` :'style="';
     html+=`<div title="${title}" ${clickAttr}height:52px;border-radius:8px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:${intensidad>0.5?'#fff':'var(--text2)'};${esHoy?'box-shadow:0 0 0 2px var(--accent) inset':''}">${dia}</div>`;
   }
@@ -11013,7 +11062,7 @@ function renderHeatmap(){
     const intensidad=gasto>0?Math.min(1,0.15+(gasto/max)*0.85):0;
     const bg=gasto>0?`rgba(${rgb.r},${rgb.g},${rgb.b},${intensidad.toFixed(2)})`:'var(--bg3)';
     const esHoy=esMesActual && hoy.getDate()===dia;
-    const title=gasto>0?`${dia}: S/ ${numFmtSigned(gasto,2)}`:`${dia}: sin gastos`;
+    const title=gasto>0?`${dia}: S/ ${hiddenMode?'••••':numFmtSigned(gasto,2)}`:`${dia}: sin gastos`;
     html+=`<div title="${title}" onclick="verDiaEnMovimientos(${dia})" style="height:52px;border-radius:8px;background:${bg};cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:${intensidad>0.5?'#fff':'var(--text2)'};${esHoy?'box-shadow:0 0 0 2px var(--accent) inset':''}">${dia}</div>`;
   }
   grid.innerHTML=html;
@@ -11060,7 +11109,7 @@ function renderHeatmapAnio(){
       const intensidad=gasto>0?Math.min(1,0.15+(gasto/maxAnio)*0.85):0;
       const bg=gasto>0?`rgba(${rgb.r},${rgb.g},${rgb.b},${intensidad.toFixed(2)})`:'var(--bg3)';
       const esHoy=esMesActual && hoy.getDate()===dia;
-      celdas+=`<div title="${MESES[m]} ${dia}: S/ ${numFmtSigned(gasto,2)}" onclick="state.currentMonth=${m};state.currentYear=${y};heatmapSetVista('mes');renderHeatmap();verDiaEnMovimientos(${dia})" style="height:13px;border-radius:2px;background:${bg};cursor:pointer;${esHoy?'box-shadow:0 0 0 1px var(--accent) inset':''}"></div>`;
+      celdas+=`<div title="${MESES[m]} ${dia}: S/ ${hiddenMode?'••••':numFmtSigned(gasto,2)}" onclick="state.currentMonth=${m};state.currentYear=${y};heatmapSetVista('mes');renderHeatmap();verDiaEnMovimientos(${dia})" style="height:13px;border-radius:2px;background:${bg};cursor:pointer;${esHoy?'box-shadow:0 0 0 1px var(--accent) inset':''}"></div>`;
     }
     html+=`<div>
       <div style="font-size:10px;color:var(--text3);font-weight:600;margin-bottom:4px;text-align:center">${MESES[m]}</div>
@@ -12204,12 +12253,12 @@ function renderInvChart(){
   if(totalesEl){
     const ini=invTotalesDeRow(rows[0]), fin=invTotalesDeRow(rows[rows.length-1]);
     const gananciaFin=fin.valorizado-fin.invertido;
-    const gTxt=`<b style="color:var(--${gananciaFin>=0?'green':'red'})">${gananciaFin>=0?'+':'-'}$ ${numFmt(Math.abs(gananciaFin))}</b>`;
+    const gTxt=`<b class="money" style="color:var(--${gananciaFin>=0?'green':'red'})">${gananciaFin>=0?'+':'-'}$ ${M(numFmt(Math.abs(gananciaFin)))}</b>`;
     if(rows.length<2){
-      totalesEl.innerHTML=`Valorizado: $ ${numFmt(fin.valorizado)} · Ganancia (vs. invertido): ${gTxt}`;
+      totalesEl.innerHTML=`Valorizado: <span class="money">$ ${M(numFmt(fin.valorizado))}</span> · Ganancia (vs. invertido): ${gTxt}`;
     } else {
       const chip=gsVarChip(fin.valorizado, ini.valorizado, false);
-      totalesEl.innerHTML=`Valorizado: $ ${numFmt(ini.valorizado)} (${fmtFechaCorta(rows[0].fecha)}) → $ ${numFmt(fin.valorizado)} (${fmtFechaCorta(rows[rows.length-1].fecha)})${chip} · Ganancia al final del periodo: ${gTxt}`;
+      totalesEl.innerHTML=`Valorizado: <span class="money">$ ${M(numFmt(ini.valorizado))}</span> (${fmtFechaCorta(rows[0].fecha)}) → <span class="money">$ ${M(numFmt(fin.valorizado))}</span> (${fmtFechaCorta(rows[rows.length-1].fecha)})${chip} · Ganancia al final del periodo: ${gTxt}`;
     }
   }
 }
@@ -13726,7 +13775,7 @@ function renderPresupuesto(){
             <div style="height:4px;border-radius:2px;width:${pctRow}%;background:${barColor}"></div>
           </div>
         </div>
-        <div style="font-size:13px;font-weight:${esTop?600:500};color:${nameColor};white-space:nowrap">${M(fmtS(amt))}${gsVarChip(amt,prevAmt,true)}</div>
+        <div class="money" style="font-size:13px;font-weight:${esTop?600:500};color:${nameColor};white-space:nowrap">${M(fmtS(amt))}${gsVarChip(amt,prevAmt,true)}</div>
       </div>`;
     }).join('')
       +`<div style="font-size:10px;color:var(--text3);margin-top:10px">El % junto al monto compara esta categoría vs. el mismo mes calendario anterior: 🔴 gastaste más · 🟢 gastaste menos · gris = sin cambio o categoría nueva.</div>`
@@ -14128,7 +14177,7 @@ function buildMetaCardHtml(m){
       <span>🏦 ${escapeHtml(m.cuentaVinculada||'—')}</span>
       <span>📋 ${modoLabel}</span>
       ${proy.completada?'<span style="color:var(--green);font-weight:600">🎉 ¡Meta lograda!</span>':
-        `<span>💰 ${sym} ${numFmtSigned(proy.montoMensual,2)}/mes${proy.esEstimado?' (estimado)':''}</span>
+        `<span class="money">💰 ${M(sym+' '+numFmtSigned(proy.montoMensual,2))}/mes${proy.esEstimado?' (estimado)':''}</span>
          <span>⏳ ${proy.mesesRestantes!=null?proy.mesesRestantes+' meses restantes':'—'}</span>`}
       ${vencimientoHtml}
     </div>
@@ -14152,7 +14201,7 @@ function buildMetaCardHtml(m){
       ${ringHtml}
       <div style="flex:1;min-width:0">
         <div style="font-weight:600;font-size:13px">${escapeHtml(m.nombre)}${m.esMetaGrande?' 🏠':''}</div>
-        <div style="font-size:12px;color:var(--text3)">${sym} ${numFmtSigned(montoActual,2)} / ${sym} ${numFmtSigned(m.montoObjetivo,2)}</div>
+        <div class="money" style="font-size:12px;color:var(--text3)">${M(sym+' '+numFmtSigned(montoActual,2))} / ${M(sym+' '+numFmtSigned(m.montoObjetivo,2))}</div>
         <div style="background:var(--bg3);border-radius:8px;height:6px;margin-top:6px;overflow:hidden">
           <div style="background:${color};height:100%;width:${pct}%;transition:width .3s"></div>
         </div>
@@ -14192,10 +14241,10 @@ function renderCierreProyeccion(){
 
   const hoy=new Date();
   document.getElementById('cierre-titulo').textContent=`📅 Proyección de cierre — ${tcMesesLong()[hoy.getMonth()]} ${hoy.getFullYear()}`;
-  document.getElementById('cierre-hero-pen').textContent='S/ '+fmtN(c.proyeccionPen);
+  document.getElementById('cierre-hero-pen').textContent='S/ '+M(fmtN(c.proyeccionPen));
   document.getElementById('cierre-hero-pen').style.color=c.proyeccionPen>=0?'var(--accent)':'var(--red)';
   const usdEl=document.getElementById('cierre-hero-usd');
-  if(Math.abs(c.proyeccionUsd)>0.004){ usdEl.style.display='block'; usdEl.textContent='$ '+fmtN(c.proyeccionUsd)+' aparte, en dólares'; }
+  if(Math.abs(c.proyeccionUsd)>0.004){ usdEl.style.display='block'; usdEl.textContent='$ '+M(fmtN(c.proyeccionUsd))+' aparte, en dólares'; }
   else { usdEl.style.display='none'; }
 
   // Comparación vs. cómo cerró el mes pasado (mismo criterio que "Disponible")
@@ -14204,7 +14253,7 @@ function renderCierreProyeccion(){
   const vsEl=document.getElementById('cierre-vs-anterior');
   if(cierreAnterior!==null && cierreAnterior>0){
     const pct=((c.proyeccionPen-cierreAnterior)/Math.abs(cierreAnterior))*100;
-    vsEl.innerHTML=`${pct>=0?'↑':'↓'} ${Math.abs(pct).toFixed(0)}% ${pct>=0?'más':'menos'} que como cerraste ${tcMesesLong()[mesAnt]}`;
+    vsEl.innerHTML=`${pct>=0?'↑':'↓'} ${M(Math.abs(pct).toFixed(0)+'%')} ${pct>=0?'más':'menos'} que como cerraste ${tcMesesLong()[mesAnt]}`;
     vsEl.style.color=pct>=0?verde:rojo;
   } else { vsEl.textContent=''; }
 
@@ -14232,10 +14281,10 @@ function renderCierreProyeccion(){
     }
   });
   document.getElementById('cierre-desglose-lista').innerHTML=`
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>💰 Disponible actual</span><span style="font-weight:600">S/ ${fmtN(c.disponibleActual)}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➕ Ingresos pendientes</span><span style="font-weight:600;color:${verde}">+ S/ ${fmtN(c.ingPen)}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➖ Gastos pendientes</span><span style="font-weight:600;color:${rojo}">− S/ ${fmtN(c.gastoPen)}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span>💳 Tarjetas a pagar</span><span style="font-weight:600;color:${rojo}">− S/ ${fmtN(c.tarjetaPen)}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>💰 Disponible actual</span><span class="money" style="font-weight:600">S/ ${M(fmtN(c.disponibleActual))}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➕ Ingresos pendientes</span><span class="money" style="font-weight:600;color:${verde}">+ S/ ${M(fmtN(c.ingPen))}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➖ Gastos pendientes</span><span class="money" style="font-weight:600;color:${rojo}">− S/ ${M(fmtN(c.gastoPen))}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span>💳 Tarjetas a pagar</span><span class="money" style="font-weight:600;color:${rojo}">− S/ ${M(fmtN(c.tarjetaPen))}</span></div>
   `;
 
   // ── Detalle de lo pendiente (colapsable) ──
@@ -14246,7 +14295,7 @@ function renderCierreProyeccion(){
     ...c.detalleTarjetas.map(t=>({label:'💳 '+escapeHtml(t.nombre)+' (a pagar)',monto:t.pen||t.usd,moneda:t.pen?'PEN':'USD',signo:-1})),
   ];
   document.getElementById('cierre-detalle-lista').innerHTML = filas.length
-    ? filas.map(f=>`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);padding:5px 0"><span>${f.label}</span><span style="color:${f.signo>0?verde:rojo};font-weight:600">${f.signo>0?'+':'−'} ${f.moneda==='USD'?'$':'S/'} ${fmtN(f.monto)}</span></div>`).join('')
+    ? filas.map(f=>`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);padding:5px 0"><span>${f.label}</span><span class="money" style="color:${f.signo>0?verde:rojo};font-weight:600">${f.signo>0?'+':'−'} ${f.moneda==='USD'?'$':'S/'} ${M(fmtN(f.monto))}</span></div>`).join('')
     : `<div style="font-size:12px;color:var(--text3)">Sin pagos frecuentes pendientes ni tarjetas por pagar este mes.</div>`;
   document.getElementById('cierre-detalle-lista').style.display=cierreDetalleAbierto?'block':'none';
 
@@ -14466,8 +14515,8 @@ function renderAnioCompleto(){
       return `<div class="card" style="padding:14px 14px 14px 20px;cursor:pointer;${esMesActual?'box-shadow:0 0 0 2px var(--accent) inset':''}" onclick="irAMesDesdeAnio(${anioVistaYear},${x.m})">
         <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${accentColor}"></div>
         <div style="font-size:12px;font-weight:600">${nombresMes[x.m]}${esMesActual?' <span style="color:var(--accent);font-weight:600">· mes actual</span>':''}</div>
-        <div style="font-size:15px;font-family:var(--mono);font-weight:700;margin-top:6px">${esPositivo?'+':'-'}S/ ${numFmtSigned(Math.abs(x.balance),2)}</div>
-        <div style="font-size:9px;color:var(--text3);margin-top:4px">↑S/${numFmtSigned(x.ing,0)} · ↓S/${numFmtSigned(x.gas,0)}</div>
+        <div style="font-size:15px;font-family:var(--mono);font-weight:700;margin-top:6px">${esPositivo?'+':'-'}S/ ${M(numFmtSigned(Math.abs(x.balance),2))}</div>
+        <div class="money" style="font-size:9px;color:var(--text3);margin-top:4px">↑S/${M(numFmtSigned(x.ing,0))} · ↓S/${M(numFmtSigned(x.gas,0))}</div>
         ${badge?`<div style="margin-top:6px">${badge}</div>`:''}
       </div>`;
     }).join('');
@@ -14476,9 +14525,9 @@ function renderAnioCompleto(){
   const totEl=document.getElementById('anio-totales');
   if(totEl){
     totEl.innerHTML=`
-      <div><div style="font-size:10px;color:var(--text3)">Ingresos del año</div><div style="font-size:16px;font-family:var(--mono);color:var(--green)">S/ ${numFmtSigned(totIng,2)}</div></div>
-      <div><div style="font-size:10px;color:var(--text3)">Gastos del año</div><div style="font-size:16px;font-family:var(--mono);color:var(--red)">S/ ${numFmtSigned(totGas,2)}</div></div>
-      <div><div style="font-size:10px;color:var(--text3)">Balance del año</div><div style="font-size:16px;font-family:var(--mono);color:${balanceAnual>=0?'var(--green)':'var(--red)'}">${balanceAnual>=0?'+':'-'}S/ ${numFmtSigned(Math.abs(balanceAnual),2)}</div></div>
+      <div><div style="font-size:10px;color:var(--text3)">Ingresos del año</div><div style="font-size:16px;font-family:var(--mono);color:var(--green)">S/ ${M(numFmtSigned(totIng,2))}</div></div>
+      <div><div style="font-size:10px;color:var(--text3)">Gastos del año</div><div style="font-size:16px;font-family:var(--mono);color:var(--red)">S/ ${M(numFmtSigned(totGas,2))}</div></div>
+      <div><div style="font-size:10px;color:var(--text3)">Balance del año</div><div style="font-size:16px;font-family:var(--mono);color:${balanceAnual>=0?'var(--green)':'var(--red)'}">${balanceAnual>=0?'+':'-'}S/ ${M(numFmtSigned(Math.abs(balanceAnual),2))}</div></div>
     `;
   }
 }
@@ -14904,22 +14953,22 @@ function abrirResumenWrapped(){
   const tiles=[];
   tiles.push(`<div style="background:${d.balance>=0?'var(--green)':'var(--red)'};border-radius:14px;padding:18px;color:#fff;text-align:center">
     <div style="font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.5px">Balance del año</div>
-    <div style="font-size:28px;font-weight:800;margin-top:4px">${d.balance>=0?'+':'-'}S/ ${numFmtSigned(Math.abs(d.balance),2)}</div>
-    <div style="font-size:11px;opacity:.85;margin-top:4px">↑ S/ ${numFmtSigned(d.totIng,0)} ingresos · ↓ S/ ${numFmtSigned(d.totGas,0)} gastos</div>
+    <div class="money" style="font-size:28px;font-weight:800;margin-top:4px">${d.balance>=0?'+':'-'}S/ ${M(numFmtSigned(Math.abs(d.balance),2))}</div>
+    <div class="money" style="font-size:11px;opacity:.85;margin-top:4px">↑ S/ ${M(numFmtSigned(d.totIng,0))} ingresos · ↓ S/ ${M(numFmtSigned(d.totGas,0))} gastos</div>
   </div>`);
   if(d.catTop) tiles.push(`<div style="background:var(--bg2);border-radius:14px;padding:16px;border:1px solid var(--border)">
     <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Tu categoría top</div>
     <div style="font-size:20px;font-weight:700;margin-top:4px;color:${catColor}">${escapeHtml(d.catTop.nombre)}</div>
-    <div style="font-size:13px;color:var(--text2);margin-top:2px">S/ ${numFmtSigned(d.catTop.monto,2)} en el año</div>
+    <div class="money" style="font-size:13px;color:var(--text2);margin-top:2px">S/ ${M(numFmtSigned(d.catTop.monto,2))} en el año</div>
   </div>`);
   if(d.mesTop) tiles.push(`<div style="background:var(--bg2);border-radius:14px;padding:16px;border:1px solid var(--border)">
     <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Tu mes de más gasto</div>
     <div style="font-size:20px;font-weight:700;margin-top:4px">${d.mesTop.nombre}</div>
-    <div style="font-size:13px;color:var(--text2);margin-top:2px">S/ ${numFmtSigned(d.mesTop.monto,2)} ese mes</div>
+    <div class="money" style="font-size:13px;color:var(--text2);margin-top:2px">S/ ${M(numFmtSigned(d.mesTop.monto,2))} ese mes</div>
   </div>`);
   if(d.gastoMayor) tiles.push(`<div style="background:var(--bg2);border-radius:14px;padding:16px;border:1px solid var(--border)">
     <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Tu gasto más grande</div>
-    <div style="font-size:18px;font-weight:700;margin-top:4px">S/ ${numFmtSigned(d.gastoMayor.monto,2)}</div>
+    <div class="money" style="font-size:18px;font-weight:700;margin-top:4px">S/ ${M(numFmtSigned(d.gastoMayor.monto,2))}</div>
     <div style="font-size:12px;color:var(--text2);margin-top:2px">${escapeHtml(d.gastoMayor.desc)} · ${d.gastoMayor.fecha?new Date(d.gastoMayor.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'long'}):''}</div>
   </div>`);
   tiles.push(`<div style="background:var(--bg2);border-radius:14px;padding:16px;border:1px solid var(--border);text-align:center">
@@ -16765,7 +16814,7 @@ function renderCuentasList(){
       if(!ks.length) return '';
       const s=nz(ks.reduce((a,f)=>a+(saldosReales[f.k]||0),0));
       const col=t==='ahorro'?'color:var(--teal)':'';
-      return `<div><small>${lbl}</small><div class="v" style="${col}">${c==='USD'?'$':'S/'} ${numFmtSigned(s,2)}</div></div>`;
+      return `<div><small>${lbl}</small><div class="v money" style="${col}">${c==='USD'?'$':'S/'} ${M(numFmtSigned(s,2))}</div></div>`;
     }).join('');
   }
 
@@ -18097,7 +18146,7 @@ function renderConsumosFrecuentesSugerencias(){
     ${sugerencias.map(s=>{
       const sym=s.currency==='USD'?'$':'S/';
       return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg3);border:1px dashed var(--accent);border-radius:8px;padding:8px 10px">
-        <div style="font-size:12px">${escapeHtml(s.nombre)} — ${sym} ${numFmtSigned(s.monto,2)} <span style="color:var(--text3)">(${s.veces} veces en los últimos 2 meses)</span></div>
+        <div class="money" style="font-size:12px">${escapeHtml(s.nombre)} — ${sym} ${M(numFmtSigned(s.monto,2))} <span style="color:var(--text3)">(${s.veces} veces en los últimos 2 meses)</span></div>
         <div style="display:flex;gap:6px;flex-shrink:0">
           <button class="config-action-btn neutral" style="font-size:10px;padding:3px 8px" onclick="cfIgnorarSugerencia('${s.key}')">Ignorar</button>
           <button class="btn btn-primary" style="font-size:10px;padding:3px 8px" onclick="cfAceptarSugerencia('${s.key}')">+ Agregar</button>
@@ -18151,7 +18200,7 @@ function renderConsumosFrecuentes(){
     return `<div style="position:relative;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer" onclick="registrarConsumoFrecuente('${cf.id}')">
       <span onclick="event.stopPropagation();abrirConsumoFrecuenteModal('${cf.id}')" title="Editar" style="position:absolute;top:3px;right:5px;font-size:10px;color:var(--text3);cursor:pointer">✏</span>
       <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(cf.nombre)}</div>
-      <div style="font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent);margin-top:2px">${sym} ${numFmtSigned(cf.monto,2)}</div>
+      <div style="font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent);margin-top:2px">${sym} ${M(numFmtSigned(cf.monto,2))}</div>
       <div style="font-size:9px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t?t.banco+(t.cat?' '+t.cat:''):'⚠️ sin tarjeta'}</div>
     </div>`;
   }).join('');
@@ -18385,8 +18434,8 @@ function buildTCCard(t, idx, total){
 
   // TEA: una celda por moneda que tenga tasa configurada (puede ser 0, 1 o 2).
   const teaCellsHtml = [
-    t.teaPEN?`<div class="tc-info-cell" title="TEA por defecto para compras en soles a cuotas con intereses"><div class="tc-info-cell-label">TEA S/</div><div class="tc-info-cell-val">${numFmtSigned(t.teaPEN,2)}%</div></div>`:'',
-    t.teaUSD?`<div class="tc-info-cell" title="TEA por defecto para compras en dólares a cuotas con intereses"><div class="tc-info-cell-label">TEA $</div><div class="tc-info-cell-val">${numFmtSigned(t.teaUSD,2)}%</div></div>`:'',
+    t.teaPEN?`<div class="tc-info-cell" title="TEA por defecto para compras en soles a cuotas con intereses"><div class="tc-info-cell-label">TEA S/</div><div class="tc-info-cell-val">${M(numFmtSigned(t.teaPEN,2)+'%')}</div></div>`:'',
+    t.teaUSD?`<div class="tc-info-cell" title="TEA por defecto para compras en dólares a cuotas con intereses"><div class="tc-info-cell-label">TEA $</div><div class="tc-info-cell-val">${M(numFmtSigned(t.teaUSD,2)+'%')}</div></div>`:'',
   ].join('');
   const teaCellsCount = (t.teaPEN?1:0)+(t.teaUSD?1:0);
   const membresiaTitle = t.membresiaGratis
@@ -19634,13 +19683,13 @@ function renderReporteAnualTC(){
     const sym=f.t.currency==='USD'?'$':'S/';
     const nombre=`${f.t.banco||''}${f.t.cat?' '+f.t.cat:''}`;
     const membresiaTxt=f.membresiaGratis
-      ? (f.membresiaMonto>0.005 ? `Exonerada <span style="color:var(--text3)">(ahorraste ${sym} ${numFmtSigned(f.membresiaMonto,2)})</span>` : 'Exonerada')
-      : (f.membresiaMonto>0.005 ? `${sym} ${numFmtSigned(f.membresiaMonto,2)}` : '—');
+      ? (f.membresiaMonto>0.005 ? `Exonerada <span class="money" style="color:var(--text3)">(ahorraste ${sym} ${M(numFmtSigned(f.membresiaMonto,2))})</span>` : 'Exonerada')
+      : (f.membresiaMonto>0.005 ? `${sym} ${M(numFmtSigned(f.membresiaMonto,2))}` : '—');
     return `<div style="padding:10px 0;border-bottom:1px solid var(--border2)">
       <div style="font-weight:600;font-size:13px;margin-bottom:6px">${escapeHtml(nombre)}</div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span style="color:var(--text3)">Intereses de cuotas pagados en ${anio}</span><b style="font-family:var(--mono);color:${f.interes>0.005?'var(--red)':'var(--text3)'}">${f.interes>0.005?sym+' '+numFmtSigned(f.interes,2):'—'}</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span style="color:var(--text3)">Intereses de cuotas pagados en ${anio}</span><b style="font-family:var(--mono);color:${f.interes>0.005?'var(--red)':'var(--text3)'}">${f.interes>0.005?sym+' '+M(numFmtSigned(f.interes,2)):'—'}</b></div>
       <div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span style="color:var(--text3)">Membresía</span><b style="font-family:var(--mono)">${membresiaTxt}</b></div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0 0;margin-top:2px;border-top:1px dashed var(--border2)"><span>Costo total de tenerla en ${anio}</span><b style="font-family:var(--mono)">${sym} ${numFmtSigned(f.total,2)}</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0 0;margin-top:2px;border-top:1px dashed var(--border2)"><span>Costo total de tenerla en ${anio}</span><b style="font-family:var(--mono)">${sym} ${M(numFmtSigned(f.total,2))}</b></div>
     </div>`;
   }).join('')+'<div style="font-size:10.5px;color:var(--text3);margin-top:10px">Los intereses se reconstruyen del sistema francés (cuota fija + TEA registrada en cada compra), agrupados por el año real de cada cuota. La membresía usa el monto configurado HOY en la tarjeta — si cambió de un año a otro, este reporte no distingue eso.</div>';
 }
@@ -19668,10 +19717,10 @@ function renderMisCuotasActivas(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
         <div>
           <div style="font-weight:600;font-size:13px">${escapeHtml(g.nombreBase)}${g.conIntereses?` <span style="font-size:10px;color:var(--text3);font-weight:400">(TEA ${g.tea}%)</span>`:''}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px">${escapeHtml(g.tarjetaNombre)} · cuota ${g.pagadas}/${g.totalCuotas} · ${sym} ${numFmtSigned(montoCuota,2)} c/u</div>
+          <div class="money" style="font-size:11px;color:var(--text3);margin-top:2px">${escapeHtml(g.tarjetaNombre)} · cuota ${g.pagadas}/${g.totalCuotas} · ${sym} ${M(numFmtSigned(montoCuota,2))} c/u</div>
         </div>
         <div style="text-align:right">
-          <div style="font-size:15px;font-weight:700;color:var(--amber)">${sym} ${numFmtSigned(g.totalPendiente,2)}</div>
+          <div class="money" style="font-size:15px;font-weight:700;color:var(--amber)">${sym} ${M(numFmtSigned(g.totalPendiente,2))}</div>
           <div style="font-size:10px;color:var(--text3)">${g.pendientesCount} cuota(s) pendiente(s)</div>
         </div>
       </div>
@@ -19733,7 +19782,7 @@ function abrirCancelacionAnticipada(grupoCuotaId){
     const cuotaFija=g.proxima?Number(g.proxima.monto):0;
     const estimado=calcularSaldoPendienteEstimado(cuotaFija, g.tea, g.totalCuotas, g.pagadas);
     estimadoWrap.style.display='block';
-    estimadoWrap.innerHTML=`📐 Estimado por sistema francés si cancelas ahora: <b>${sym} ${numFmtSigned(estimado,2)}</b><br>`+
+    estimadoWrap.innerHTML=`📐 Estimado por sistema francés si cancelas ahora: <b class="money">${sym} ${M(numFmtSigned(estimado,2))}</b><br>`+
       `(cálculo aproximado — no incluye comisiones ni redondeos del banco. Confirma el monto exacto en tu app o banca por internet antes de guardar.)`;
     montoLabel.innerHTML='Monto EXACTO que te cobra el banco <span style="font-size:10px;color:var(--text3)">(revísalo en tu app o banca por internet)</span>';
     montoInput.value='';
@@ -22963,13 +23012,13 @@ function hgHtmlProyeccion(){
     const filas=cs.map(c=>{
       const vals=meses.map((mk,j)=>{ const v=gsPen(hgProyMonto(c,mk),hgCur(c)); tot[j]+=v; return v; });
       const f=hgFrec(c);
-      return `<tr><td>${escapeHtml(c.nombre)}${f>1?` <span style="font-size:11px;color:var(--accent)">· ${HG_FREC_ETQ[f]||'cada '+f+' meses'}</span>`:''}</td>${vals.map(v=>`<td style="${f>1&&v>0?'color:var(--amber)':''}">${v>0?numFmt(v):'—'}</td>`).join('')}</tr>`;
+      return `<tr><td>${escapeHtml(c.nombre)}${f>1?` <span style="font-size:11px;color:var(--accent)">· ${HG_FREC_ETQ[f]||'cada '+f+' meses'}</span>`:''}</td>${vals.map(v=>`<td style="${f>1&&v>0?'color:var(--amber)':''}">${v>0?M(numFmt(v)):'—'}</td>`).join('')}</tr>`;
     }).join('')+hgBolsas().map(b=>{
       const v=gsPen(hgBolsaEquiv(b),hgBolsaCur(b)); meses.forEach((_,j)=>{ tot[j]+=v; });
-      return `<tr><td>${escapeHtml(b.nombre)} <span style="font-size:11px;color:var(--accent)">· promedio real</span></td>${meses.map(()=>`<td>${numFmt(v)}</td>`).join('')}</tr>`;
+      return `<tr><td>${escapeHtml(b.nombre)} <span style="font-size:11px;color:var(--accent)">· promedio real</span></td>${meses.map(()=>`<td>${M(numFmt(v))}</td>`).join('')}</tr>`;
     }).join('');
     const suma=tot.reduce((a,b)=>a+b,0);
-    tabla=`<div style="overflow-x:auto"><table class="hg-tbl"><thead><tr><th>Concepto</th>${meses.map(mk=>`<th>${hgMesNombre(mk,true)} ${mk.slice(2,4)}</th>`).join('')}</tr></thead><tbody>${filas}<tr style="font-weight:700"><td>Total</td>${tot.map(v=>`<td>${numFmt(v)}</td>`).join('')}</tr></tbody></table></div>
+    tabla=`<div style="overflow-x:auto"><table class="hg-tbl"><thead><tr><th>Concepto</th>${meses.map(mk=>`<th>${hgMesNombre(mk,true)} ${mk.slice(2,4)}</th>`).join('')}</tr></thead><tbody>${filas}<tr style="font-weight:700"><td>Total</td>${tot.map(v=>`<td>${M(numFmt(v))}</td>`).join('')}</tr></tbody></table></div>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px"><span>Total 6 meses: <b>${M(fmtS(suma))}</b></span><span>Promedio de estos 6 meses: <b>${M(fmtS(suma/6))}</b></span><span>Equivalente mensual (prorrateado): <b>${M(fmtS(hgEquivTotalPen()))}</b></span></div>
       <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5">Fijos: último monto pagado. Variables: promedio de los últimos 3 pagos (mezclado con el mismo mes del año pasado si existe). Naranja = pago que no es mensual. No incluye reajustes de alquiler: edita el monto cuando cambie.</div>`;
   }
@@ -23782,7 +23831,7 @@ function renderCostoAnualAuto(){
   const anio=parseInt(document.getElementById('ca-anio').value)||new Date().getFullYear();
   const vid=document.getElementById('ca-veh').value||'';
   const r=autoCostoAnual(vid,anio);
-  const fila=(label,val,destacar)=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:${destacar?'6px':'3px'} 0${destacar?';border-top:1px dashed var(--border2);margin-top:4px':''}"><span style="color:${destacar?'var(--text1)':'var(--text3)'}">${label}</span><b style="font-family:var(--mono)${destacar?'':';color:var(--text2)'}">S/ ${numFmtSigned(val,2)}</b></div>`;
+  const fila=(label,val,destacar)=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:${destacar?'6px':'3px'} 0${destacar?';border-top:1px dashed var(--border2);margin-top:4px':''}"><span style="color:${destacar?'var(--text1)':'var(--text3)'}">${label}</span><b style="font-family:var(--mono)${destacar?'':';color:var(--text2)'}">S/ ${M(numFmtSigned(val,2))}</b></div>`;
   cont.innerHTML=fila('⛽ Combustible',r.comb)+fila('🔧 Mantenimiento',r.mant)+fila('💳 Cuota del préstamo (pagada)',r.cuota)+fila('🛡️ SOAT (anual)',r.soat)+fila('📄 Seguro vehicular (anual)',r.seguro)+fila('Costo total de tener el auto en '+anio,r.total,true)
     +'<div style="font-size:10.5px;color:var(--text3);margin-top:10px">SOAT y seguro se cuentan como el monto anual configurado en los datos del auto (fijo, no varía por mes). Combustible, mantenimiento y cuota son lo realmente gastado/pagado en cada mes de '+anio+'.</div>';
 }
@@ -24129,7 +24178,7 @@ function wxPatrimonioProyectado(){
   const p6=actual+ritmo*6, p12=actual+ritmo*12;
   const subiendo=ritmo>=0;
   el.innerHTML=`<div style="font-size:11px;color:var(--text3)">Patrimonio neto actual</div><div style="font-family:var(--mono);font-size:24px;font-weight:600;margin:4px 0 6px;color:${actual>=0?'var(--text)':'var(--red)'}">${M((actual<0?'-':'')+fmtS(Math.abs(actual)))}</div>`
-   +`<div style="font-size:11px;color:var(--text3);margin-bottom:4px">Ritmo promedio: ${subiendo?'+':'-'}${M(fmtS(Math.abs(ritmo)))}/mes (últimos ${mesesTranscurridos} mes${mesesTranscurridos===1?'':'es'})</div>`
+   +`<div class="money" style="font-size:11px;color:var(--text3);margin-bottom:4px">Ritmo promedio: ${subiendo?'+':'-'}${M(fmtS(Math.abs(ritmo)))}/mes (últimos ${mesesTranscurridos} mes${mesesTranscurridos===1?'':'es'})</div>`
    +wxFila('En 6 meses, a este ritmo',M((p6<0?'-':'')+fmtS(Math.abs(p6))),subiendo?'var(--green)':'var(--red)')
    +wxFila('En 12 meses, a este ritmo',M((p12<0?'-':'')+fmtS(Math.abs(p12))),subiendo?'var(--green)':'var(--red)')
    +`<div style="font-size:10px;color:var(--text3);line-height:1.4;margin-top:6px">Estimado: supone que mantienes el mismo ritmo de ahorro/gasto de los últimos meses. La deuda de tarjeta y el valor de inversiones usan el valor de hoy en todos los meses.</div>`;
@@ -24506,7 +24555,7 @@ function renderNuevosWidgetsDashboard(){
       const montoActual=m.esMetaGrande ? (montoActualMetaGrande(m.cuentaVinculada)) : (m.montoActual||0);
       const pct=m.montoObjetivo>0 ? Math.min(100,(montoActual/m.montoObjetivo)*100) : 0;
       return `<div style="padding:7px 0;cursor:pointer" onclick="showPage('proyeccion')">
-        <div style="display:flex;justify-content:space-between;font-size:12px"><span>${escapeHtml(m.nombre)}</span><span>${M(sym+' '+numFmtSigned(montoActual,2))} / ${sym} ${numFmtSigned(m.montoObjetivo,2)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span>${escapeHtml(m.nombre)}</span><span class="money">${M(sym+' '+numFmtSigned(montoActual,2))} / ${M(sym+' '+numFmtSigned(m.montoObjetivo,2))}</span></div>
         <div style="height:4px;background:var(--bg4);border-radius:2px;margin-top:4px"><div style="height:4px;border-radius:2px;width:${pct}%;background:var(--purple)"></div></div>
       </div>`;
     }).join('');
@@ -24527,7 +24576,7 @@ function renderNuevosWidgetsDashboard(){
         const pct=limite>0?Math.min(100,(gastado/limite)*100):0;
         const col=pct>=100?'var(--red)':pct>=80?'var(--amber)':'var(--green)';
         return `<div style="padding:7px 0;cursor:pointer" onclick="showPage('presupuesto')">
-          <div style="display:flex;justify-content:space-between;font-size:12px"><span>${escapeHtml(cat)}</span><span>${M(fmtS(gastado))} / ${fmtS(limite)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px"><span>${escapeHtml(cat)}</span><span class="money">${M(fmtS(gastado))} / ${M(fmtS(limite))}</span></div>
           <div style="height:4px;background:var(--bg4);border-radius:2px;margin-top:4px"><div style="height:4px;border-radius:2px;width:${pct}%;background:${col}"></div></div>
         </div>`;
       }).join('');
@@ -25493,8 +25542,8 @@ function renderPagosFrecuentes(){
     const pendientes=pf.descuentosPendientes||[];
     const totalPendiente=pendientes.reduce((s,d)=>s+d.monto,0);
     let montoLabel;
-    if(pf.tipoMonto==='fijo') montoLabel=sym+' '+numFmtSigned(pf.montoFijo,2);
-    else if(esBaseDesc) montoLabel='Base '+sym+' '+numFmtSigned(pf.montoFijo,2)+(pendientes.length?' − '+sym+' '+numFmtSigned(totalPendiente,2)+' acumulado = '+sym+' '+numFmtSigned(Math.max(0,pf.montoFijo-totalPendiente),2):' (sin descuentos todavía)');
+    if(pf.tipoMonto==='fijo') montoLabel='<span class="money">'+sym+' '+M(numFmtSigned(pf.montoFijo,2))+'</span>';
+    else if(esBaseDesc) montoLabel='<span class="money">Base '+sym+' '+M(numFmtSigned(pf.montoFijo,2))+(pendientes.length?' − '+sym+' '+M(numFmtSigned(totalPendiente,2))+' acumulado = '+sym+' '+M(numFmtSigned(Math.max(0,pf.montoFijo-totalPendiente),2)):' (sin descuentos todavía)')+'</span>';
     else montoLabel='Variable';
     let destinoLabel;
     if(pf.metodoPago==='cuenta'){
@@ -25576,7 +25625,7 @@ function renderPagosFrecuentes(){
     const descuentosDetalle = (esBaseDesc && pendientes.length)
       ? `<div style="font-size:10px;color:var(--text3);margin-top:3px">
            <div style="color:var(--accent);margin-bottom:2px">→ Se aplicará al registrar: <strong>${proximoPeriodoLabel}</strong></div>
-           ${pendientes.map((d,i)=>`${escapeHtml(d.concepto)} (${sym} ${numFmtSigned(d.monto,2)}${d.fecha?' · '+fmtFechaCorta(d.fecha):''})<span onclick="removePFDescuentoPendiente('${pf.id}',${i})" style="cursor:pointer;color:var(--red);margin-left:3px" title="Quitar">✕</span>`).join(', ')}
+           ${pendientes.map((d,i)=>`${escapeHtml(d.concepto)} (<span class="money">${sym} ${M(numFmtSigned(d.monto,2))}</span>${d.fecha?' · '+fmtFechaCorta(d.fecha):''})<span onclick="removePFDescuentoPendiente('${pf.id}',${i})" style="cursor:pointer;color:var(--red);margin-left:3px" title="Quitar">✕</span>`).join(', ')}
          </div>`
       : '';
     return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
@@ -25680,7 +25729,7 @@ function registrarPagoFrecuente(id){
     // Descuento" en la lista) — no hace falta volver a escribirlo todo aquí.
     pfDescuentosActuales=(pf.descuentosPendientes||[]).map(d=>({concepto:d.concepto, monto:d.monto, fecha:d.fecha||todayISO()}));
     const sym=pf.currency==='USD'?'$':'S/';
-    document.getElementById('pf-registrar-base-monto').textContent=sym+' '+numFmtSigned(pf.montoFijo,2);
+    document.getElementById('pf-registrar-base-monto').textContent=sym+' '+M(numFmtSigned(pf.montoFijo,2));
     document.getElementById('pf-desc-concepto').value='';
     document.getElementById('pf-desc-monto').value='';
     renderPFDescuentosList();
@@ -25754,12 +25803,12 @@ function renderPFDescuentosList(){
   el.innerHTML=pfDescuentosActuales.length
     ? pfDescuentosActuales.map((d,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:12px">
         <span style="color:var(--text2)">${escapeHtml(d.concepto)}${d.fecha?` <span style="color:var(--text3);font-size:10px">· ${fmtFechaCorta(d.fecha)}</span>`:''}</span>
-        <span style="display:flex;align-items:center;gap:8px"><span style="color:var(--red)">- ${symReal} ${numFmtSigned(d.monto,2)}</span><span onclick="removePFDescuento(${i})" style="cursor:pointer;color:var(--text3)">✕</span></span>
+        <span style="display:flex;align-items:center;gap:8px"><span class="money" style="color:var(--red)">- ${symReal} ${M(numFmtSigned(d.monto,2))}</span><span onclick="removePFDescuento(${i})" style="cursor:pointer;color:var(--text3)">✕</span></span>
       </div>`).join('')
     : `<div style="font-size:11px;color:var(--text3)">Sin descuentos agregados todavía.</div>`;
   const totalDescuentos=pfDescuentosActuales.reduce((s,d)=>s+d.monto,0);
   const totalFinal=Math.max(0, pf.montoFijo-totalDescuentos);
-  document.getElementById('pf-registrar-total').textContent=symReal+' '+numFmtSigned(totalFinal,2);
+  document.getElementById('pf-registrar-total').textContent=symReal+' '+M(numFmtSigned(totalFinal,2));
 }
 
 // Recalcula el mes objetivo (este, próximo, o +2) cada vez que el usuario
@@ -26656,7 +26705,7 @@ function abrirCompensacion(id){
   const esYoDebo=d.direccion==='yo_debo';
   const sym=d.currency==='USD'?'$':'S/';
   document.getElementById('comp-resumen').innerHTML=
-    `Vas a compensar tu deuda con <b>${escapeHtml(d.nombre)}</b>: actualmente ${esYoDebo?'le debes tú a él/ella':'te debe él/ella a ti'} <b>${sym} ${numFmtSigned(d.monto,2)}</b>.`;
+    `Vas a compensar tu deuda con <b>${escapeHtml(d.nombre)}</b>: actualmente ${esYoDebo?'le debes tú a él/ella':'te debe él/ella a ti'} <b class="money">${sym} ${M(numFmtSigned(d.monto,2))}</b>.`;
   const candidatos=hayCandidatosCompensacion(d);
   const sel=document.getElementById('comp-otra-deuda');
   const selectWrap=document.getElementById('comp-select-wrap');
@@ -26692,9 +26741,9 @@ function actualizarPreviewCompensacion(){
   const restanteB=Math.max(0,dB.monto-montoCompensado);
   const esAYoDebo=dA.direccion==='yo_debo';
   preview.style.display='block';
-  preview.innerHTML=`Se descuentan <b>${sym} ${numFmtSigned(montoCompensado,2)}</b> de ambas deudas.<br>`+
+  preview.innerHTML=`Se descuentan <b class="money">${sym} ${M(numFmtSigned(montoCompensado,2))}</b> de ambas deudas.<br>`+
     `Resultado: ${restanteA>0.005
-      ? `${esAYoDebo?'le sigues debiendo':'te sigue debiendo'} <b>${sym} ${numFmtSigned(restanteA,2)}</b>`
+      ? `${esAYoDebo?'le sigues debiendo':'te sigue debiendo'} <b class="money">${sym} ${M(numFmtSigned(restanteA,2))}</b>`
       : `<span style="color:var(--green)">esta deuda queda saldada ✅</span>`}`+
     (restanteB>0.005 ? `` : `<br><span style="color:var(--green)">la otra deuda también queda saldada ✅</span>`);
 }
@@ -28622,7 +28671,7 @@ function openTcOpVentaModal(opId){
   const sel=document.getElementById('tcopv-cuenta');
   sel.innerHTML=tcOpCuentasSoles().map(k=>`<option value="${k}">${k}</option>`).join('');
   document.getElementById('tcopv-title').textContent = op.fechaVenta ? 'Editar Venta' : 'Registrar Venta';
-  document.getElementById('tcopv-contexto').innerHTML = `Compraste <b>$ ${numFmtSigned(op.montoDolaresCompra,2)}</b> el ${fmtFechaCorta(op.fechaCompra)} a TC ${op.tcCompra.toFixed(4)} (S/ ${numFmtSigned(op.montoSolesCompra,2)})`;
+  document.getElementById('tcopv-contexto').innerHTML = `Compraste <b class="money">$ ${M(numFmtSigned(op.montoDolaresCompra,2))}</b> el ${fmtFechaCorta(op.fechaCompra)} a TC ${op.tcCompra.toFixed(4)} (<span class="money">S/ ${M(numFmtSigned(op.montoSolesCompra,2))}</span>)`;
   document.getElementById('tcopv-fecha').value = op.fechaVenta || todayLocalISO();
   if(op.cuentaVenta && [...sel.options].some(o=>o.value===op.cuentaVenta)) sel.value=op.cuentaVenta; else sel.value=op.cuentaCompra;
   document.getElementById('tcopv-dolares').value = op.montoDolaresVenta!==null ? op.montoDolaresVenta : op.montoDolaresCompra;
@@ -28735,19 +28784,19 @@ function renderTcOperaciones(){
       <td style="border-left:2px solid var(--bg)">${tieneVenta
           ? `<div>${fmtFechaCorta(op.fechaVenta)}</div><div style="font-size:9px;color:var(--text3)">${op.cuentaVenta}</div>`
           : `<button class="config-action-btn neutral" style="font-size:9px;padding:2px 6px" onclick="openTcOpVentaModal('${op.id}')">💰 Vender</button>`}</td>
-      <td style="font-family:var(--mono);color:${tieneVenta?'inherit':'var(--text3)'}">${tilde}${numFmtSigned(dolares,2)}</td>
+      <td style="font-family:var(--mono);color:${tieneVenta?'inherit':'var(--text3)'}">${tilde}${M(numFmtSigned(dolares,2))}</td>
       <td style="font-family:var(--mono);color:${tieneVenta?'inherit':'var(--amber)'}" title="${tieneVenta?'':'Mejor TC actual del comparador'}">${tilde}${tc.toFixed(4)}</td>
-      <td style="font-family:var(--mono);color:${tieneVenta?'inherit':'var(--amber)'}">${tilde}${numFmtSigned(soles,2)}</td>`;
+      <td style="font-family:var(--mono);color:${tieneVenta?'inherit':'var(--amber)'}">${tilde}${M(numFmtSigned(soles,2))}</td>`;
 
     const utilCell = `
-      <td style="font-family:var(--mono);color:${liveColor};font-weight:600;border-left:2px solid var(--bg)">${tilde}${utilidad>=0?'+':'-'}S/ ${numFmtSigned(Math.abs(utilidad),2)}</td>
+      <td style="font-family:var(--mono);color:${liveColor};font-weight:600;border-left:2px solid var(--bg)">${tilde}${utilidad>=0?'+':'-'}S/ ${M(numFmtSigned(Math.abs(utilidad),2))}</td>
       <td style="font-family:var(--mono);color:${liveColor}">${tilde}${spread>=0?'+':'-'}${Math.abs(spread).toFixed(3)}</td>`;
 
     return `<tr>
       <td><div>${fmtFechaCorta(op.fechaCompra)}</div><div style="font-size:9px;color:var(--text3)">${op.cuentaCompra}</div></td>
-      <td style="font-family:var(--mono)">${numFmtSigned(op.montoSolesCompra,2)}</td>
+      <td style="font-family:var(--mono)">${M(numFmtSigned(op.montoSolesCompra,2))}</td>
       <td style="font-family:var(--mono)">${op.tcCompra.toFixed(4)}</td>
-      <td style="font-family:var(--mono)">${numFmtSigned(op.montoDolaresCompra,2)}</td>
+      <td style="font-family:var(--mono)">${M(numFmtSigned(op.montoDolaresCompra,2))}</td>
       ${ventaCells}
       ${utilCell}
       <td style="white-space:nowrap">${tieneVenta?`<span onclick="openTcOpVentaModal('${op.id}')" style="cursor:pointer;color:var(--text3);margin-right:8px">✏️</span>`:''}<span onclick="deleteTcOperacion('${op.id}')" style="cursor:pointer;color:var(--text3)">🗑</span></td>
@@ -31710,18 +31759,18 @@ function renderResultadoMesSueldo(boleta,calc,pension){
   if(boleta.retencion5taReal!==null&&boleta.retencion5taReal!==undefined){
     const diff=boleta.retencion5taReal-calc.retencionMes;
     const color=Math.abs(diff)<2?'var(--green)':'var(--red)';
-    filaComparacion=`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border2);font-size:12px">
-      Tu boleta real dice <b>${fmtS(boleta.retencion5taReal)}</b> — diferencia con lo estimado: <span style="color:${color};font-weight:600">${fmtS(Math.abs(diff))}</span>
+    filaComparacion=`<div class="money" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border2);font-size:12px">
+      Tu boleta real dice <b>${M(fmtS(boleta.retencion5taReal))}</b> — diferencia con lo estimado: <span style="color:${color};font-weight:600">${M(fmtS(Math.abs(diff)))}</span>
     </div>`;
   }
   cont.style.display='block';
   cont.innerHTML=`<div class="card" style="padding:16px 20px;border:1px solid var(--accent)">
     <div style="font-size:13px;font-weight:600;margin-bottom:10px">Resultado — ${MONTHS[boleta.mes]} ${boleta.anio}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;font-size:12px">
-      <div><div style="color:var(--text3)">Ingreso del mes</div><div style="font-weight:600">${fmtS(ingresoMes)}</div></div>
-      <div><div style="color:var(--text3)">AFP/ONP</div><div style="font-weight:600">${fmtS(pension.total)}</div></div>
-      <div><div style="color:var(--text3)">Renta 5ta estimada</div><div style="font-weight:600">${fmtS(calc.retencionMes)}</div></div>
-      <div><div style="color:var(--text3)">Neto estimado</div><div style="font-weight:700;color:var(--accent)">${fmtS(netoEstimado)}</div></div>
+      <div><div style="color:var(--text3)">Ingreso del mes</div><div class="money" style="font-weight:600">${M(fmtS(ingresoMes))}</div></div>
+      <div><div style="color:var(--text3)">AFP/ONP</div><div class="money" style="font-weight:600">${M(fmtS(pension.total))}</div></div>
+      <div><div style="color:var(--text3)">Renta 5ta estimada</div><div class="money" style="font-weight:600">${M(fmtS(calc.retencionMes))}</div></div>
+      <div><div style="color:var(--text3)">Neto estimado</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(netoEstimado))}</div></div>
     </div>
     ${filaComparacion}
   </div>`;
@@ -31746,39 +31795,40 @@ function bonoPromedioReciente(anio,mes){
   return prev.length?prev.reduce((s,b)=>s+(b.bono||0),0)/prev.length:0;
 }
 function sueldoFila(k,v,fuerte){ return `<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:11px;border-bottom:1px solid var(--border)"><span style="color:var(--text3)">${k}</span><span style="text-align:right;${fuerte?'font-weight:700;color:var(--text)':'color:var(--text2)'}">${v}</span></div>`; }
-function sueldoBonosTxt(l){ return l.length?l.map(x=>MONTHS_SHORT[x.mes]+(x.anio?' '+String(x.anio).slice(2):'')+' '+fmtS(x.bono)).join(' · '):'ninguno registrado'; }
+function sueldoM(n){ return `<span class="money">${M(fmtS(n))}</span>`; }
+function sueldoBonosTxt(l){ return l.length?l.map(x=>MONTHS_SHORT[x.mes]+(x.anio?' '+String(x.anio).slice(2):'')+' '+sueldoM(x.bono)).join(' · '):'ninguno registrado'; }
 function sueldoPctTxt(p){ return parseFloat((p*100).toFixed(2))+'%'; }
 function sueldoVarTxt(o){
-  if(o.varProyectado) return `📈 Proyección: promedio de tus últimos 6 bonos = ${fmtS(o.promedioVar)}`;
-  if(o.cuenta) return `${fmtS(o.sumaBonos)} ÷ 6 = ${fmtS(o.promedioVar)}`;
+  if(o.varProyectado) return `📈 Proyección: promedio de tus últimos 6 bonos = ${sueldoM(o.promedioVar)}`;
+  if(o.cuenta) return `${sueldoM(o.sumaBonos)} ÷ 6 = ${sueldoM(o.promedioVar)}`;
   return `No se suma (hacen falta 3 o más boletas registradas del periodo; hay ${o.nBoletas})`;
 }
 function sueldoDetalleGrat(g){
   const org=g.boletaRefMes!==null?'boleta de '+MONTHS[g.boletaRefMes]+' '+g.boletaRefAnio:'tu último sueldo básico conocido';
   return sueldoFila('Semestre',(g.tipoSemestre==='jul'?'Enero – Junio ':'Julio – Diciembre ')+g.anio)
-   +sueldoFila('Básica tomada',fmtS(g.basica)+' · '+org)
+   +sueldoFila('Básica tomada',sueldoM(g.basica)+' · '+org)
    +sueldoFila('Boletas registradas del semestre',g.nBoletas+' de 6')
    +sueldoFila('Bonos registrados',sueldoBonosTxt(g.bonosSem))
    +sueldoFila('Promedio de variable',sueldoVarTxt(g))
-   +sueldoFila('Remuneración computable (RC)',`${fmtS(g.basica)} + ${fmtS(g.cuenta?g.promedioVar:0)} = ${fmtS(g.remComputable)}`)
+   +sueldoFila('Remuneración computable (RC)',`${sueldoM(g.basica)} + ${sueldoM(g.cuenta?g.promedioVar:0)} = ${sueldoM(g.remComputable)}`)
    +sueldoFila('Meses computables',g.mesesCompletos+(g.dias?' + '+g.dias+' días':''))
-   +sueldoFila('Gratificación base',`RC ÷ 6 × ${g.mesesCompletos}${g.dias?' + RC ÷ 180 × '+g.dias:''} = ${fmtS(g.baseGrat)}`)
-   +sueldoFila('Bonificación extraordinaria',`${sueldoPctTxt(g.pctBonif)} (${g.pctBonif<0.09?'con EPS':'sin EPS'}) × base = ${fmtS(g.bonificacion)}`)
-   +sueldoFila('Total a recibir',fmtS(g.total),true)
+   +sueldoFila('Gratificación base',`RC ÷ 6 × ${g.mesesCompletos}${g.dias?' + RC ÷ 180 × '+g.dias:''} = ${sueldoM(g.baseGrat)}`)
+   +sueldoFila('Bonificación extraordinaria',`${sueldoPctTxt(g.pctBonif)} (${g.pctBonif<0.09?'con EPS':'sin EPS'}) × base = ${sueldoM(g.bonificacion)}`)
+   +sueldoFila('Total a recibir',sueldoM(g.total),true)
    +`<div style="font-size:10px;color:var(--text3);margin-top:6px">La base suma a tu renta de 5ta del año; la bonificación es inafecta.</div>`;
 }
 function sueldoDetalleCTS(c){
   const m0=c.mesesPeriodo[0], m1=c.mesesPeriodo[c.mesesPeriodo.length-1];
   const org=c.boletaRefMes!==null?'boleta de '+MONTHS[c.boletaRefMes]+' '+c.boletaRefAnio:'tu último sueldo básico conocido';
   return sueldoFila('Periodo',`${MONTHS[m0.mes]} ${m0.anio} – ${MONTHS[m1.mes]} ${m1.anio}`)
-   +sueldoFila('Básica tomada',fmtS(c.basica)+' · '+org)
+   +sueldoFila('Básica tomada',sueldoM(c.basica)+' · '+org)
    +sueldoFila('Boletas registradas del periodo',c.nBoletas+' de 6')
    +sueldoFila('Bonos registrados',sueldoBonosTxt(c.bonosPeriodo))
    +sueldoFila('Promedio de variable',sueldoVarTxt({varProyectado:c.varProyectado,cuenta:c.cuentaVar,promedioVar:c.promedioVar,sumaBonos:c.sumaBonos,nBoletas:c.nBoletas}))
-   +sueldoFila('1/6 de '+c.gratEtiqueta,c.sextoGratificacion>0?`${fmtS(c.gratBase)} ÷ 6 = ${fmtS(c.sextoGratificacion)}`:'No aplica (menos de 1 mes completo en ese semestre)')
-   +sueldoFila('Remuneración computable (RC)',`${fmtS(c.basica)} + ${fmtS(c.cuentaVar?c.promedioVar:0)} + ${fmtS(c.sextoGratificacion)} = ${fmtS(c.rc)}`)
+   +sueldoFila('1/6 de '+c.gratEtiqueta,c.sextoGratificacion>0?`${sueldoM(c.gratBase)} ÷ 6 = ${sueldoM(c.sextoGratificacion)}`:'No aplica (menos de 1 mes completo en ese semestre)')
+   +sueldoFila('Remuneración computable (RC)',`${sueldoM(c.basica)} + ${sueldoM(c.cuentaVar?c.promedioVar:0)} + ${sueldoM(c.sextoGratificacion)} = ${sueldoM(c.rc)}`)
    +sueldoFila('Meses computables',c.mesesCompletos+(c.dias?' + '+c.dias+' días':''))
-   +sueldoFila('CTS a depositar',`RC ÷ 12 × ${c.mesesCompletos}${c.dias?' + RC ÷ 360 × '+c.dias:''} = ${fmtS(c.cts)}`,true);
+   +sueldoFila('CTS a depositar',`RC ÷ 12 × ${c.mesesCompletos}${c.dias?' + RC ÷ 360 × '+c.dias:''} = ${sueldoM(c.cts)}`,true);
 }
 // ══════════════════════════════════════════════════════
 //  🏖️ VACACIONES (Sueldos) — acumulado 2.5 días por mes trabajado (30 días naturales por año, D. Leg. 713).
@@ -31935,8 +31985,8 @@ function renderSueldos(){
   const params=getSueldoParametros(anioActual);
   document.getElementById('sueldo-anio-parametros').textContent=params.anio;
   document.getElementById('sueldo-parametros-resumen').innerHTML=`
-    <div><div style="color:var(--text3)">UIT</div><div style="font-weight:600">${fmtS(params.uit)}</div></div>
-    <div><div style="color:var(--text3)">Deducción (${params.deduccionUIT} UIT)</div><div style="font-weight:600">${fmtS(params.deduccionUIT*params.uit)}</div></div>
+    <div><div style="color:var(--text3)">UIT</div><div class="money" style="font-weight:600">${M(fmtS(params.uit))}</div></div>
+    <div><div style="color:var(--text3)">Deducción (${params.deduccionUIT} UIT)</div><div class="money" style="font-weight:600">${M(fmtS(params.deduccionUIT*params.uit))}</div></div>
     <div><div style="color:var(--text3)">${cfg.sistemaPension==='onp'?'ONP':'AFP '+(cfg.afpNombre||'')}</div><div style="font-weight:600">${cfg.sistemaPension==='onp'?params.onpTasa+'%':(params.afpAporte+'% + '+params.afpPrima+'%')}${cfg.comisionFlujo?' + '+(cfg.comisionFlujoPct||0)+'%':''}</div></div>
     <div><div style="color:var(--text3)">Tramos 5ta${params.tramos?' ⚠️ editados':''}</div><div style="font-weight:600">${sueldoTramosDe(params).map(t=>parseFloat((t.tasa*100).toFixed(2))+'%').join(' · ')}</div></div>
     <div><div style="color:var(--text3)">Tipo de sueldo</div><div style="font-weight:600">${cfg.tipoSueldo==='fijo'?'Fijo':'Variable'}</div></div>
@@ -31951,14 +32001,14 @@ function renderSueldos(){
     const ingreso=b.basica+b.bono+b.otros+(b.utilidades||0);
     const tieneReal=b.retencion5taReal!==null&&b.retencion5taReal!==undefined;
     const diff=tieneReal?b.retencion5taReal-b.retencion5taEstimada:null;
-    const diffTxt=tieneReal?`<span style="color:${Math.abs(diff)<2?'var(--green)':'var(--red)'}">${diff>=0?'+':'-'}${fmtS(Math.abs(diff))}</span>`:'—';
-    const utilTxt=b.utilidades?` <span title="Incluye S/${numFmtSigned(b.utilidades,2)} de utilidades" style="cursor:help">💰</span>`:'';
+    const diffTxt=tieneReal?`<span class="money" style="color:${Math.abs(diff)<2?'var(--green)':'var(--red)'}">${diff>=0?'+':'-'}${M(fmtS(Math.abs(diff)))}</span>`:'—';
+    const utilTxt=b.utilidades?` <span title="Incluye S/${hiddenMode?'••••':numFmtSigned(b.utilidades,2)} de utilidades" style="cursor:help">💰</span>`:'';
     return `<tr>
       <td>${MONTHS[b.mes]}</td>
-      <td style="text-align:right">${fmtS(ingreso)}${utilTxt}</td>
-      <td style="text-align:right">${b.bono>0?fmtS(b.bono):'—'}</td>
-      <td style="text-align:right">${fmtS(b.retencion5taEstimada)}</td>
-      <td style="text-align:right">${tieneReal?fmtS(b.retencion5taReal):'—'}</td>
+      <td class="money" style="text-align:right">${M(fmtS(ingreso))}${utilTxt}</td>
+      <td class="money" style="text-align:right">${b.bono>0?M(fmtS(b.bono)):'—'}</td>
+      <td class="money" style="text-align:right">${M(fmtS(b.retencion5taEstimada))}</td>
+      <td class="money" style="text-align:right">${tieneReal?M(fmtS(b.retencion5taReal)):'—'}</td>
       <td style="text-align:right">${diffTxt}</td>
       <td style="text-align:right"><span style="cursor:pointer;color:var(--text3)" onclick="eliminarBoletaSueldo('${b.id}')">✕</span></td>
     </tr>`;
@@ -31968,8 +32018,8 @@ function renderSueldos(){
       const totIng=boletas.reduce((t,b)=>t+b.basica+b.bono+b.otros+(b.utilidades||0),0), totBono=boletas.reduce((t,b)=>t+(b.bono||0),0), totEst=boletas.reduce((t,b)=>t+(b.retencion5taEstimada||0),0);
       const reales=boletas.filter(b=>b.retencion5taReal!==null&&b.retencion5taReal!==undefined), totReal=reales.reduce((t,b)=>t+b.retencion5taReal,0), difTot=reales.reduce((t,b)=>t+b.retencion5taReal-b.retencion5taEstimada,0);
       const conBono=boletas.filter(b=>b.bono>0), mayor=conBono.slice().sort((a,b)=>b.bono-a.bono)[0];
-      tfoot.innerHTML=`<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total ${anioActual}</td><td style="text-align:right">${fmtS(totIng)}</td><td style="text-align:right">${fmtS(totBono)}</td><td style="text-align:right">${fmtS(totEst)}</td><td style="text-align:right">${reales.length?fmtS(totReal):'—'}</td><td style="text-align:right">${reales.length?`<span style="color:${Math.abs(difTot)<2?'var(--green)':'var(--red)'}">${difTot>=0?'+':'-'}${fmtS(Math.abs(difTot))}</span>`:'—'}</td><td></td></tr>
-      <tr><td colspan="7" style="font-size:11px;color:var(--text3);font-weight:400;text-align:left;font-family:inherit;white-space:normal">Variable / bono: ${conBono.length} de ${boletas.length} meses con bono · promedio ${fmtS(totBono/boletas.length)} por boleta${mayor?' · mayor '+fmtS(mayor.bono)+' ('+MONTHS[mayor.mes]+')':''}${reales.length&&reales.length<boletas.length?' · 5ta real: '+reales.length+' de '+boletas.length+' boletas':''}</td></tr>`;
+      tfoot.innerHTML=`<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total ${anioActual}</td><td class="money" style="text-align:right">${M(fmtS(totIng))}</td><td class="money" style="text-align:right">${M(fmtS(totBono))}</td><td class="money" style="text-align:right">${M(fmtS(totEst))}</td><td class="money" style="text-align:right">${reales.length?M(fmtS(totReal)):'—'}</td><td style="text-align:right">${reales.length?`<span class="money" style="color:${Math.abs(difTot)<2?'var(--green)':'var(--red)'}">${difTot>=0?'+':'-'}${M(fmtS(Math.abs(difTot)))}</span>`:'—'}</td><td></td></tr>
+      <tr><td colspan="7" style="font-size:11px;color:var(--text3);font-weight:400;text-align:left;font-family:inherit;white-space:normal">Variable / bono: ${conBono.length} de ${boletas.length} meses con bono · promedio <span class="money">${M(fmtS(totBono/boletas.length))}</span> por boleta${mayor?' · mayor <span class="money">'+M(fmtS(mayor.bono))+'</span> ('+MONTHS[mayor.mes]+')':''}${reales.length&&reales.length<boletas.length?' · 5ta real: '+reales.length+' de '+boletas.length+' boletas':''}</td></tr>`;
     } else tfoot.innerHTML='';
   }
 
@@ -31982,10 +32032,10 @@ function renderSueldos(){
     const retencionAcumulada=boletas.reduce((s,b)=>s+b.retencion5taEstimada,0);
     const tasaEfectiva=calc.rentaBrutaAnualProyectada>0?(calc.impuestoAnual/calc.rentaBrutaAnualProyectada*100):0;
     proyCont.innerHTML=`
-      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Ingreso bruto anual proyectado</div><div style="font-size:18px;font-weight:600">${fmtS(calc.rentaBrutaAnualProyectada)}</div></div>
-      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Renta 5ta anual proyectada</div><div style="font-size:18px;font-weight:600">${fmtS(calc.impuestoAnual)}</div></div>
-      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Tasa efectiva</div><div style="font-size:18px;font-weight:600">${tasaEfectiva.toFixed(1)}%</div></div>
-      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Retenido en el año a la fecha</div><div style="font-size:18px;font-weight:600">${fmtS(retencionAcumulada)}</div></div>
+      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Ingreso bruto anual proyectado</div><div class="money" style="font-size:18px;font-weight:600">${M(fmtS(calc.rentaBrutaAnualProyectada))}</div></div>
+      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Renta 5ta anual proyectada</div><div class="money" style="font-size:18px;font-weight:600">${M(fmtS(calc.impuestoAnual))}</div></div>
+      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Tasa efectiva</div><div class="money" style="font-size:18px;font-weight:600">${M(tasaEfectiva.toFixed(1)+'%')}</div></div>
+      <div style="background:var(--bg3);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--text3)">Retenido en el año a la fecha</div><div class="money" style="font-size:18px;font-weight:600">${M(fmtS(retencionAcumulada))}</div></div>
     `;
   } else {
     proyCont.innerHTML='<div style="color:var(--text3);font-size:12px;grid-column:1/-1">Registra al menos una boleta para ver la proyección.</div>';
@@ -31997,17 +32047,17 @@ function renderSueldos(){
   const ctsMayo=calcularCTS(anioActual,4,true);
   const ctsNov=calcularCTS(anioActual,10,true);
   const detalleBox=h=>`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;color:var(--accent)">Ver cálculo paso a paso</summary><div style="margin-top:6px">${h}</div></details>`;
-  const avisos=o=>(o.esEstimado?'<div style="font-size:10px;color:var(--amber, #b8860b);margin-top:2px">⚠️ Estimado con tu último sueldo fijo conocido — sube tus boletas de este periodo para exactitud</div>':'')+(o.varProyectado?'<div style="font-size:10px;color:var(--accent);margin-top:2px">📈 Incluye proyección con tu bono promedio reciente ('+fmtS(o.promedioVar)+'/mes)</div>':'');
+  const avisos=o=>(o.esEstimado?'<div style="font-size:10px;color:var(--amber, #b8860b);margin-top:2px">⚠️ Estimado con tu último sueldo fijo conocido — sube tus boletas de este periodo para exactitud</div>':'')+(o.varProyectado?'<div class="money" style="font-size:10px;color:var(--accent);margin-top:2px">📈 Incluye proyección con tu bono promedio reciente ('+M(fmtS(o.promedioVar))+'/mes)</div>':'');
   const tarjetaGrat=(titulo,g)=>`<div style="background:var(--bg3);border-radius:8px;padding:12px">
     <div style="font-size:11px;color:var(--text3);margin-bottom:4px">${titulo} <small>(${g.mesesCompletos} meses${g.dias?' + '+g.dias+' días':''})</small></div>
-    <div style="font-size:16px;font-weight:600">${fmtS(g.total)}</div>
-    <div style="font-size:10px;color:var(--text3);margin-top:2px">Base ${fmtS(g.baseGrat)} + bonif. ${fmtS(g.bonificacion)}${g.cuenta?'':' · sin bono variable aún (menos de 3 meses registrados)'}</div>
+    <div class="money" style="font-size:16px;font-weight:600">${M(fmtS(g.total))}</div>
+    <div class="money" style="font-size:10px;color:var(--text3);margin-top:2px">Base ${M(fmtS(g.baseGrat))} + bonif. ${M(fmtS(g.bonificacion))}${g.cuenta?'':' · sin bono variable aún (menos de 3 meses registrados)'}</div>
     ${avisos(g)}${detalleBox(sueldoDetalleGrat(g))}
   </div>`;
   const tarjetaCTS=(titulo,c)=>`<div style="background:var(--bg3);border-radius:8px;padding:12px">
     <div style="font-size:11px;color:var(--text3);margin-bottom:4px">${titulo} <small>(${c.mesesCompletos} meses${c.dias?' + '+c.dias+' días':''})</small></div>
-    <div style="font-size:16px;font-weight:600">${fmtS(c.cts)}</div>
-    <div style="font-size:10px;color:var(--text3);margin-top:2px">Remun. computable ${fmtS(c.rc)} (incluye 1/6 grat.: ${fmtS(c.sextoGratificacion)})</div>
+    <div class="money" style="font-size:16px;font-weight:600">${M(fmtS(c.cts))}</div>
+    <div class="money" style="font-size:10px;color:var(--text3);margin-top:2px">Remun. computable ${M(fmtS(c.rc))} (incluye 1/6 grat.: ${M(fmtS(c.sextoGratificacion))})</div>
     ${avisos(c)}${detalleBox(sueldoDetalleCTS(c))}
   </div>`;
   document.getElementById('sueldo-grat-cts').innerHTML=
@@ -32112,17 +32162,17 @@ function calcularSimuladorNeto(){
   cont.innerHTML=`
     <div style="background:var(--bg3);border-radius:8px;padding:12px;margin-bottom:8px">
       <div style="font-size:11px;color:var(--text3)">Neto mensual estimado (sueldo ordinario)</div>
-      <div style="font-size:22px;font-weight:700;color:var(--accent)">${fmtS(netoMensual)}</div>
+      <div class="money" style="font-size:22px;font-weight:700;color:var(--accent)">${M(fmtS(netoMensual))}</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
-      <div><div style="color:var(--text3)">AFP/ONP mensual</div><div style="font-weight:600">${fmtS(pension.total)}</div></div>
-      <div><div style="color:var(--text3)">Renta 5ta mensual (prom.)</div><div style="font-weight:600">${fmtS(impuestoMensualPromedio)}</div></div>
-      <div><div style="color:var(--text3)">Renta 5ta anual total</div><div style="font-weight:600">${fmtS(impuestoAnual)}</div></div>
-      <div><div style="color:var(--text3)">Tasa efectiva</div><div style="font-weight:600">${(rentaBrutaAnual>0?impuestoAnual/rentaBrutaAnual*100:0).toFixed(1)}%</div></div>
+      <div><div style="color:var(--text3)">AFP/ONP mensual</div><div class="money" style="font-weight:600">${M(fmtS(pension.total))}</div></div>
+      <div><div style="color:var(--text3)">Renta 5ta mensual (prom.)</div><div class="money" style="font-weight:600">${M(fmtS(impuestoMensualPromedio))}</div></div>
+      <div><div style="color:var(--text3)">Renta 5ta anual total</div><div class="money" style="font-weight:600">${M(fmtS(impuestoAnual))}</div></div>
+      <div><div style="color:var(--text3)">Tasa efectiva</div><div class="money" style="font-weight:600">${M((rentaBrutaAnual>0?impuestoAnual/rentaBrutaAnual*100:0).toFixed(1)+'%')}</div></div>
     </div>
     <div style="border-top:1px solid var(--border2);margin-top:10px;padding-top:10px;font-size:12px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Gratificación anual (jul+dic, 2 sueldos)</span><span style="font-weight:600">${fmtS(gratAnual)}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Bonificación extraordinaria (${(pctBonif*100).toFixed(2)}%, inafecta)</span><span style="font-weight:600;color:var(--green)">+${fmtS(bonifExtraAnual)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Gratificación anual (jul+dic, 2 sueldos)</span><span class="money" style="font-weight:600">${M(fmtS(gratAnual))}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Bonificación extraordinaria (${(pctBonif*100).toFixed(2)}%, inafecta)</span><span class="money" style="font-weight:600;color:var(--green)">+${M(fmtS(bonifExtraAnual))}</span></div>
     </div>
     <div style="font-size:10px;color:var(--text3);margin-top:8px">⚠️ Simplificado: asume el mismo sueldo todo el año, sin bono variable ni CTS. Para tu sueldo real usa el registro de boletas de arriba, que sí calcula con precisión mes a mes.</div>
   `;
@@ -32460,11 +32510,11 @@ function renderAFP(){
   const rentMensual = (rentabilidadTotal!==null && mesesTranscurridos) ? rentabilidadTotal/mesesTranscurridos : null;
   const pctMensual = (pctActual!==null && mesesTranscurridos) ? pctActual/mesesTranscurridos : null;
   document.getElementById('afp-summary').innerHTML=`
-    <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${sym}${numFmt(saldoActual)}</div><div class="dash-kpi-sub">${serie.length} saldo${serie.length===1?'':'s'} registrado${serie.length===1?'':'s'}</div></div>
-    <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">TOTAL APORTADO</div><div class="dash-kpi-val">${sym}${numFmt(totalAportado)}</div><div class="dash-kpi-sub">${aportes.length} aporte${aportes.length===1?'':'s'} registrado${aportes.length===1?'':'s'}</div></div>
-    <div class="dash-kpi ${(rentabilidadTotal||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD TOTAL</div><div class="dash-kpi-val">${rentabilidadTotal===null?'—':(rentabilidadTotal>=0?'+':'-')+sym+numFmt(rentabilidadTotal)}</div><div class="dash-kpi-sub">saldo − aportado</div></div>
-    <div class="dash-kpi ${(pctActual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD %</div><div class="dash-kpi-val">${pctActual===null?'—':(pctActual>=0?'+':'')+pctActual.toFixed(2)+'%'}</div><div class="dash-kpi-sub">${ultima?'al '+ultima.fecha:'sin datos'}</div></div>
-    <div class="dash-kpi ${(rentMensual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTAB. MENSUAL PROM.</div><div class="dash-kpi-val">${rentMensual===null?'—':(rentMensual>=0?'+':'-')+sym+numFmt(rentMensual)}</div><div class="dash-kpi-sub">${mesesTranscurridos?(pctMensual!==null?(pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'% · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos'}</div></div>
+    <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${M(sym+numFmt(saldoActual))}</div><div class="dash-kpi-sub">${serie.length} saldo${serie.length===1?'':'s'} registrado${serie.length===1?'':'s'}</div></div>
+    <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">TOTAL APORTADO</div><div class="dash-kpi-val">${M(sym+numFmt(totalAportado))}</div><div class="dash-kpi-sub">${aportes.length} aporte${aportes.length===1?'':'s'} registrado${aportes.length===1?'':'s'}</div></div>
+    <div class="dash-kpi ${(rentabilidadTotal||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD TOTAL</div><div class="dash-kpi-val">${rentabilidadTotal===null?'—':M((rentabilidadTotal>=0?'+':'-')+sym+numFmt(rentabilidadTotal))}</div><div class="dash-kpi-sub">saldo − aportado</div></div>
+    <div class="dash-kpi ${(pctActual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD %</div><div class="dash-kpi-val">${pctActual===null?'—':M((pctActual>=0?'+':'')+pctActual.toFixed(2)+'%')}</div><div class="dash-kpi-sub">${ultima?'al '+ultima.fecha:'sin datos'}</div></div>
+    <div class="dash-kpi ${(rentMensual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTAB. MENSUAL PROM.</div><div class="dash-kpi-val">${rentMensual===null?'—':M((rentMensual>=0?'+':'-')+sym+numFmt(rentMensual))}</div><div class="dash-kpi-sub">${mesesTranscurridos?(pctMensual!==null?M((pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'%')+' · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos'}</div></div>
   `;
 
   // ── Tabla de APORTES, agrupada por año (encabezado plegable + total anual) ──
@@ -32483,14 +32533,14 @@ function renderAFP(){
     const abierto=afpAportesYearsOpen.has(anio);
     const filaHeader=`<tr style="cursor:pointer;background:var(--bg3)" onclick="toggleAFPAportesYear('${anio}')">
       <td style="font-weight:600">${abierto?'▼':'▶'} ${anio} <span style="font-weight:400;color:var(--text3);font-size:11px">(${meses.length} mes${meses.length===1?'':'es'})</span></td>
-      <td style="text-align:right;font-weight:600">${sym}${numFmt(totalAnio)}</td>
+      <td class="money" style="text-align:right;font-weight:600">${M(sym+numFmt(totalAnio))}</td>
       <td></td>
     </tr>`;
     const filasMeses = abierto ? meses.map(a=>{
       const [y,m]=a.key.split('-');
       return `<tr>
         <td style="padding-left:24px">${MONTHS[parseInt(m,10)-1]} ${y}</td>
-        <td style="text-align:right">${sym}${numFmt(a.monto)}</td>
+        <td class="money" style="text-align:right">${M(sym+numFmt(a.monto))}</td>
         <td style="text-align:right"><span style="cursor:pointer" onclick="abrirAFPAporteModal('${a.key}')" title="Editar">✏</span></td>
       </tr>`;
     }).join('') : '';
@@ -32510,18 +32560,18 @@ function renderAFP(){
     const ultimoDelAnio=items[0]; // ya en orden descendente
     const filaHeader=`<tr style="cursor:pointer;background:var(--bg3)" onclick="toggleAFPSaldosYear('${anio}')">
       <td style="font-weight:600">${abierto?'▼':'▶'} ${anio} <span style="font-weight:400;color:var(--text3);font-size:11px">(${items.length})</span></td>
-      <td style="text-align:right;font-weight:600">${sym}${numFmt(ultimoDelAnio.saldoTotal)}</td>
+      <td class="money" style="text-align:right;font-weight:600">${M(sym+numFmt(ultimoDelAnio.saldoTotal))}</td>
       <td colspan="3"></td>
     </tr>`;
     const filasDetalle = abierto ? items.map(r=>{
       const rentColor = r.rentabilidad===null ? 'var(--text3)' : (r.rentabilidad>=0?'var(--green)':'var(--red)');
-      const rentTxt = r.rentabilidad===null ? '—' : (r.rentabilidad>=0?'+':'-')+sym+numFmt(r.rentabilidad);
-      const pctTxt = r.pct===null ? '—' : (r.pct>=0?'+':'')+r.pct.toFixed(2)+'%';
+      const rentTxt = r.rentabilidad===null ? '—' : M((r.rentabilidad>=0?'+':'-')+sym+numFmt(r.rentabilidad));
+      const pctTxt = r.pct===null ? '—' : M((r.pct>=0?'+':'')+r.pct.toFixed(2)+'%');
       return `<tr>
         <td style="padding-left:24px">${fmtFechaCorta(r.fecha)}</td>
-        <td style="text-align:right;font-weight:600">${sym}${numFmt(r.saldoTotal)}</td>
-        <td style="text-align:right;color:${rentColor}">${rentTxt}</td>
-        <td style="text-align:right;color:${rentColor}">${pctTxt}</td>
+        <td class="money" style="text-align:right;font-weight:600">${M(sym+numFmt(r.saldoTotal))}</td>
+        <td class="money" style="text-align:right;color:${rentColor}">${rentTxt}</td>
+        <td class="money" style="text-align:right;color:${rentColor}">${pctTxt}</td>
         <td style="text-align:right"><span style="cursor:pointer" onclick="abrirAFPSaldoModal('${r.id}')" title="Editar">✏</span></td>
       </tr>`;
     }).join('') : '';
@@ -32594,9 +32644,9 @@ function renderAFP(){
       let rentTxt='';
       if(fin.rentabilidad!=null && ini.rentabilidad!=null){
         const rentPeriodo=fin.rentabilidad-ini.rentabilidad;
-        rentTxt=` · Rentabilidad generada en el periodo: <b style="color:var(--${rentPeriodo>=0?'green':'red'})">${rentPeriodo>=0?'+':'-'}S/ ${numFmt(Math.abs(rentPeriodo))}</b>`;
+        rentTxt=` · Rentabilidad generada en el periodo: <b class="money" style="color:var(--${rentPeriodo>=0?'green':'red'})">${rentPeriodo>=0?'+':'-'}S/ ${M(numFmt(Math.abs(rentPeriodo)))}</b>`;
       }
-      totalesEl.innerHTML=`Saldo: S/ ${numFmt(ini.saldoTotal)} (${ini.fecha}) → S/ ${numFmt(fin.saldoTotal)} (${fin.fecha})${chip}${rentTxt}`;
+      totalesEl.innerHTML=`Saldo: <span class="money">S/ ${M(numFmt(ini.saldoTotal))}</span> (${ini.fecha}) → <span class="money">S/ ${M(numFmt(fin.saldoTotal))}</span> (${fin.fecha})${chip}${rentTxt}`;
     }
   } else if(ctx){
     document.getElementById('afp-chart-legend').innerHTML='';
@@ -32758,11 +32808,11 @@ function abrirHistorialPrecioCompra(id){
     let cambio='';
     if(anterior){
       const diff=h.precio-anterior.precio;
-      if(diff!==0) cambio=`<span style="color:${diff>0?'var(--red)':'var(--green)'};font-size:10px;margin-left:6px">${diff>0?'▲':'▼'} ${sym}${numFmt(diff)}</span>`;
+      if(diff!==0) cambio=`<span class="money" style="color:${diff>0?'var(--red)':'var(--green)'};font-size:10px;margin-left:6px">${diff>0?'▲':'▼'} ${sym}${M(numFmt(diff))}</span>`;
     }
     return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
       <span style="font-size:12px;color:var(--text3)">${fmtFechaCorta(h.fecha)}</span>
-      <span style="font-size:13px;font-weight:600">${sym}${numFmt(h.precio)}${cambio}</span>
+      <span class="money" style="font-size:13px;font-weight:600">${sym}${M(numFmt(h.precio))}${cambio}</span>
     </div>`;
   }).join('') : '<div style="font-size:11px;color:var(--text3)">Sin historial.</div>';
   document.getElementById('cp-historial-overlay').classList.add('open');
@@ -32909,9 +32959,9 @@ function renderListaCompras(){
   const totalDeseado=deseados.reduce((s,x)=>s+getUltimoPrecio(x)*(x.moneda==='USD'?(state.tc?state.tc.venta:1):1),0);
   const totalComprado=[...enCamino,...entregados].reduce((s,x)=>s+(x.montoComprado||getUltimoPrecio(x))*(x.moneda==='USD'?(state.tc?state.tc.venta:1):1),0);
   document.getElementById('compras-summary').innerHTML=`
-    <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">DESEADOS</div><div class="dash-kpi-val">${deseados.length}</div><div class="dash-kpi-sub">≈ S/ ${numFmt(totalDeseado)}</div></div>
+    <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">DESEADOS</div><div class="dash-kpi-val">${deseados.length}</div><div class="dash-kpi-sub money">≈ S/ ${M(numFmt(totalDeseado))}</div></div>
     <div class="dash-kpi kpi-amber"><div class="dash-kpi-label">EN CAMINO</div><div class="dash-kpi-val">${enCamino.length}</div><div class="dash-kpi-sub">🚚 por llegar</div></div>
-    <div class="dash-kpi kpi-green"><div class="dash-kpi-label">ENTREGADOS</div><div class="dash-kpi-val">${entregados.length}</div><div class="dash-kpi-sub">≈ S/ ${numFmt(totalComprado)}</div></div>
+    <div class="dash-kpi kpi-green"><div class="dash-kpi-label">ENTREGADOS</div><div class="dash-kpi-val">${entregados.length}</div><div class="dash-kpi-sub money">≈ S/ ${M(numFmt(totalComprado))}</div></div>
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">TOTAL EN LA LISTA</div><div class="dash-kpi-val">${items.length}</div><div class="dash-kpi-sub">artículos</div></div>
   `;
   ['all','deseado','en_camino','entregado'].forEach(f=>{
@@ -32941,7 +32991,7 @@ function renderListaCompras(){
     const yaLlego=esComprado && !!item.fechaLlegada;
     const hist=item.historialPrecio||[];
     const cambio = hist.length>1 ? (hist[hist.length-1].precio - hist[hist.length-2].precio) : 0;
-    const cambioTxt = cambio!==0 ? `<span style="font-size:10px;color:${cambio>0?'var(--red)':'var(--green)'}">${cambio>0?'▲':'▼'} ${sym}${numFmt(cambio)} vs. anterior</span>` : '';
+    const cambioTxt = cambio!==0 ? `<span class="money" style="font-size:10px;color:${cambio>0?'var(--red)':'var(--green)'}">${cambio>0?'▲':'▼'} ${sym}${M(numFmt(cambio))} vs. anterior</span>` : '';
     const dias = esComprado ? diasTranscurridosCompra(item) : null;
     // Mientras está en camino, se resalta en naranja/rojo pasados ciertos
     // días — puede ser señal de que algo se demoró más de lo normal.
@@ -32961,7 +33011,7 @@ function renderListaCompras(){
           ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener" class="cp-row-name" title="Abrir enlace del producto">${escapeHtml(item.nombre)} <span style="font-size:9px;color:var(--accent)">↗</span></a>`
           : `<div class="cp-row-name" title="${escapeHtml(item.nombre)}">${escapeHtml(item.nombre)}</div>`}
         ${badgeHtml}
-        <div class="cp-row-precio">${sym} ${numFmt(precio)}</div>
+        <div class="cp-row-precio">${sym} ${M(numFmt(precio))}</div>
         <div class="cp-row-dias" style="color:${diasColor}">${esComprado?(yaLlego?`📦 ${dias}d total`:`⏱ ${dias}d`):'—'}</div>
         ${item.linkSeguimiento?`<a href="${escapeHtml(item.linkSeguimiento)}" target="_blank" rel="noopener" title="Ver seguimiento" style="font-size:13px;flex-shrink:0;text-decoration:none">📍</a>`:''}
         <div class="cp-row-actions">
@@ -33023,7 +33073,7 @@ function renderListaCompras(){
         ${badgeHtml}
       </div>
       <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-        <div style="font-size:20px;font-weight:700">${sym} ${numFmt(precio)}</div>
+        <div class="money" style="font-size:20px;font-weight:700">${sym} ${M(numFmt(precio))}</div>
         ${cambioTxt}
       </div>
       ${item.notas?`<div style="font-size:11px;color:var(--text3)">${escapeHtml(item.notas)}</div>`:''}
@@ -33140,7 +33190,7 @@ function renderAprobacionesBanco(){
       <div class="pb-icon">${iconoTipo}</div>
       <div class="pb-info">
         <div class="pb-info-top">
-          <span class="pb-monto" style="color:${esIngreso?'var(--green)':'var(--text)'}">${sym} ${numFmt(p.monto)}</span>
+          <span class="pb-monto" style="color:${esIngreso?'var(--green)':'var(--text)'}">${sym} ${M(numFmt(p.monto))}</span>
           <span class="pb-quien">${escapeHtml(p.descripcion||'Sin nombre')}${ubicPinHtml('pb',p.id,p.ubicacion)}</span>
           <span class="cp-badge ${esIngreso?'entregado':'en-camino'}">${esIngreso?'Ingreso':'Gasto'}</span>
         </div>
@@ -33388,7 +33438,7 @@ function aprobarRapido(id){
   document.getElementById('pbq-resumen').innerHTML=
     `<div>${p.tipoMovimiento==='ingreso'?'⬆️ <b>Ingreso</b>':'⬇️ <b>Gasto</b>'} · ${escapeHtml(p.banco||'')}</div>`+
     `<div>📝 ${escapeHtml(p.descripcion||'Sin nombre')}</div>`+
-    `<div>💰 <b>${sym} ${numFmt(p.monto)}</b></div>`+
+    `<div class="money">💰 <b>${sym} ${M(numFmt(p.monto))}</b></div>`+
     `<div>${resuelto.tipo==='tarjeta'?'💳':'🏦'} Va a: <b>${escapeHtml(resuelto.label)}</b> ${resuelto.tipo==='tarjeta'?'(tarjeta)':'(cuenta)'}</div>`+
     `<div>📅 ${fmtFechaCorta(p.fecha)}${hTxt?' · 🕐 '+escapeHtml(hTxt):''}</div>`;
   const dup=buscarPosibleDuplicado(p.fecha, p.monto);
@@ -35272,6 +35322,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+"v": "v2.62.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🆕 Ocultar cifras ahora tiene 4 formas de tapar los montos — además del texto \"••••\" de siempre, puedes elegir Difuminado (con nivel ajustable: Suave/Medio/Fuerte/Muy fuerte), \"Vidrio esmerilado 🔒\" (un chip translúcido con candado) o Barras (el mismo look de los esqueletos de carga, pero sobre un monto real). Se activa desde el ícono 👁 de arriba o Ctrl/Cmd+Shift+H, y el estilo (y nivel de difuminado) se elige en Config → Apariencia. En Difuminado, Vidrio esmerilado y Barras el monto real sigue ahí debajo — se puede espiar un momento pasando el mouse por encima, sin apagar el modo privacidad."
+  ]
+ },
  {
   "v": "v2.60.8",
   "fecha": "05/12/26",
@@ -39084,7 +39141,7 @@ if(state.projGoals){
     <div class="field"><label>Fecha exacta <span style="font-size:10px;color:var(--text3)">(se sugiere sola, pero la puedes cambiar)</span></label><input id="pf-registrar-fecha" type="date"></div>
     <div id="pf-registrar-warn" style="display:none;font-size:11px;color:var(--amber);margin-bottom:10px">⚠️ Ya habías registrado un pago para ese mes. Si continúas, se reemplaza por este nuevo.</div>
     <div id="pf-registrar-base-wrap" style="display:none">
-      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Monto base: <strong id="pf-registrar-base-monto">S/ 0.00</strong></div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Monto base: <strong class="money" id="pf-registrar-base-monto">S/ 0.00</strong></div>
       <div id="pf-registrar-descuentos-list" style="margin-bottom:8px"></div>
       <div style="display:flex;gap:6px;margin-bottom:10px">
         <input id="pf-desc-concepto" type="text" placeholder="Concepto (ej. Zapatos)" style="flex:2;font-size:12px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:6px 8px;min-width:0">
@@ -39093,7 +39150,7 @@ if(state.projGoals){
       </div>
       <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:14px">
         <span>A pagar final:</span>
-        <span id="pf-registrar-total">S/ 0.00</span>
+        <span class="money" id="pf-registrar-total">S/ 0.00</span>
       </div>
     </div>
     <div class="field" id="pf-registrar-monto-wrap"><label>Monto</label><input id="pf-registrar-monto" type="number" step="0.01" placeholder="0.00"></div>
