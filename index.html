@@ -4933,9 +4933,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.63.0';
-const APP_VERSION_DATE = '06/12/26 - 14:16'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🗂️ El menú de Config (⚙) se reorganizó para ser más fácil de ubicar: la sección "Apariencia", que tenía más de 20 ajustes mezclados, ahora está dividida en tarjetas por tema — Perfil, Apariencia, Privacidad, Navegación y Accesos, Avisos y reportes, Finanzas, Datos, Seguridad y accesos, Actividad y versión, y Zona de peligro. Ningún ajuste cambió de comportamiento, solo de ubicación.';
+const APP_VERSION = 'v2.64.0';
+const APP_VERSION_DATE = '06/12/26 - 14:29'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 El historial de un Pago/Ingreso Frecuente (📅, al costado de cada uno en la lista) ahora muestra la fecha exacta en la que se registró cada mes pagado, junto al monto (ej. "✅ S/ 1,237.38 (14/11/26)") — antes solo se veía el monto, sin saber qué día se hizo. Aplica a los 3 tipos de frecuencia (mensual, semestral y anual) y también sale así en la exportación a imagen o Excel.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -26005,7 +26005,7 @@ function openPFHistorial(id){
       const esAntesDeCrear=y<anioOrigen;
       if(reg){
         pagadosCount++; aplicablesCount++;
-        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}`;
+        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+fmtFechaCorta(reg.fecha)+')':''}`;
         filas.push({label,estado,color:'#3ec96e',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px">${label}</span>
@@ -26066,7 +26066,7 @@ function openPFHistorial(id){
       aplicablesCount++;
       if(reg){
         pagadosCount++;
-        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+reg.fecha+')':''}`;
+        const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+fmtFechaCorta(reg.fecha)+')':''}`;
         filas.push({label,estado,color:'#3ec96e',detalle:null});
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
           <span style="font-size:12px">${label}</span>
@@ -26135,7 +26135,7 @@ function openPFHistorial(id){
             Base ${sym} ${numFmtSigned(reg.montoBase,2)} − ${reg.deducciones.map(d=>`${escapeHtml(d.concepto)} (${sym} ${numFmtSigned(d.monto,2)}${d.fecha?' · '+fmtFechaCorta(d.fecha):''})`).join(', ')}
           </div>`
         : '';
-      const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}`;
+      const estado=`✅ ${sym} ${numFmtSigned(reg.monto,2)}${reg.fecha?' ('+fmtFechaCorta(reg.fecha)+')':''}`;
       filas.push({label,estado,color:'#3ec96e',detalle:detalleTxt});
       return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between">
@@ -35343,7 +35343,14 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
-"v": "v2.63.0",
+"v": "v2.64.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🆕 El historial de un Pago/Ingreso Frecuente (📅 al costado de cada uno) ahora muestra la fecha exacta de cada mes pagado, junto al monto (ej. \"✅ S/ 1,237.38 (14/11/26)\") — antes solo aparecía el monto, sin indicar qué día se registró. Aplica a los 3 tipos de frecuencia (mensual, semestral, anual) y también en la exportación a imagen o Excel."
+  ]
+ },
+ {
+  "v": "v2.63.0",
   "fecha": "06/12/26",
   "cambios": [
    "🗂️ El menú de Config (⚙) se reorganizó para ubicar todo más fácil. La sección \"Apariencia\" tenía más de 20 ajustes distintos mezclados (perfil, tema, privacidad, accesos rápidos, notificaciones...) y ahora está dividida en tarjetas por tema: Perfil (nombre, saludo, avatar, foto), Apariencia (tema, temas predefinidos, color de acento, fondo, chat IA), Privacidad (Ocultar cifras y su nivel de difuminado), Navegación y Accesos (orden del menú, accesos rápidos, vistas favoritas, números compactos, relojes mundiales), Avisos y reportes (notificaciones, reportes PDF, resumen del año, país en movimientos), Finanzas, Datos, Seguridad y accesos (ahora unificada en una sola tarjeta), Actividad y versión, y Zona de peligro. Ningún ajuste cambió de comportamiento, solo de ubicación."
