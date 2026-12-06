@@ -943,6 +943,20 @@ body.compact-mode .btn,body.compact-mode .config-action-btn{padding:4px 9px!impo
    el modo (solo en mouse; en celular se apaga con el mismo botón/atajo). */
 body.privacy-blur-active [style*="var(--mono)"]{filter:blur(5px);transition:filter .15s;}
 body.privacy-blur-active [style*="var(--mono)"]:hover{filter:none;}
+/* Modo privacidad — estilo "Vidrio esmerilado" (06/12/26): un chip
+   translúcido con 🔒 se dibuja ENCIMA del monto (que sigue intacto debajo,
+   sin tocarle el color) con un ::after posicionado absoluto — mismo truco de
+   selector por substring que "Difuminado". Al :hover el chip se desvanece y
+   aparece el monto real, igual que en "Difuminado". */
+body.privacy-glass-active [style*="var(--mono)"]{position:relative;}
+body.privacy-glass-active [style*="var(--mono)"]::after{content:'🔒';position:absolute;inset:-3px -5px;display:flex;align-items:center;justify-content:center;font-size:.85em;color:var(--text3);background:var(--bg4);border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:opacity .15s;}
+body.privacy-glass-active [style*="var(--mono)"]:hover::after{opacity:0;pointer-events:none;}
+/* Modo privacidad — estilo "Barras" (06/12/26): mismo look que los
+   esqueletos de carga de la app (.skeleton/skelShine), pero dibujado encima
+   de un monto real con el mismo truco de ::after + selector por substring. */
+body.privacy-barras-active [style*="var(--mono)"]{position:relative;}
+body.privacy-barras-active [style*="var(--mono)"]::after{content:'';position:absolute;inset:-2px -3px;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:skelShine 1.3s ease-in-out infinite;transition:opacity .15s;}
+body.privacy-barras-active [style*="var(--mono)"]:hover::after{opacity:0;pointer-events:none;}
 
 /* Modo Simple (26/11/26) — vista reducida a lo fundamental (saldo,
    movimientos recientes, categorías) para que un adulto mayor la entienda
@@ -1751,6 +1765,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <select id="cfg-privacy-style" onchange="setPrivacyStyle(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px">
                 <option value="texto">Texto "••••"</option>
                 <option value="blur">Difuminado</option>
+                <option value="glass">Vidrio esmerilado 🔒</option>
+                <option value="barras">Barras</option>
               </select>
               <button class="config-action-btn neutral" onclick="toggleHide()">👁 Ocultar / Mostrar</button>
             </div>
@@ -4888,9 +4904,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.66.0';
-const APP_VERSION_DATE = '05/12/26 - 13:38'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 SOLO BETA: primera versión del modo sin internet — instala la app (Compartir → Añadir a inicio) y podrás abrirla aunque no tengas conexión, viendo los últimos datos guardados. En Config → Datos hay un botón "Borrar caché" por si alguna vez se queda pegada en una versión vieja.';
+const APP_VERSION = 'v2.67.0';
+const APP_VERSION_DATE = '06/12/26 - 12:12'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🆕 SOLO BETA: 2 estilos nuevos para "Ocultar cifras" (Config → Datos) — "Vidrio esmerilado 🔒" y "Barras", además de Texto y Difuminado que ya existían. Igual que Difuminado, el monto real queda debajo y se puede espiar pasando el mouse por encima.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7793,7 +7809,14 @@ function mostrarAvisoWidgetsOcultos(){
 // toggle a otro (se reiniciaba en falso al recargar), no tenía atajo de
 // teclado y solo tenía un estilo (texto "••••"). Se agregan las 3 cosas sin
 // tocar cómo funcionaba antes para quien no las usa.
-let hiddenStyle='texto'; // 'texto' (••••, como siempre) | 'blur' (difumina los montos, mismo valor real debajo)
+let hiddenStyle='texto'; // 'texto' (••••, como siempre) | 'blur' | 'glass' (vidrio esmerilado) | 'barras' — estos 3 últimos dejan el monto real intacto en el DOM y lo tapan con CSS (mismo valor real debajo, se puede espiar con :hover)
+const PRIVACY_STYLES_CSS=['blur','glass','barras']; // estilos que se implementan con una clase en <body> (ver privacy-*-active en el CSS) — 'texto' es aparte, lo maneja M()
+// Prende/apaga en <body> la clase CSS que corresponde al estilo elegido
+// (ninguna si el modo privacidad está apagado, o si el estilo es 'texto').
+function aplicarClasePrivacidad(){
+  const activo = hiddenMode && PRIVACY_STYLES_CSS.includes(hiddenStyle);
+  PRIVACY_STYLES_CSS.forEach(s=>document.body.classList.toggle('privacy-'+s+'-active', activo && hiddenStyle===s));
+}
 function toggleHide(){
   hiddenMode=!hiddenMode;
   localStorage.setItem('miguel_mf_hidden_mode', hiddenMode?'1':'0');
@@ -7802,13 +7825,13 @@ function toggleHide(){
     btn.textContent=hiddenMode?'🙈':'👁';
     btn.classList.toggle('hidden-active',hiddenMode);
   }
-  document.body.classList.toggle('privacy-blur-active', hiddenMode && hiddenStyle==='blur');
+  aplicarClasePrivacidad();
   render();
 }
 function setPrivacyStyle(style){
-  hiddenStyle = style==='blur' ? 'blur' : 'texto';
+  hiddenStyle = (style==='texto'||PRIVACY_STYLES_CSS.includes(style)) ? style : 'texto';
   localStorage.setItem('miguel_mf_privacy_style', hiddenStyle);
-  document.body.classList.toggle('privacy-blur-active', hiddenMode && hiddenStyle==='blur');
+  aplicarClasePrivacidad();
   const sel=document.getElementById('cfg-privacy-style');
   if(sel) sel.value=hiddenStyle;
   if(hiddenMode) render();
@@ -7817,15 +7840,16 @@ function setPrivacyStyle(style){
 // recuerda si lo dejaste activado la última vez, en vez de siempre empezar
 // visible.
 function loadHiddenMode(){
-  hiddenStyle = localStorage.getItem('miguel_mf_privacy_style')==='blur' ? 'blur' : 'texto';
+  const guardado=localStorage.getItem('miguel_mf_privacy_style');
+  hiddenStyle = (guardado==='texto'||PRIVACY_STYLES_CSS.includes(guardado)) ? guardado : 'texto';
   const sel=document.getElementById('cfg-privacy-style');
   if(sel) sel.value=hiddenStyle;
   if(localStorage.getItem('miguel_mf_hidden_mode')==='1'){
     hiddenMode=true;
     const btn=document.getElementById('eye-btn');
     if(btn){ btn.textContent='🙈'; btn.classList.add('hidden-active'); }
-    document.body.classList.toggle('privacy-blur-active', hiddenStyle==='blur');
   }
+  aplicarClasePrivacidad();
 }
 // Atajo de teclado Ctrl/Cmd+Shift+H — en cualquier parte de la app, salvo
 // mientras se escribe dentro de un campo de texto.
@@ -35419,6 +35443,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.67.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🆕 SOLO BETA: 2 estilos nuevos para \"Ocultar cifras\" — en Config → Datos, el selector junto al botón 👁 ahora tiene 4 opciones: Texto \"••••\" (el de siempre), Difuminado, \"Vidrio esmerilado 🔒\" (un chip translúcido con candado sobre el monto) y \"Barras\" (el mismo look de los esqueletos de carga que ya usa la app, pero sobre un monto real). Igual que Difuminado, en Vidrio esmerilado y Barras el monto real sigue ahí debajo — se puede espiar un momento pasando el mouse por encima, sin apagar el modo privacidad."
+  ]
+ },
  {
   "v": "v2.66.0",
   "fecha": "05/12/26",
