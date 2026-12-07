@@ -1151,11 +1151,23 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .tcx-cv{position:relative;height:300px;}
 .tcx-cv canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important;}
 @media(max-width:700px){.tcx-stats{grid-template-columns:repeat(2,1fr);}.tcx-cv{height:230px;}}
-.tct-table{width:100%;border-collapse:collapse;font-size:11px;min-width:1400px;}
+.tct-table{width:100%;border-collapse:collapse;font-size:11px;min-width:1100px;}
 .tct-table th{padding:6px 8px;text-align:center;white-space:nowrap;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
 .tct-table td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;font-family:var(--mono);white-space:nowrap;}
-.tct-table tr:hover td{background:var(--bg3);}
+.tct-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.015);}
+.tct-table tr:hover td{background:var(--bg3)!important;}
 .tct-group-header{color:#fff!important;font-weight:700;padding:7px 8px!important;}
+/* Rediseño 07/12/26 — Fecha y Ahorro quedan fijas (sticky) al deslizar la
+   tabla hacia la derecha, para no perder la referencia de qué fila estás
+   viendo. El ancho de la 1ª columna se mide en JS (ver tcFit10) porque
+   varía según el tamaño de fecha mostrado. El fondo va con !important
+   porque si no, la regla del zebrado (tbody tr:nth-child(even) td) le gana
+   por especificidad en las filas pares y deja la columna fija semi-
+   transparente, dejando ver el contenido de otras columnas detrás al
+   deslizar. */
+.tct-table td:nth-child(1),.tct-table thead tr:first-child th:nth-child(1){position:sticky;left:0;z-index:2;background:var(--bg2)!important;}
+.tct-table td:nth-child(2),.tct-table thead tr:first-child th:nth-child(2){position:sticky;left:var(--tct-col1-w,92px);z-index:2;background:var(--bg2)!important;border-right:2px solid var(--border2);}
+.tct-table thead tr:first-child th:nth-child(1),.tct-table thead tr:first-child th:nth-child(2){z-index:4!important;}
 .chart-line-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:14px;background:var(--bg3);border:1px solid var(--border2);font-size:11px;cursor:pointer;user-select:none;transition:opacity .15s;}
 .chart-line-pill.off{opacity:.35;}
 .chart-line-pill .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
@@ -4977,8 +4989,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.71.0';
-const APP_VERSION_DATE = '06/12/26 - 20:00'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.72.0';
+const APP_VERSION_DATE = '07/12/26 - 18:30'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta ("⚠ Zona de peligro") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible (el cálculo de su alto máximo no coincidía con dónde empezaba realmente). Ahora el alto se calcula en base a la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra.';
 
 // ══════════════════════════════════════════════════════
@@ -29206,9 +29218,17 @@ function renderTCResumen(rows, empresas){
     ? `🏆 Mejor tipo de cambio histórico: ${histCompra?`<b>compra ${histCompra.valor}</b> (${escapeHtml(histCompra.empresa.nombre)}, ${fmtFecha(histCompra.fecha)})`:'—'}${histCompra&&histVenta?' · ':''}${histVenta?`<b>venta ${histVenta.valor}</b> (${escapeHtml(histVenta.empresa.nombre)}, ${fmtFecha(histVenta.fecha)})`:''}`
     : '';
 
+  // Rediseño 07/12/26: este cálculo compuesto ("compra aquí y vuelve a
+  // vender allá") antes vivía en las columnas "MEJOR VENTA → M.MONTO" de la
+  // tabla, que se quitaron. Se conserva aquí en el resumen para no perder
+  // el dato, en vez de como una columna más que obligaba a deslizar.
+  const lineaVuelta = (rUltima.mejorCompra && rUltima.mejorVenta && rUltima.mejorVenta.monto)
+    ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>.`
+    : '';
+
   el.style.display='block';
   el.style.cssText='display:block;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;line-height:1.6';
-  el.innerHTML=`<div>${lineaUltima}</div>${lineaHistorica?`<div style="margin-top:4px;color:var(--text2)">${lineaHistorica}</div>`:''}`;
+  el.innerHTML=`<div>${lineaUltima}</div>${lineaHistorica?`<div style="margin-top:4px;color:var(--text2)">${lineaHistorica}</div>`:''}${lineaVuelta?`<div style="margin-top:4px;color:var(--text3)">${lineaVuelta}</div>`:''}`;
 }
 function renderTCTracker(){
   const empresas = state.tcEmpresas || [];
@@ -29224,7 +29244,7 @@ function renderTCTracker(){
   renderTCResumen(rows, empresas);
 
   if(!rows.length){
-    const totalCols = 2 + empresas.length*3 + 2 + 3 + 1;
+    const totalCols = 2 + empresas.length*3 + 1;
     tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center;color:var(--text3);padding:24px;font-size:12px">
       Sin registros. Agrega una fecha con el botón de arriba.</td></tr>`;
     renderTcOperaciones();
@@ -29237,29 +29257,29 @@ function renderTCTracker(){
     const empresaCells = empresas.map(e=>{
       const rate = (row.rates && row.rates[e.id]) || {};
       const monto = r.montoPorEmpresa[e.id];
+      // Rediseño 07/12/26: en vez de columnas aparte "Mejor Compra"/"Mejor
+      // Venta" al final (que obligaban a deslizar toda la tabla para ver
+      // quién ganaba), la celda ganadora se resalta aquí mismo con un aro
+      // del color de su propia empresa.
+      const esMejorCompra = r.mejorCompra && r.mejorCompra.empresa.id===e.id; // su venta es la más barata
+      const esMejorVenta  = r.mejorVenta  && r.mejorVenta.empresa.id===e.id;  // su compra es la más alta
+      const tdCompra = esMejorVenta  ? ` style="background:${e.color}22;box-shadow:inset 0 0 0 1px ${e.color};border-radius:6px"` : '';
+      const tdVenta  = esMejorCompra ? ` style="background:${e.color}22;box-shadow:inset 0 0 0 1px ${e.color};border-radius:6px"` : '';
+      const inpCompra = esMejorVenta  ? ` style="color:${e.color};font-weight:700"` : '';
+      const inpVenta  = esMejorCompra ? ` style="color:${e.color};font-weight:700"` : '';
       return `
-        <td><input class="tct-inp" type="number" step="0.0001" value="${rate.compra||''}" placeholder="Compra"
+        <td${tdCompra}><input class="tct-inp" type="number" step="0.0001" value="${rate.compra||''}" placeholder="Compra"${inpCompra}
           onchange="updateTCTrackerField('${row.id}','${e.id}','compra',this.value)"></td>
-        <td><input class="tct-inp" type="number" step="0.0001" value="${rate.venta||''}" placeholder="Venta"
+        <td${tdVenta}><input class="tct-inp" type="number" step="0.0001" value="${rate.venta||''}" placeholder="Venta"${inpVenta}
           onchange="updateTCTrackerField('${row.id}','${e.id}','venta',this.value)"></td>
         <td class="tct-monto">${tctFmtUSD(monto)}</td>`;
     }).join('');
-
-    const mcEmpresaLabel = r.mejorCompra ? r.mejorCompra.empresa.nombre : '—';
-    const mcColor        = r.mejorCompra ? r.mejorCompra.empresa.color  : 'var(--text3)';
-    const mvEmpresaLabel = r.mejorVenta  ? r.mejorVenta.empresa.nombre  : '—';
-    const mvColor        = r.mejorVenta  ? r.mejorVenta.empresa.color   : 'var(--text3)';
 
     return `<tr id="tct-row-${row.id}">
       <td><input class="tct-inp date-inp" type="date" value="${row.fecha||''}"
         onchange="updateTCTrackerDate('${row.id}',this.value)"></td>
       <td style="color:var(--purple);font-weight:600">${tctFmtSoles(ahorroActual)}</td>
       ${empresaCells}
-      <td class="tct-best-cell" style="color:${mcColor}">${mcEmpresaLabel}</td>
-      <td class="tct-monto" style="color:var(--green)">${tctFmtUSD(r.mejorCompra?r.mejorCompra.monto:null)}</td>
-      <td class="tct-best-cell" style="color:${mvColor}">${mvEmpresaLabel}</td>
-      <td>${tctFmtTC(r.mejorVenta?r.mejorVenta.tc:null)}</td>
-      <td class="tct-monto" style="color:var(--accent)">${tctFmtSoles(r.mejorVenta?r.mejorVenta.monto:null)}</td>
       <td><button onclick="deleteTCTrackerRow('${row.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:13px">✕</button></td>
     </tr>`;
   }).join('');
@@ -29285,17 +29305,32 @@ function tcFit10(){
   };
   fit(document.querySelector('#page-tc-tracker .tct-table'),document.querySelector('#page-tc-tracker .tct-table-wrap'));
   fit(document.getElementById('tcop-table'),document.getElementById('tcop-wrap'));
+  // La 2ª columna fija (AHORRO) necesita su "left" exacto, igual al ancho
+  // real ya renderizado de la 1ª columna (FECHA) — ese ancho varía según el
+  // formato de fecha, así que se mide en vez de asumir un valor fijo.
+  const tctTable=document.querySelector('#page-tc-tracker .tct-table');
+  const tctWrap=document.querySelector('#page-tc-tracker .tct-table-wrap');
+  if(tctTable && tctWrap){
+    const firstCell=tctTable.querySelector('tbody tr td:first-child') || tctTable.querySelector('thead tr:first-child th:first-child');
+    if(firstCell && firstCell.getBoundingClientRect().width){
+      tctWrap.style.setProperty('--tct-col1-w',Math.ceil(firstCell.getBoundingClientRect().width)+'px');
+    }
+  }
 }
 
 function renderTCTrackerHeader(empresas){
   const thead = document.getElementById('tct-thead');
   if(!thead) return;
+  // Rediseño 07/12/26: se quitaron las columnas "MEJOR COMPRA"/"MEJOR VENTA"
+  // — esa misma información ahora se ve directamente resaltada (con un aro
+  // del color de la empresa) en la celda ganadora de cada columna, más abajo
+  // en renderTCTracker(). El resumen de texto (renderTCResumen) ya decía
+  // cuál es la mejor opción, así que ya no hacía falta repetirlo en 5
+  // columnas aparte al final de una tabla que obligaba a deslizar mucho.
   const groupRow = `<tr>
     <th rowspan="2" style="background:var(--bg3);color:var(--text3)">FECHA</th>
     <th rowspan="2" style="background:var(--bg3);color:var(--text3)">AHORRO</th>
     ${empresas.map(e=>`<th colspan="3" class="tct-group-header" style="background:${e.color}">${escapeHtml(e.nombre)}</th>`).join('')}
-    <th colspan="2" class="tct-group-header" style="background:#0d9488">MEJOR COMPRA</th>
-    <th colspan="3" class="tct-group-header" style="background:#6d28d9">MEJOR VENTA</th>
     <th rowspan="2" style="background:var(--bg3)"></th>
   </tr>`;
   const subRow = `<tr>
@@ -29303,11 +29338,6 @@ function renderTCTrackerHeader(empresas){
       <th class="tct-sub-header">COMPRA</th>
       <th class="tct-sub-header">VENTA</th>
       <th class="tct-sub-header">MONTO</th>`).join('')}
-    <th class="tct-sub-header">M.EMPRESA</th>
-    <th class="tct-sub-header">M.MONTO</th>
-    <th class="tct-sub-header">M.EMPRESA</th>
-    <th class="tct-sub-header">M.TC</th>
-    <th class="tct-sub-header">M.MONTO</th>
   </tr>`;
   thead.innerHTML = groupRow + subRow;
 }
@@ -35612,6 +35642,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.72.0",
+  "fecha": "07/12/26",
+  "cambios": [
+   "🎨 Rediseño de la tabla del Comparador de Tipo de Cambio: se quitaron las columnas \"Mejor Compra\"/\"Mejor Venta\" al final (obligaban a deslizar toda la tabla para verlas) — ahora la celda ganadora se resalta directamente dentro de la columna de cada casa de cambio, con un aro de su propio color. Fecha y Ahorro quedan fijas al deslizar hacia la derecha para no perder la referencia de la fila, y el resumen de arriba ahora también indica cuánto terminarías con soles si compras en la mejor casa y vuelves a vender en la mejor casa.",
+   "🐛 De paso, se corrigió que esas columnas fijas se veían semi-transparentes (dejando ver texto de otras columnas por detrás) en las filas pares, por una regla de \"cebra\" de la tabla que les ganaba por especificidad CSS."
+  ]
+ },
  {
   "v": "v2.71.0",
   "fecha": "06/12/26",
