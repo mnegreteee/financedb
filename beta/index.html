@@ -4935,9 +4935,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.69.0';
-const APP_VERSION_DATE = '06/12/26 - 14:49'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 Cuando un movimiento bancario pendiente (ej. Pibank) puede ir a más de una cuenta tuya y el correo del banco no especifica cuál, "Aprobar rápido" ahora te deja elegir la cuenta correcta antes de confirmar, en vez de asumir una por defecto en silencio. La lista de Aprobaciones también marca con ⚠ los movimientos ambiguos.';
+const APP_VERSION = 'v2.70.0';
+const APP_VERSION_DATE = '06/12/26 - 19:14'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo — quedaba "abierto" por dentro pero invisible. La causa: el panel vive dentro de la franja de íconos superior, que en celular se puede deslizar de lado a lado (overflow horizontal), y Safari a veces atrapa el panel dentro de esa franja en vez de dejarlo cubrir toda la pantalla. Ahora, al abrirse en celular, el panel se saca temporalmente de ahí para que siempre se vea completo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -16119,6 +16119,7 @@ let delSelectedMonths = new Set();
 function toggleConfig(e){
   e.stopPropagation();
   const dd = document.getElementById('config-dropdown');
+  const wrap = document.getElementById('config-wrap');
   const isOpen = dd.classList.contains('open');
   dd.classList.toggle('open', !isOpen);
   document.getElementById('config-arrow').textContent = !isOpen ? '▴' : '▾';
@@ -16128,10 +16129,20 @@ function toggleConfig(e){
   // "+ Agregar" queda a su derecha), el panel terminaba abriéndose fuera de
   // la vista por la izquierda, con el texto cortado a la mitad.
   if(!isOpen && window.innerWidth<=600){
+    // El botón vive dentro de .nav-right, que en móvil tiene overflow-x:auto +
+    // -webkit-overflow-scrolling:touch (para poder deslizar los íconos). En
+    // iOS Safari eso "atrapa" cualquier descendiente position:fixed dentro de
+    // ese contenedor en vez de dejarlo escapar a toda la pantalla como
+    // debería (bug conocido de WebKit) — el menú queda técnicamente abierto
+    // (display:block) pero invisible, recortado al alto del nav. Se saca el
+    // panel del DOM de .nav-right y se cuelga directo de <body> mientras está
+    // abierto, para que ningún ancestro con overflow lo pueda recortar.
+    if(dd.parentElement!==document.body) document.body.appendChild(dd);
     const navRect=document.querySelector('nav').getBoundingClientRect();
     dd.style.top=(navRect.bottom+6)+'px';
   } else {
     dd.style.top='';
+    if(wrap && dd.parentElement!==wrap) wrap.appendChild(dd);
   }
   // Actualizar TC en el panel
   document.getElementById('cfg-tc-compra').textContent = 'S/ ' + state.tc.compra.toFixed(4);
@@ -16139,13 +16150,18 @@ function toggleConfig(e){
   renderNumerosCompactosBtn();
 }
 function closeConfig(){
-  document.getElementById('config-dropdown').classList.remove('open');
+  const dd = document.getElementById('config-dropdown');
+  const wrap = document.getElementById('config-wrap');
+  dd.classList.remove('open');
   document.getElementById('config-arrow').textContent = '▾';
+  dd.style.top='';
+  if(wrap && dd.parentElement!==wrap) wrap.appendChild(dd);
 }
 // Cerrar al hacer click fuera
 document.addEventListener('click', e => {
   const wrap = document.getElementById('config-wrap');
-  if(wrap && !wrap.contains(e.target)) closeConfig();
+  const dd = document.getElementById('config-dropdown');
+  if(wrap && !wrap.contains(e.target) && !(dd && dd.contains(e.target))) closeConfig();
 });
 
 // ── BORRAR DATOS ──────────────────────────────────────
@@ -35520,6 +35536,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.70.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo — quedaba \"abierto\" por dentro (la flechita cambiaba) pero sin mostrar nada en pantalla. La causa: el panel vive dentro de la franja de íconos superior, que en celular se puede deslizar de lado a lado, y Safari a veces atrapa el panel ahí adentro en vez de dejarlo cubrir toda la pantalla como position:fixed debería. Ahora, al abrirse en celular, el panel se saca temporalmente de esa franja (y regresa a su lugar al cerrarse)."
+  ]
+ },
  {
   "v": "v2.69.0",
   "fecha": "06/12/26",
