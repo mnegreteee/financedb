@@ -971,18 +971,49 @@ body.modo-simple-activo .nav-center{display:none!important;}
 body.modo-simple-activo .nav-right>*:not(#modo-simple-btn){display:none!important;}
 body.modo-simple-activo .fab-add{display:none!important;}
 body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{display:none!important;}
-.ms-mov-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+/* ---- Rediseño 06/12/26: mismo contenido/funciones de siempre, pero con
+   un solo protagonista (el saldo), menos "cajas" compitiendo entre sí, y
+   sin etiquetas en mayúsculas. Ver maqueta revisada con Miguel antes de
+   implementar. ---- */
+.ms-greet{font-size:13px;color:var(--text3);text-align:center;padding-top:2px;}
+.ms-bal-wrap{position:relative;text-align:center;padding:8px 10px 20px;overflow:hidden;}
+.ms-bal-wrap::before{
+  content:'';position:absolute;top:-30px;left:50%;transform:translateX(-50%);
+  width:260px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,var(--ms-glow,rgba(62,201,110,.18)),transparent 70%);
+  pointer-events:none;z-index:0;
+}
+.ms-bal-label{position:relative;font-size:11px;color:var(--text3);margin-bottom:6px;}
+.ms-bal{position:relative;font-family:var(--mono);font-size:38px;font-weight:600;line-height:1.1;}
+.ms-bal-usd{position:relative;font-family:var(--mono);font-size:14px;color:var(--text2);margin-top:4px;}
+.ms-stats{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--card-shadow);overflow:hidden;margin-bottom:10px;}
+.ms-stat{flex:1;padding:11px 6px;text-align:center;border:1px solid transparent;border-right:1px solid var(--border);border-radius:8px;transition:background .15s,border-color .15s;}
+.ms-stat:last-child{border-right:1px solid transparent;}
+.ms-stat-lbl{font-size:9.5px;color:var(--text3);line-height:1.25;min-height:23px;display:flex;align-items:center;justify-content:center;}
+.ms-stat-val{font-family:var(--mono);font-size:13.5px;font-weight:700;margin-top:4px;}
+.ms-actions{display:flex;border-radius:var(--radius);overflow:hidden;margin-bottom:12px;box-shadow:var(--card-shadow);}
+.ms-actions button{flex:1;border:none;color:#fff;font-family:var(--font);font-size:12px;font-weight:700;padding:13px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ms-actions button span{font-size:16px;}
+.ms-actions .ms-act-exp{background:var(--red);}
+.ms-actions .ms-act-inc{background:var(--green);border-left:1px solid rgba(255,255,255,.18);}
+.ms-actions .ms-act-tc{background:var(--purple);border-left:1px solid rgba(255,255,255,.18);}
+.ms-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:14px;margin-bottom:10px;}
+.ms-card h3{font-size:12.5px;font-weight:700;color:var(--text2);margin-bottom:8px;}
+.ms-mov-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);}
 .ms-mov-row:last-child{border-bottom:none;}
-.ms-mov-icon{font-size:20px;flex-shrink:0;width:30px;text-align:center;}
+.ms-mov-accent{width:3px;align-self:stretch;border-radius:3px;flex-shrink:0;}
+.ms-mov-icon{font-size:17px;flex-shrink:0;width:22px;text-align:center;}
 .ms-mov-info{flex:1;min-width:0;}
-.ms-mov-desc{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ms-mov-sub{font-size:11px;color:var(--text3);}
-.ms-mov-amt{font-family:var(--mono);font-size:13px;font-weight:700;flex-shrink:0;}
-.ms-cat-row{display:flex;align-items:center;gap:8px;padding:6px 0;}
-.ms-cat-label{font-size:12px;width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ms-cat-bar-wrap{flex:1;height:8px;background:var(--bg3);border-radius:5px;overflow:hidden;}
+.ms-mov-desc{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ms-mov-sub{font-size:10.5px;color:var(--text3);}
+.ms-mov-amt{font-family:var(--mono);font-size:12.5px;font-weight:700;flex-shrink:0;}
+.ms-cat-row{display:flex;align-items:center;gap:8px;padding:5px 0;}
+.ms-cat-label{font-size:11.5px;width:96px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2);}
+.ms-cat-bar-wrap{flex:1;height:7px;background:var(--bg3);border-radius:5px;overflow:hidden;}
 .ms-cat-bar{height:100%;border-radius:5px;}
-.ms-cat-total{font-family:var(--mono);font-size:12px;font-weight:600;width:72px;text-align:right;flex-shrink:0;}
+.ms-cat-total{font-family:var(--mono);font-size:11.5px;font-weight:600;width:68px;text-align:right;flex-shrink:0;}
+.ms-exit{text-align:center;margin-top:6px;}
+.ms-exit button{background:none;border:none;color:var(--text3);font-family:var(--font);font-size:12.5px;font-weight:600;padding:8px 14px;cursor:pointer;}
 /* Formulario de registro simplificado (reutiliza el modal real de "Nuevo
    movimiento" y su misma lógica de guardado — solo se ocultan campos
    avanzados/opcionales mientras dura el registro desde Modo Simple). */
@@ -992,6 +1023,16 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 #modal-overlay.modo-simple-form #mov-ubic,
 #modal-overlay.modo-simple-form #f-descpf-wrap,
 #modal-overlay.modo-simple-form #f-deuda-wrap{display:none!important;}
+/* Igual que arriba, pero para el formulario de "Consumo con tarjeta"
+   (ver abrirModoSimpleNuevoTarjeta()) — mismo modal y misma lógica de
+   guardado de siempre (saveTCMov()), solo se ocultan campos avanzados. */
+#tc-mov-overlay.modo-simple-form #tc-m-hora-field,
+#tc-mov-overlay.modo-simple-form #tc-m-pagado-wrap,
+#tc-mov-overlay.modo-simple-form #tc-m-nota-field,
+#tc-mov-overlay.modo-simple-form #tcm-ubic,
+#tc-mov-overlay.modo-simple-form #tcm-ubic-cuotas-btn,
+#tc-mov-overlay.modo-simple-form #tc-m-descpf-wrap,
+#tc-mov-overlay.modo-simple-form #tc-m-deuda-wrap{display:none!important;}
 
 /* ══ DEUDAS / PRÉSTAMOS ══ */
 .deuda-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:24px;}
@@ -1110,11 +1151,23 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .tcx-cv{position:relative;height:300px;}
 .tcx-cv canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important;}
 @media(max-width:700px){.tcx-stats{grid-template-columns:repeat(2,1fr);}.tcx-cv{height:230px;}}
-.tct-table{width:100%;border-collapse:collapse;font-size:11px;min-width:1400px;}
+.tct-table{width:100%;border-collapse:collapse;font-size:11px;min-width:1100px;}
 .tct-table th{padding:6px 8px;text-align:center;white-space:nowrap;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
 .tct-table td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;font-family:var(--mono);white-space:nowrap;}
-.tct-table tr:hover td{background:var(--bg3);}
+.tct-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.015);}
+.tct-table tr:hover td{background:var(--bg3)!important;}
 .tct-group-header{color:#fff!important;font-weight:700;padding:7px 8px!important;}
+/* Rediseño 07/12/26 — Fecha y Ahorro quedan fijas (sticky) al deslizar la
+   tabla hacia la derecha, para no perder la referencia de qué fila estás
+   viendo. El ancho de la 1ª columna se mide en JS (ver tcFit10) porque
+   varía según el tamaño de fecha mostrado. El fondo va con !important
+   porque si no, la regla del zebrado (tbody tr:nth-child(even) td) le gana
+   por especificidad en las filas pares y deja la columna fija semi-
+   transparente, dejando ver el contenido de otras columnas detrás al
+   deslizar. */
+.tct-table td:nth-child(1),.tct-table thead tr:first-child th:nth-child(1){position:sticky;left:0;z-index:2;background:var(--bg2)!important;}
+.tct-table td:nth-child(2),.tct-table thead tr:first-child th:nth-child(2){position:sticky;left:var(--tct-col1-w,92px);z-index:2;background:var(--bg2)!important;border-right:2px solid var(--border2);}
+.tct-table thead tr:first-child th:nth-child(1),.tct-table thead tr:first-child th:nth-child(2){z-index:4!important;}
 .chart-line-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:14px;background:var(--bg3);border:1px solid var(--border2);font-size:11px;cursor:pointer;user-select:none;transition:opacity .15s;}
 .chart-line-pill.off{opacity:.35;}
 .chart-line-pill .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
@@ -2243,52 +2296,53 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 <div class="container">
   <div style="max-width:480px;margin:0 auto">
 
-    <div class="card" style="text-align:center">
-      <div id="ms-saludo" style="font-size:16px;font-weight:600;margin-bottom:10px">Hola 👋</div>
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Lo que tienes en tus cuentas</div>
-      <div class="money" id="ms-saldo-pen" style="font-family:var(--mono);font-size:38px;font-weight:600;color:var(--green);line-height:1.1">S/ 0.00</div>
-      <div id="ms-saldo-usd-wrap" style="display:none;margin-top:4px">
-        <span class="money" id="ms-saldo-usd" style="font-family:var(--mono);font-size:16px;color:var(--text2)">$ 0.00</span>
+    <div id="ms-saludo" class="ms-greet">Hola 👋</div>
+    <div class="ms-bal-wrap" id="ms-bal-wrap">
+      <div class="ms-bal-label">Lo que tienes en tus cuentas</div>
+      <div class="money ms-bal" id="ms-saldo-pen">S/ 0.00</div>
+      <div id="ms-saldo-usd-wrap" style="display:none">
+        <span class="money ms-bal-usd" id="ms-saldo-usd">$ 0.00</span>
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
-      <div class="card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Gastado este mes</div>
-        <div class="money" id="ms-stat-gastado" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--red);margin-top:5px">—</div>
+    <div class="ms-stats">
+      <div class="ms-stat">
+        <div class="ms-stat-lbl">Gastado<br>este mes</div>
+        <div class="money ms-stat-val" id="ms-stat-gastado" style="color:var(--red)">—</div>
       </div>
-      <div class="card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Ingresos este mes</div>
-        <div class="money" id="ms-stat-ingresos" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--green);margin-top:5px">—</div>
+      <div class="ms-stat">
+        <div class="ms-stat-lbl">Ingresos<br>este mes</div>
+        <div class="money ms-stat-val" id="ms-stat-ingresos" style="color:var(--green)">—</div>
       </div>
-      <div class="card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Puedes gastar hoy</div>
-        <div class="money" id="ms-stat-hoy" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent);margin-top:5px">—</div>
+      <div class="ms-stat">
+        <div class="ms-stat-lbl">Puedes<br>gastar hoy</div>
+        <div class="money ms-stat-val" id="ms-stat-hoy" style="color:var(--accent)">—</div>
       </div>
-      <div class="card" id="ms-stat-proximo-card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Próximo pago</div>
-        <div id="ms-stat-proximo-nombre" style="font-size:12.5px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
-        <div class="money" id="ms-stat-proximo-monto" style="font-family:var(--mono);font-size:13px;margin-top:2px;font-weight:600"></div>
+      <div class="ms-stat" id="ms-stat-proximo-card">
+        <div class="ms-stat-lbl">Próximo<br>pago</div>
+        <div id="ms-stat-proximo-nombre" style="font-size:11.5px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        <div class="money" id="ms-stat-proximo-monto" style="font-family:var(--mono);font-size:11.5px;margin-top:2px;font-weight:600"></div>
       </div>
     </div>
 
-    <div style="display:flex;gap:10px;margin:0 0 14px">
-      <button class="btn" style="flex:1;padding:16px 8px;font-size:14px;font-weight:600;background:var(--red);color:#fff;border-color:var(--red)" onclick="abrirModoSimpleNuevo('expense')">⬇️<br>Registrar<br>un gasto</button>
-      <button class="btn" style="flex:1;padding:16px 8px;font-size:14px;font-weight:600;background:var(--green);color:#fff;border-color:var(--green)" onclick="abrirModoSimpleNuevo('income')">⬆️<br>Registrar<br>un ingreso</button>
+    <div class="ms-actions">
+      <button class="ms-act-exp" onclick="abrirModoSimpleNuevo('expense')"><span>⬇️</span>Gasto</button>
+      <button class="ms-act-inc" onclick="abrirModoSimpleNuevo('income')"><span>⬆️</span>Ingreso</button>
+      <button class="ms-act-tc" onclick="abrirModoSimpleNuevoTarjeta()"><span>💳</span>Con tarjeta</button>
     </div>
 
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:10px">📋 Tus últimos movimientos</div>
+    <div class="ms-card">
+      <h3>Últimos movimientos</h3>
       <div id="ms-mov-list"></div>
     </div>
 
-    <div class="card">
-      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:10px">🏷️ En qué gastaste este mes</div>
+    <div class="ms-card">
+      <h3>En qué gastaste este mes</h3>
       <div id="ms-cat-list"></div>
     </div>
 
-    <div style="text-align:center;margin:20px 0 10px">
-      <button class="btn" style="padding:10px 18px;font-size:13px" onclick="toggleModoSimple()">↩️ Salir del modo simple</button>
+    <div class="ms-exit">
+      <button onclick="toggleModoSimple()">↩ Salir del modo simple</button>
     </div>
 
   </div>
@@ -3407,7 +3461,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <select id="pbq-cuenta"></select></div>
     <div class="field"><label>🏷️ ¿Qué categoría le pones?</label><select id="pbq-cat"></select>
       <div id="pbq-cat-hint" style="font-size:10px;color:var(--text3);margin-top:4px"></div></div>
-    <div class="field" id="pbq-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="pbq-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="pbq-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="pbq-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -3478,7 +3532,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div class="field"><label>Categoría</label><select id="pbm-cat"></select></div>
     <div class="field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><textarea id="pbm-nota" placeholder="Agrega un comentario o detalle..."></textarea></div>
-    <div class="field" id="pbm-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="pbm-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="pbm-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="pbm-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -4579,7 +4633,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div class="field" id="f-note-field"><label>Nota (opcional)</label><textarea id="f-note" placeholder="Agrega un comentario o detalle..."></textarea></div>
     <div class="field" id="mov-ubic"></div>
-    <div class="field" id="f-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="f-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="f-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="f-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -4935,9 +4989,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.66.0';
-const APP_VERSION_DATE = '06/12/26 - 19:25'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo, o se veía pero con la última tarjeta ("⚠ Zona de peligro") cortada a la mitad sin importar cuánto hicieras scroll. La causa: el panel vive dentro de la franja de íconos superior, que en celular se desliza de lado a lado, y Safari a veces lo atrapaba ahí dentro en vez de dejarlo cubrir toda la pantalla — además, su alto máximo no coincidía con la pantalla visible real. Ahora, al abrirse en celular, el panel se saca temporalmente de esa franja y su alto se calcula según la pantalla visible real, para que siempre se vea completo.';
+const APP_VERSION = 'v2.72.0';
+const APP_VERSION_DATE = '07/12/26 - 18:30'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta ("⚠ Zona de peligro") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible (el cálculo de su alto máximo no coincidía con dónde empezaba realmente). Ahora el alto se calcula en base a la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5088,6 +5142,16 @@ const MONTHS_SHORT=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct',
 // y "Otros" se dejó gris a propósito (categoría "misceláneo", no una más).
 // Los NOMBRES/keys no se tocaron — son claves de datos usadas en movimientos/tarjetas/budgets.
 const CAT_COLORS={'🍔 Comida':'#2a78d6','🚗 Transporte':'#eb6834','🏠 Vivienda':'#1baf7a','💊 Salud':'#eda100','🎮 Entretenimiento':'#e87ba4','📱 Servicios':'#008300','👗 Ropa':'#6250d6','📚 Educación':'#e34948','💪 Deporte':'#4f46e5','✈️ Viajes':'#15803d','🎁 Regalos':'#9d174d','📦 Otros':'#9ca3af','💼 Trabajo':'#0369a1','🏦 Finanzas':'#b45309'};
+// Equivalentes en modo oscuro de CAT_COLORS (mismas 14 llaves, mismo orden).
+// Validados con el script oficial de paletas categóricas (OKLab/OKLCH):
+// las 8 primeras son el tema categórico de referencia documentado para modo
+// oscuro (drop-in exacto); las 6 "extra" (Deporte, Viajes, Regalos, Otros,
+// Trabajo, Finanzas) se recalcularon para modo oscuro manteniendo el mismo
+// estándar de aceptación que ya tiene el set de modo claro: "Otros" se deja
+// gris a propósito (igual que en claro, por diseño, no pasa el piso de
+// chroma) y el resto pasa separación CVD (deutan/protan) y el piso de
+// visión normal en los pares adyacentes.
+const CAT_COLORS_DARK={'🍔 Comida':'#3987e5','🚗 Transporte':'#d95926','🏠 Vivienda':'#199e70','💊 Salud':'#c98500','🎮 Entretenimiento':'#d55181','📱 Servicios':'#0ca30c','👗 Ropa':'#9085e9','📚 Educación':'#e66767','💪 Deporte':'#605efe','✈️ Viajes':'#007901','🎁 Regalos':'#a20081','📦 Otros':'#7a818c','💼 Trabajo':'#005fc7','🏦 Finanzas':'#bc5b18'};
 
 let state={
   currentYear:2026,currentMonth:5,
@@ -12921,7 +12985,7 @@ function setType(t){
 // tipo es "Ahorro", solo las de ahorro). preservar = cuenta que debe seguir
 // apareciendo (ej. al editar un movimiento viejo).
 function refrescarCuentasMov(preservar){
-  refrescarDescPF('f-descpf','f-descpf-wrap',document.getElementById('f-currency').value,currentType==='expense',false,state.editId||'');
+  refrescarDescPF('f-descpf','f-descpf-wrap',document.getElementById('f-currency').value,currentType!=='ahorro',false,state.editId||'');
   const sel=document.getElementById('f-account'); if(!sel) return;
   const mon=document.getElementById('f-currency').value==='USD'?'USD':'PEN';
   const soloAh=(currentType==='ahorro');
@@ -12964,7 +13028,7 @@ function editMovimiento(id){
   refrescarCuentasMov(m.account);
   document.getElementById('f-account').value=m.account;
   // ➖/🤝 preselecciona el pago frecuente / la deuda que ya tenga enlazado este gasto
-  refrescarDescPF('f-descpf','f-descpf-wrap',m.currency||'PEN',m.type==='expense',true,id);
+  refrescarDescPF('f-descpf','f-descpf-wrap',m.currency||'PEN',m.type!=='ahorro',true,id);
   document.getElementById('modal-overlay').classList.add('open');
 }
 // ── Repetir un movimiento con un toque ───────────────────
@@ -13367,7 +13431,14 @@ function vinculosPorOrigenWeb(origenId){
   const de=(state.deudas||[]).find(d=>(d.items||[]).some(it=>it.origenId===origenId)||(d.cargos||[]).some(c=>c.origenId===origenId)); if(de) r.deudaId=de.id;
   return r;
 }
-function refrescarDescPF(selId, wrapId, currency, visible, reset, origenId){
+// visibleDeuda: visibilidad del selector "🤝 Cargar a deuda", independiente de `visible`
+// (que sigue controlando solo "➖ Descontar de pago frecuente"). Si no se pasa, se
+// usa el mismo valor que `visible` (comportamiento anterior, sin cambios para quien
+// no pase este parámetro nuevo). Esto permite que un ingreso o una compra a cuotas
+// puedan cargarse a una deuda sin habilitar también el descuento de pago frecuente
+// (que sigue siendo solo para gastos — no aplica a ingresos/cuotas).
+function refrescarDescPF(selId, wrapId, currency, visible, reset, origenId, visibleDeuda){
+  if(visibleDeuda===undefined) visibleDeuda=visible;
   const sel=document.getElementById(selId), wrap=document.getElementById(wrapId); if(!sel||!wrap) return;
   const vinc=vinculosPorOrigenWeb(origenId);
   if(reset) sel.dataset.orig=vinc.pfId;
@@ -13380,13 +13451,13 @@ function refrescarDescPF(selId, wrapId, currency, visible, reset, origenId){
   wrap.style.display=lista.length?'':'none';
   // 🤝 Cargar a la deuda de una persona (monto único o "voy sumando gastos") o crear una nueva
   const dsel=document.getElementById(selId.replace('descpf','deuda')), dwrap=document.getElementById(wrapId.replace('descpf','deuda')); if(!dsel||!dwrap) return;
-  let dl=visible?deudasCargables(currency):[];
-  if(visible&&vinc.deudaId&&!dl.some(d=>d.id===vinc.deudaId)){ const x=(state.deudas||[]).find(d=>d.id===vinc.deudaId); if(x) dl=[x].concat(dl); }
+  let dl=visibleDeuda?deudasCargables(currency):[];
+  if(visibleDeuda&&vinc.deudaId&&!dl.some(d=>d.id===vinc.deudaId)){ const x=(state.deudas||[]).find(d=>d.id===vinc.deudaId); if(x) dl=[x].concat(dl); }
   if(reset) dsel.dataset.orig=vinc.deudaId;
   const dprev=reset?vinc.deudaId:dsel.value;
-  dsel.innerHTML='<option value="">No cargar a deuda</option>'+dl.map(d=>'<option value="'+escapeHtml(d.id)+'">🤝 '+escapeHtml(d.nombre)+(Array.isArray(d.items)?' (voy sumando gastos)':' (monto único)')+'</option>').join('')+(visible?'<option value="__new__">➕ Deuda nueva…</option>':'');
+  dsel.innerHTML='<option value="">No cargar a deuda</option>'+dl.map(d=>'<option value="'+escapeHtml(d.id)+'">🤝 '+escapeHtml(d.nombre)+(Array.isArray(d.items)?' (voy sumando gastos)':' (monto único)')+'</option>').join('')+(visibleDeuda?'<option value="__new__">➕ Deuda nueva…</option>':'');
   if(dprev==='__new__'||dl.some(d=>d.id===dprev)) dsel.value=dprev;
-  dwrap.style.display=visible?'':'none';
+  dwrap.style.display=visibleDeuda?'':'none';
   onDeudaCargoChange(dsel.id);
 }
 function onDeudaCargoChange(dselId){
@@ -13584,11 +13655,15 @@ function saveMovimiento(){
       else { /* monedas distintas: se deja el saldo como estaba y se avisa */ if(par.type==='income') state.cuentas[par.account]=(state.cuentas[par.account]||0)+Number(par.amount)||0; else state.cuentas[par.account]=(state.cuentas[par.account]||0)-Number(par.amount)||0; }
     }
   }
-  if(esNuevoMov && currentType==='expense') aplicarDescuentoPF('f-descpf',desc,amount,mov.id,date,currency);
+  // ➖/🤝 Descontar de pago frecuente / cargar a deuda: gastos E ingresos (ej. te
+  // depositan el reembolso de un pago frecuente "base con descuentos" que
+  // adelantaste, o una transferencia recibida en realidad era de otra persona
+  // y queda a cargo de su deuda). "Ahorro" nunca aplica ninguna de las dos.
+  if(esNuevoMov && currentType!=='ahorro') aplicarDescuentoPF('f-descpf',desc,amount,mov.id,date,currency);
   else if(!esNuevoMov){
     actualizarDescuentoPorOrigenWeb(mov.id,amount);
-    if(currentType==='expense') cambiarVinculosConsumoWeb('f-descpf',desc,amount,mov.id,date,currency);
-    else quitarDescuentosPorOrigenWeb([mov.id]); // un ingreso/ahorro no descuenta de pagos ni se carga a deudas
+    if(currentType!=='ahorro') cambiarVinculosConsumoWeb('f-descpf',desc,amount,mov.id,date,currency);
+    else quitarDescuentosPorOrigenWeb([mov.id]); // ahorro: no descuenta de pagos ni se carga a deudas
   }
   const sym=currency==='USD'?'$':'S/';
   if(esNuevoMov){
@@ -15978,8 +16053,44 @@ function renderServicios(){
       return`<div class="person-row"><div class="person-info"><div class="person-avatar" style="background:${paid?'var(--green-bg)':'var(--red-bg)'}">${p.avatar||'👤'}</div><div><div class="person-name">${escapeHtml(p.name)}</div><div class="person-amount">${M(fmtS(svc.pricePerPerson))}/mes${(()=>{ if(!paid) return ''; const mv=(state.movimientos||[]).find(x=>x.id==='srv-'+key); return mv&&mv.mesServicio&&mv.date?' · pagó el '+mv.date.slice(8,10)+'/'+mv.date.slice(5,7):''; })()}</div></div></div><button class="pay-btn ${paid?'paid':'unpaid'}" onclick="togglePayment('${sid}','${p.id}')">${paid?'✓ Pagó':'✕ Debe'}</button></div>`;
     }).join('');
     const pend=(svc.people.length-paidCount)*svc.pricePerPerson;
-    grid.innerHTML+=`<div class="srv-card" id="srv-card-${sid}"><div class="srv-header-actions"><div style="display:flex;align-items:center;gap:9px"><span style="font-size:22px">${svc.icon||'📡'}</span><div><div class="srv-title">${escapeHtml(svc.name)}</div><div class="srv-sub">${M(fmtS(svc.pricePerPerson))}/persona · Día ${svc.payDay||9} · ${svc.account||'BBVA'}</div></div></div><div style="display:flex;gap:5px"><button class="srv-edit-btn" onclick="openEditService('${sid}')">✏️</button><button class="srv-edit-btn" style="color:var(--red)" onclick="deleteService('${sid}')">🗑</button></div></div>${ph}<div class="srv-summary"><div><div class="srv-total-label">Cobrado</div><div class="srv-total-val">${M(fmtS(paidTotal))}</div></div><div style="text-align:right"><div class="srv-total-label">Pendiente</div><div style="font-family:var(--mono);font-size:14px;font-weight:500;color:${pend>0?'var(--red)':'var(--text3)'}">${M(fmtS(pend))}</div></div></div></div>`;
+    grid.innerHTML+=`<div class="srv-card" id="srv-card-${sid}"><div class="srv-header-actions"><div style="display:flex;align-items:center;gap:9px"><span style="font-size:22px">${svc.icon||'📡'}</span><div><div class="srv-title">${escapeHtml(svc.name)}</div><div class="srv-sub">${M(fmtS(svc.pricePerPerson))}/persona · Día ${svc.payDay||9} · ${svc.account||'BBVA'}</div></div></div><div style="display:flex;gap:5px"><button class="srv-edit-btn" title="Compartir como imagen" onclick="compartirServicioImagen('${sid}')">📷</button><button class="srv-edit-btn" title="Compartir como Excel" onclick="compartirServicioExcel('${sid}')">📊</button><button class="srv-edit-btn" onclick="openEditService('${sid}')">✏️</button><button class="srv-edit-btn" style="color:var(--red)" onclick="deleteService('${sid}')">🗑</button></div></div>${ph}<div class="srv-summary"><div><div class="srv-total-label">Cobrado</div><div class="srv-total-val">${M(fmtS(paidTotal))}</div></div><div style="text-align:right"><div class="srv-total-label">Pendiente</div><div style="font-family:var(--mono);font-size:14px;font-weight:500;color:${pend>0?'var(--red)':'var(--text3)'}">${M(fmtS(pend))}</div></div></div></div>`;
   });
+}
+// ── Compartir un servicio compartido (imagen/Excel) — reusa el MISMO motor
+// de exportarPFHistorialImagen()/Excel() de la tarea anterior (el que lee de
+// window._pfHistorialExport), armando los mismos {titulo,resumen,filas} a
+// partir de quién pagó y quién debe. Pensado para mandarle a cada persona
+// su propio comprobante de "ya pagaste" o "todavía debes".
+function compartirServicioExport_(sid){
+  const svc=getServiceDef(sid,state.currentYear,state.currentMonth);
+  if(!svc) return null;
+  let paidTotal=0,paidCount=0;
+  const filas=svc.people.map(p=>{
+    const key=paymentKey(sid,p.id);
+    const paid=!!(state.payments&&state.payments[key]);
+    if(paid){paidTotal+=svc.pricePerPerson;paidCount++;}
+    let detalle=null;
+    if(paid){
+      const mv=(state.movimientos||[]).find(x=>x.id==='srv-'+key);
+      if(mv&&mv.date) detalle='Pagó el '+mv.date.slice(8,10)+'/'+mv.date.slice(5,7)+'/'+mv.date.slice(0,4)+(mv.mesServicio?' (adelanto de '+(MONTHS[parseInt(mv.mesServicio.slice(5,7),10)-1]||'')+')':'');
+    }
+    return {label:(p.avatar?p.avatar+' ':'')+p.name, estado:(paid?'✅ ':'❌ ')+fmtS(svc.pricePerPerson), color:paid?'#3ec96e':'#f05c5c', detalle};
+  });
+  const pend=(svc.people.length-paidCount)*svc.pricePerPerson;
+  const resumen=`${paidCount} de ${svc.people.length} pagaron · Cobrado ${fmtS(paidTotal)} · Pendiente ${fmtS(pend)} · Día ${svc.payDay||9} de cada mes`;
+  return {titulo:(svc.icon||'📡')+' '+svc.name+' — '+MONTHS[state.currentMonth]+' '+state.currentYear, resumen, filas};
+}
+function compartirServicioImagen(sid){
+  const data=compartirServicioExport_(sid);
+  if(!data){toast('Servicio no encontrado');return;}
+  window._pfHistorialExport=data;
+  exportarPFHistorialImagen();
+}
+async function compartirServicioExcel(sid){
+  const data=compartirServicioExport_(sid);
+  if(!data){toast('Servicio no encontrado');return;}
+  window._pfHistorialExport=data;
+  await exportarPFHistorialExcel();
 }
 function openNewServiceModal(){
   editingSrvId=null;
@@ -17717,11 +17828,12 @@ function renderCategoriasList(){
   const el=document.getElementById('categorias-list');
   const custom=state.customCategorias||{};
   const renombradas=state.categoriasFijasRenombradas||{};
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
   let h='';
   // Fijas (14) — el nombre (con su emoji) y el color se pueden editar; al
   // hacerlo pasan a vivir en customCategorias y la original deja de listarse
   // acá (ver saveNewCategoria). No se pueden eliminar del todo, solo renombrar.
-  Object.entries(CAT_COLORS).forEach(([name,color])=>{
+  Object.entries(isDark ? CAT_COLORS_DARK : CAT_COLORS).forEach(([name,color])=>{
     if(renombradas[name]) return; // ya fue renombrada/re-emojizada — ahora vive como personalizada
     const nameEsc=name.replace(/'/g,"\\'");
     h+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
@@ -17758,7 +17870,8 @@ function openEditCategoria(name, esFija){
   editingCategoriaName=name;
   editingCategoriaEraFija=!!esFija;
   document.getElementById('ncat-name').value=name;
-  document.getElementById('ncat-color').value = esFija ? (CAT_COLORS[name]||'#a78bfa') : ((state.customCategorias||{})[name]||'#a78bfa');
+  const esDark = document.documentElement.getAttribute('data-theme')==='dark';
+  document.getElementById('ncat-color').value = esFija ? ((esDark?CAT_COLORS_DARK:CAT_COLORS)[name]||'#a78bfa') : ((state.customCategorias||{})[name]||'#a78bfa');
   document.getElementById('ncat-form-title').textContent='✏️ Editando: '+name;
   document.getElementById('ncat-save-btn').textContent='💾 Guardar cambios';
   document.getElementById('ncat-cancel-btn').style.display='inline-flex';
@@ -17900,10 +18013,12 @@ function updateAccountSelects(){
 // Devuelve TODAS las categorías disponibles: las 14 fijas + las que el
 // usuario haya creado desde "Gestionar Categorías".
 function getAllCategorias(){
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const baseColors = isDark ? CAT_COLORS_DARK : CAT_COLORS;
   const renombradas=state.categoriasFijasRenombradas||{};
   const fijasVigentes = renombradas && Object.keys(renombradas).length
-    ? Object.fromEntries(Object.entries(CAT_COLORS).filter(([k])=>!renombradas[k]))
-    : CAT_COLORS;
+    ? Object.fromEntries(Object.entries(baseColors).filter(([k])=>!renombradas[k]))
+    : baseColors;
   return {...fijasVigentes, ...(state.customCategorias||{})};
 }
 
@@ -19964,6 +20079,7 @@ function onConsumoTarjetaChange(){
 function openAddMovTC(){
   editingTCMovId=null;
   ubicTmp.tcm=null;
+  document.getElementById('tc-mov-overlay').classList.remove('modo-simple-form'); // por si quedó de un registro anterior desde Modo Simple
   populateConsumoTarjetaSelect(currentTCId);
   document.getElementById('tc-m-tarjeta').disabled=false;
   const t=getTarjeta(currentTCId);
@@ -19997,6 +20113,7 @@ function openAddMovTCFromList(){
   if(!(state.tarjetas||[]).length){ alert('Primero agrega una tarjeta con "+ Agregar tarjeta".'); return; }
   editingTCMovId=null;
   ubicTmp.tcm=null;
+  document.getElementById('tc-mov-overlay').classList.remove('modo-simple-form'); // por si quedó de un registro anterior desde Modo Simple
   populateConsumoTarjetaSelect(null);
   document.getElementById('tc-m-tarjeta').disabled=false;
   document.getElementById('tc-mov-modal-title').textContent='Agregar consumo';
@@ -20094,6 +20211,7 @@ function saveTCMov(){
     const cuotaRedondeadaC=Math.round(cuotaCalculadaC*100)/100;
     let sumaAcumuladaC=0;
     const mkPrimeraC=getBillingMonthKey(fecha,t);
+    let primeraCuotaIdC=null;
     for(let i=1;i<=numCuotasC;i++){
       const fechaCuotaC=i===1?fecha:sumarMesesConDia(fecha,i-1);
       let montoEstaC;
@@ -20114,9 +20232,14 @@ function saveTCMov(){
       const paisCacheC=getPaisCache();
       if(paisCacheC){ nuevoMovC.pais=paisCacheC.pais; nuevoMovC.paisCode=paisCacheC.code; }
       t.movs[mkC].push(nuevoMovC);
+      if(i===1) primeraCuotaIdC=nuevoMovC.id;
     }
     const symTCcc=currency==='USD'?'$':'S/';
     logActividad('tc_consumo_convertido_cuotas', `${desc} convertido a ${numCuotasC} cuotas de ${symTCcc} ${numFmtSigned(cuotaRedondeadaC,2)} (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId, grupoCuotaId:grupoCuotaIdC, monthKeyAntes:foundInMonthC, consumoAntes:antesC});
+    // ➖/🤝 re-aplica lo que haya elegido en los selectores (se habían limpiado
+    // arriba junto con el consumo original) sobre la PRIMERA cuota, por el
+    // MONTO TOTAL de la compra.
+    aplicarDescuentoPF('tc-m-descpf', desc, monto, primeraCuotaIdC, fecha, currency);
     if(tarjetaId===currentTCId){ currentTCMonth=mkPrimeraC; renderTCMonthSelector(t); }
     saveState(); closeTCMovModal();
     renderTarjetas();
@@ -20138,6 +20261,7 @@ function saveTCMov(){
     const cuotaRedondeada=Math.round(cuotaCalculada*100)/100;
     let sumaAcumulada=0;
     let ultimoMk=null;
+    let primeraCuotaId=null;
     const mkPrimera=getBillingMonthKey(fecha,t);
     for(let i=1;i<=numCuotas;i++){
       const fechaCuota=i===1?fecha:sumarMesesConDia(fecha,i-1);
@@ -20161,9 +20285,15 @@ function saveTCMov(){
       const paisCache=getPaisCache();
       if(paisCache){ nuevoMov.pais=paisCache.pais; nuevoMov.paisCode=paisCache.code; }
       t.movs[mk].push(nuevoMov);
+      if(i===1) primeraCuotaId=nuevoMov.id;
     }
     const symTCc=currency==='USD'?'$':'S/';
     logActividad('tc_consumo', `${desc} a ${numCuotas} cuotas de ${symTCc} ${numFmtSigned(cuotaRedondeada,2)} (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId, grupoCuotaId});
+    // ➖/🤝 igual que un consumo suelto, pero ancla el vínculo a la PRIMERA
+    // cuota y usa el MONTO TOTAL de la compra (no el de una sola cuota) —
+    // antes esta rama no aplicaba descuento de pago frecuente ni cargo a
+    // deuda aunque los selectores estuvieran visibles y con algo elegido.
+    aplicarDescuentoPF('tc-m-descpf', desc, monto, primeraCuotaId, fecha, currency);
     if(tarjetaId===currentTCId && ultimoMk!==currentTCMonth){
       // se queda viendo el mes de la PRIMERA cuota (más relevante que la última)
       currentTCMonth=getBillingMonthKey(fecha,t);
@@ -24963,6 +25093,8 @@ function renderModoSimple(){
   const pen=disp.enCuentas.pen||0, usd=disp.enCuentas.usd||0;
   const elPen=document.getElementById('ms-saldo-pen');
   if(elPen){ elPen.textContent=M(fmtSS(pen)); elPen.style.color=pen>=0?'var(--green)':'var(--red)'; }
+  const balWrap=document.getElementById('ms-bal-wrap');
+  if(balWrap) balWrap.style.setProperty('--ms-glow', pen>=0?'rgba(62,201,110,.18)':'rgba(240,92,92,.18)');
   const wrapUsd=document.getElementById('ms-saldo-usd-wrap'), elUsd=document.getElementById('ms-saldo-usd');
   if(wrapUsd) wrapUsd.style.display=Math.abs(usd)>=0.01?'block':'none';
   if(elUsd) elUsd.textContent=M(fmtDS(usd));
@@ -25028,6 +25160,7 @@ function renderModoSimple(){
         const emoji=m.cat?m.cat.split(' ')[0]:(esIngreso?'⬆':'⬇');
         const catNombre=m.cat?m.cat.replace(/^\S+\s*/,''):(esIngreso?'Ingreso':'Gasto');
         return `<div class="ms-mov-row">
+          <div class="ms-mov-accent" style="background:${esIngreso?'var(--green)':'var(--red)'}"></div>
           <div class="ms-mov-icon">${emoji}</div>
           <div class="ms-mov-info">
             <div class="ms-mov-desc">${escapeHtml(m.desc||catNombre)}</div>
@@ -25078,6 +25211,19 @@ function abrirModoSimpleNuevo(tipo){
   setType(tipo);
   document.getElementById('modal-title-text').textContent=tipo==='expense'?'Registrar un gasto':'Registrar un ingreso';
   document.getElementById('modal-overlay').classList.add('modo-simple-form');
+}
+// Igual que abrirModoSimpleNuevo(), pero para un consumo con tarjeta de
+// crédito (06/12/26, a pedido de Miguel): reutiliza el modal real de
+// "Agregar consumo" y su misma lógica de guardado (saveTCMov()), solo
+// ocultando estado/hora/nota/ubicación/descuento-pago-frecuente/deuda —
+// el checkbox de "¿es a cuotas?" se deja visible porque sigue siendo una
+// función real que Miguel pidió conservar, solo que sus campos (número de
+// cuotas, intereses, TEA) permanecen colapsados hasta que se marca.
+function abrirModoSimpleNuevoTarjeta(){
+  if(!(state.tarjetas||[]).length){ alert('Primero agrega una tarjeta con "+ Agregar tarjeta" en la sección Tarjetas.'); return; }
+  openAddMovTCFromList();
+  document.getElementById('tc-mov-modal-title').textContent='Nuevo consumo con tarjeta';
+  document.getElementById('tc-mov-overlay').classList.add('modo-simple-form');
 }
 
 // ── AVISO DE "HAY MÁS PESTAÑAS" EN EL MENÚ MÓVIL (25/11/26) ──────────
@@ -26200,6 +26346,9 @@ function openPFHistorial(id){
   document.getElementById('pf-historial-overlay').classList.add('open');
   window._pfHistorialExport={titulo:document.getElementById('pf-historial-title').textContent, resumen:resumen3, filas};
 }
+function closePFHistorial(){
+  document.getElementById('pf-historial-overlay').classList.remove('open');
+}
 
 // ── Exportar el historial del modal "📅 Historial" (Pagos/Ingresos
 // Frecuentes y aportes de Meta Grande) como imagen o Excel — pensado para
@@ -26281,9 +26430,6 @@ async function exportarPFHistorialExcel(){
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Historial');
   XLSX.writeFile(wb,(data.titulo.replace(/[^\p{L}\p{N} ]/gu,'').trim().replace(/\s+/g,'_')||'historial')+'.xlsx');
-}
-function closePFHistorial(){
-  document.getElementById('pf-historial-overlay').classList.remove('open');
 }
 // Historial de aportes de una Meta Grande — reusa EXACTO el mismo modal de
 // "Pagos Frecuentes" (título/resumen/lista), sin necesidad de un modal
@@ -26447,9 +26593,52 @@ function renderDeudas(){
         ${(esAcumulativa&&!isPaid)?`<button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" onclick="openDeudaItemModal('${d.id}')">+ Agregar gasto</button>`:''}
         <button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" onclick="openDeudaModal('${d.id}')">✏ Editar</button>
         ${isPaid?`<button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" onclick="revertDeudaPago('${d.id}')">↩ Revertir ${esYoDebo?'pago':'cobro'}</button>`:''}
+        <button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" title="Compartir como imagen" onclick="compartirDeudaImagen('${d.id}')">📷</button>
+        <button class="config-action-btn neutral" style="font-size:11px;padding:4px 10px" title="Compartir como Excel" onclick="compartirDeudaExcel('${d.id}')">📊</button>
       </div>
     </div>`;
   }).join('');
+}
+// ── Compartir una deuda personal (imagen/Excel) — reusa el MISMO motor de
+// exportarPFHistorialImagen()/Excel() (window._pfHistorialExport). Pensado
+// para mandarle a la persona el "recibo" de lo que debe/le debes — si es
+// acumulativa, detalla cada gasto que la fue formando.
+function compartirDeudaExport_(id){
+  const d=(state.deudas||[]).find(x=>x.id===id);
+  if(!d) return null;
+  const sym=d.currency==='USD'?'$':'S/';
+  const fmtAmt=v=>sym+' '+Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const esYoDebo=d.direccion==='yo_debo';
+  const isPaid=d.status==='pagado';
+  const fechaCorta=iso=>iso?new Date(iso+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
+  let filas;
+  if(Array.isArray(d.items)&&d.items.length){
+    filas=d.items.slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).map(it=>({
+      label:fechaCorta(it.fecha),
+      estado:(it.monto<0?'− ':'+ ')+fmtAmt(it.monto),
+      color: it.monto<0?'#3ec96e':'#5c5d67',
+      detalle:it.desc||null,
+    }));
+  } else {
+    filas=[{label:fechaCorta(d.fecha), estado:fmtAmt(d.monto), color:'#5c5d67', detalle:d.nota||null}];
+  }
+  const estadoTxt=isPaid
+    ? `✅ ${esYoDebo?'Pagado':'Cobrado'} el ${fechaCorta(d.fechaPago)}`
+    : '⏳ Pendiente';
+  const resumen=`${esYoDebo?'Yo le debo a':'Me debe'} ${d.nombre} · Total ${fmtAmt(d.monto)} · ${estadoTxt}`;
+  return {titulo:'🤝 '+d.nombre, resumen, filas};
+}
+function compartirDeudaImagen(id){
+  const data=compartirDeudaExport_(id);
+  if(!data){toast('Deuda no encontrada');return;}
+  window._pfHistorialExport=data;
+  exportarPFHistorialImagen();
+}
+async function compartirDeudaExcel(id){
+  const data=compartirDeudaExport_(id);
+  if(!data){toast('Deuda no encontrada');return;}
+  window._pfHistorialExport=data;
+  await exportarPFHistorialExcel();
 }
 
 function setDeudaFilter(f){
@@ -28240,15 +28429,38 @@ function fuelCostoYProxima(type, rows){
   const ultima=[...rows].reverse().find(r=>r.fFinal);
   if(!conDias.length||!ultima){ txt(`fs-${type}-prox`,'—'); txt(`fs-${type}-prox-sub`,'Necesito al menos una recarga con fechas'); return; }
   const dias=conDias.reduce((s,r)=>s+r.dt,0)/conDias.length;
-  const kmDia=(()=>{const c=conDias.filter(r=>r.kmDiarios>0);return c.length?c.reduce((s,r)=>s+r.kmDiarios,0)/c.length:null;})();
-  const [y,m,d]=ultima.fFinal.split('-').map(Number);
-  const est=new Date(y,m-1,d+Math.round(dias));
-  const hoy=new Date(); hoy.setHours(0,0,0,0);
-  const faltan=Math.round((est-hoy)/86400000);
-  const iso=est.getFullYear()+'-'+String(est.getMonth()+1).padStart(2,'0')+'-'+String(est.getDate()).padStart(2,'0');
+  const kmDiaHist=(()=>{const c=conDias.filter(r=>r.kmDiarios>0);return c.length?c.reduce((s,r)=>s+r.kmDiarios,0)/c.length:null;})();
+  // ── Ángulo ciego del odómetro entre recargas: lo de arriba solo mira la
+  // FECHA de la última recarga + el intervalo histórico, sin enterarse de
+  // nada que haya pasado desde entonces (una lectura manual de km, o una
+  // recarga del OTRO combustible) — si manejaste más o menos de lo normal,
+  // la estimación igual asumía el ritmo de siempre. Ahora, si hay una
+  // lectura real más fresca, se usa el km ACTUAL (getKmActualVehiculo, la
+  // más reciente entre recargas de ambos combustibles y lecturas manuales)
+  // y el ritmo REAL reciente (getKmPromedioDiario, misma fuente unificada)
+  // para saber cuánto queda de autonomía YA, en vez de adivinar solo por fecha.
+  let iso, faltan, kmDia=kmDiaHist, usoKmReal=false;
+  const vidAct=(typeof autoVidAct==='function')?autoVidAct():undefined;
+  const kmActual=(typeof getKmActualVehiculo==='function')?getKmActualVehiculo(vidAct):null;
+  const promDiarioReal=(typeof getKmPromedioDiario==='function')?getKmPromedioDiario(vidAct):null;
+  const autonomiaProm=ult.length?kmU/ult.length:null;
+  if(kmActual && autonomiaProm>0 && promDiarioReal>0){
+    const kmDesdeUltima=Math.max(0, kmActual.km-(parseFloat(ultima.kmFinal)||0));
+    const kmFaltanTanque=Math.max(0, autonomiaProm-kmDesdeUltima);
+    faltan=Math.round(kmFaltanTanque/promDiarioReal);
+    const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+faltan);
+    iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    kmDia=promDiarioReal; usoKmReal=true;
+  } else {
+    const [y,m,d]=ultima.fFinal.split('-').map(Number);
+    const est=new Date(y,m-1,d+Math.round(dias));
+    const hoy=new Date(); hoy.setHours(0,0,0,0);
+    faltan=Math.round((est-hoy)/86400000);
+    iso=est.getFullYear()+'-'+String(est.getMonth()+1).padStart(2,'0')+'-'+String(est.getDate()).padStart(2,'0');
+  }
   txt(`fs-${type}-prox`, fuelDateLabel(iso));
   const cuando=faltan>1?`en ${faltan} días`:faltan===1?'mañana':faltan===0?'hoy':`hace ${-faltan} día${faltan===-1?'':'s'} (ya tocaba)`;
-  txt(`fs-${type}-prox-sub`, `${cuando} · cada ~${fuelFmt(dias,0)} días${kmDia?` · ~${fuelFmt(kmDia,0)} km/día`:''}`);
+  txt(`fs-${type}-prox-sub`, `${cuando}${usoKmReal?' · según tu km y ritmo real actual':` · cada ~${fuelFmt(dias,0)} días`}${kmDia?` · ~${fuelFmt(kmDia,0)} km/día`:''}`);
 }
 
 // ── CHART ─────────────────────────────────────────────
@@ -29006,9 +29218,17 @@ function renderTCResumen(rows, empresas){
     ? `🏆 Mejor tipo de cambio histórico: ${histCompra?`<b>compra ${histCompra.valor}</b> (${escapeHtml(histCompra.empresa.nombre)}, ${fmtFecha(histCompra.fecha)})`:'—'}${histCompra&&histVenta?' · ':''}${histVenta?`<b>venta ${histVenta.valor}</b> (${escapeHtml(histVenta.empresa.nombre)}, ${fmtFecha(histVenta.fecha)})`:''}`
     : '';
 
+  // Rediseño 07/12/26: este cálculo compuesto ("compra aquí y vuelve a
+  // vender allá") antes vivía en las columnas "MEJOR VENTA → M.MONTO" de la
+  // tabla, que se quitaron. Se conserva aquí en el resumen para no perder
+  // el dato, en vez de como una columna más que obligaba a deslizar.
+  const lineaVuelta = (rUltima.mejorCompra && rUltima.mejorVenta && rUltima.mejorVenta.monto)
+    ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>.`
+    : '';
+
   el.style.display='block';
   el.style.cssText='display:block;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;line-height:1.6';
-  el.innerHTML=`<div>${lineaUltima}</div>${lineaHistorica?`<div style="margin-top:4px;color:var(--text2)">${lineaHistorica}</div>`:''}`;
+  el.innerHTML=`<div>${lineaUltima}</div>${lineaHistorica?`<div style="margin-top:4px;color:var(--text2)">${lineaHistorica}</div>`:''}${lineaVuelta?`<div style="margin-top:4px;color:var(--text3)">${lineaVuelta}</div>`:''}`;
 }
 function renderTCTracker(){
   const empresas = state.tcEmpresas || [];
@@ -29024,7 +29244,7 @@ function renderTCTracker(){
   renderTCResumen(rows, empresas);
 
   if(!rows.length){
-    const totalCols = 2 + empresas.length*3 + 2 + 3 + 1;
+    const totalCols = 2 + empresas.length*3 + 1;
     tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center;color:var(--text3);padding:24px;font-size:12px">
       Sin registros. Agrega una fecha con el botón de arriba.</td></tr>`;
     renderTcOperaciones();
@@ -29037,29 +29257,29 @@ function renderTCTracker(){
     const empresaCells = empresas.map(e=>{
       const rate = (row.rates && row.rates[e.id]) || {};
       const monto = r.montoPorEmpresa[e.id];
+      // Rediseño 07/12/26: en vez de columnas aparte "Mejor Compra"/"Mejor
+      // Venta" al final (que obligaban a deslizar toda la tabla para ver
+      // quién ganaba), la celda ganadora se resalta aquí mismo con un aro
+      // del color de su propia empresa.
+      const esMejorCompra = r.mejorCompra && r.mejorCompra.empresa.id===e.id; // su venta es la más barata
+      const esMejorVenta  = r.mejorVenta  && r.mejorVenta.empresa.id===e.id;  // su compra es la más alta
+      const tdCompra = esMejorVenta  ? ` style="background:${e.color}22;box-shadow:inset 0 0 0 1px ${e.color};border-radius:6px"` : '';
+      const tdVenta  = esMejorCompra ? ` style="background:${e.color}22;box-shadow:inset 0 0 0 1px ${e.color};border-radius:6px"` : '';
+      const inpCompra = esMejorVenta  ? ` style="color:${e.color};font-weight:700"` : '';
+      const inpVenta  = esMejorCompra ? ` style="color:${e.color};font-weight:700"` : '';
       return `
-        <td><input class="tct-inp" type="number" step="0.0001" value="${rate.compra||''}" placeholder="Compra"
+        <td${tdCompra}><input class="tct-inp" type="number" step="0.0001" value="${rate.compra||''}" placeholder="Compra"${inpCompra}
           onchange="updateTCTrackerField('${row.id}','${e.id}','compra',this.value)"></td>
-        <td><input class="tct-inp" type="number" step="0.0001" value="${rate.venta||''}" placeholder="Venta"
+        <td${tdVenta}><input class="tct-inp" type="number" step="0.0001" value="${rate.venta||''}" placeholder="Venta"${inpVenta}
           onchange="updateTCTrackerField('${row.id}','${e.id}','venta',this.value)"></td>
         <td class="tct-monto">${tctFmtUSD(monto)}</td>`;
     }).join('');
-
-    const mcEmpresaLabel = r.mejorCompra ? r.mejorCompra.empresa.nombre : '—';
-    const mcColor        = r.mejorCompra ? r.mejorCompra.empresa.color  : 'var(--text3)';
-    const mvEmpresaLabel = r.mejorVenta  ? r.mejorVenta.empresa.nombre  : '—';
-    const mvColor        = r.mejorVenta  ? r.mejorVenta.empresa.color   : 'var(--text3)';
 
     return `<tr id="tct-row-${row.id}">
       <td><input class="tct-inp date-inp" type="date" value="${row.fecha||''}"
         onchange="updateTCTrackerDate('${row.id}',this.value)"></td>
       <td style="color:var(--purple);font-weight:600">${tctFmtSoles(ahorroActual)}</td>
       ${empresaCells}
-      <td class="tct-best-cell" style="color:${mcColor}">${mcEmpresaLabel}</td>
-      <td class="tct-monto" style="color:var(--green)">${tctFmtUSD(r.mejorCompra?r.mejorCompra.monto:null)}</td>
-      <td class="tct-best-cell" style="color:${mvColor}">${mvEmpresaLabel}</td>
-      <td>${tctFmtTC(r.mejorVenta?r.mejorVenta.tc:null)}</td>
-      <td class="tct-monto" style="color:var(--accent)">${tctFmtSoles(r.mejorVenta?r.mejorVenta.monto:null)}</td>
       <td><button onclick="deleteTCTrackerRow('${row.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:13px">✕</button></td>
     </tr>`;
   }).join('');
@@ -29085,17 +29305,32 @@ function tcFit10(){
   };
   fit(document.querySelector('#page-tc-tracker .tct-table'),document.querySelector('#page-tc-tracker .tct-table-wrap'));
   fit(document.getElementById('tcop-table'),document.getElementById('tcop-wrap'));
+  // La 2ª columna fija (AHORRO) necesita su "left" exacto, igual al ancho
+  // real ya renderizado de la 1ª columna (FECHA) — ese ancho varía según el
+  // formato de fecha, así que se mide en vez de asumir un valor fijo.
+  const tctTable=document.querySelector('#page-tc-tracker .tct-table');
+  const tctWrap=document.querySelector('#page-tc-tracker .tct-table-wrap');
+  if(tctTable && tctWrap){
+    const firstCell=tctTable.querySelector('tbody tr td:first-child') || tctTable.querySelector('thead tr:first-child th:first-child');
+    if(firstCell && firstCell.getBoundingClientRect().width){
+      tctWrap.style.setProperty('--tct-col1-w',Math.ceil(firstCell.getBoundingClientRect().width)+'px');
+    }
+  }
 }
 
 function renderTCTrackerHeader(empresas){
   const thead = document.getElementById('tct-thead');
   if(!thead) return;
+  // Rediseño 07/12/26: se quitaron las columnas "MEJOR COMPRA"/"MEJOR VENTA"
+  // — esa misma información ahora se ve directamente resaltada (con un aro
+  // del color de la empresa) en la celda ganadora de cada columna, más abajo
+  // en renderTCTracker(). El resumen de texto (renderTCResumen) ya decía
+  // cuál es la mejor opción, así que ya no hacía falta repetirlo en 5
+  // columnas aparte al final de una tabla que obligaba a deslizar mucho.
   const groupRow = `<tr>
     <th rowspan="2" style="background:var(--bg3);color:var(--text3)">FECHA</th>
     <th rowspan="2" style="background:var(--bg3);color:var(--text3)">AHORRO</th>
     ${empresas.map(e=>`<th colspan="3" class="tct-group-header" style="background:${e.color}">${escapeHtml(e.nombre)}</th>`).join('')}
-    <th colspan="2" class="tct-group-header" style="background:#0d9488">MEJOR COMPRA</th>
-    <th colspan="3" class="tct-group-header" style="background:#6d28d9">MEJOR VENTA</th>
     <th rowspan="2" style="background:var(--bg3)"></th>
   </tr>`;
   const subRow = `<tr>
@@ -29103,11 +29338,6 @@ function renderTCTrackerHeader(empresas){
       <th class="tct-sub-header">COMPRA</th>
       <th class="tct-sub-header">VENTA</th>
       <th class="tct-sub-header">MONTO</th>`).join('')}
-    <th class="tct-sub-header">M.EMPRESA</th>
-    <th class="tct-sub-header">M.MONTO</th>
-    <th class="tct-sub-header">M.EMPRESA</th>
-    <th class="tct-sub-header">M.TC</th>
-    <th class="tct-sub-header">M.MONTO</th>
   </tr>`;
   thead.innerHTML = groupRow + subRow;
 }
@@ -33434,7 +33664,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     else state.cuentas[destino.id]=(state.cuentas[destino.id]||0)-monto;
     pushMovimiento(mv);
     refCreado={movId:mv.id};
-    if(descSelId&&tipoMov!=='ingreso') aplicarDescuentoPF(descSelId, desc, monto, mv.id, fecha, currency);
+    if(descSelId) aplicarDescuentoPF(descSelId, desc, monto, mv.id, fecha, currency);
   } else if(cuotas){
     // Compra a cuotas marcada al editar un pendiente del banco — mismo
     // cálculo y mismo tipo de actividad (con grupoCuotaId) que al crear una
@@ -33448,6 +33678,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     const cuotaRedondeada=Math.round(cuotaCalculada*100)/100;
     let sumaAcumulada=0;
     const mkPrimera=getBillingMonthKey(fecha,t);
+    let primeraCuotaId=null;
     for(let i=1;i<=numCuotas;i++){
       const fechaCuota=i===1?fecha:sumarMesesConDia(fecha,i-1);
       let montoEsta;
@@ -33458,12 +33689,17 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
       if(!t.movs[mk]) t.movs[mk]=[];
       const nuevoTc={id:'pb-tcm-'+Date.now()+'c'+i,desc:`${desc} — Cuota ${i}/${numCuotas}`,fecha:fechaCuota,monto:montoEsta,pagado:false,cat,currency,grupoCuotaId,cuotaNumero:i,cuotaTotal:numCuotas,conIntereses:conInteres};
       if(nota) nuevoTc.note=nota;
-      if(i===1){ nuevoTc.hora=hora||horaLimaActual(); if(ubPend) nuevoTc.ubicacion=ubPend; }
+      if(i===1){ nuevoTc.hora=hora||horaLimaActual(); if(ubPend) nuevoTc.ubicacion=ubPend; primeraCuotaId=nuevoTc.id; }
       if(conInteres) nuevoTc.tea=tea;
       t.movs[mk].push(nuevoTc);
     }
     logActividad('tc_consumo', `Editado y aprobado desde correo del banco: ${desc} a ${numCuotas} cuotas (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId:t.id, grupoCuotaId});
     refCreado={tarjetaId:t.id, grupoCuotaId};
+    // ➖/🤝 el vínculo (descuento de pago frecuente / cargo a deuda) se ancla a la
+    // PRIMERA cuota, por el MONTO TOTAL de la compra (no el de una sola cuota) —
+    // así, si luego se borra la compra completa, se limpia solo (ver
+    // eliminarGrupoCuotas → elimina también la primera cuota → quitarDescuentosPorOrigenWeb).
+    if(descSelId&&primeraCuotaId) aplicarDescuentoPF(descSelId, desc, monto, primeraCuotaId, fecha, currency);
   } else {
     const t=getTarjeta(destino.id);
     if(!t){ alert('Esa tarjeta ya no existe — selecciona otra.'); return false; }
@@ -33475,7 +33711,7 @@ function _registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, f
     if(ubPend) nuevoTc.ubicacion=ubPend;
     t.movs[monthKey].push(nuevoTc);
     refCreado={tarjetaId:t.id, monthKey, consumoId:nuevoTc.id};
-    if(descSelId&&tipoMov!=='ingreso') aplicarDescuentoPF(descSelId, desc, monto, nuevoTc.id, fecha, currency);
+    if(descSelId) aplicarDescuentoPF(descSelId, desc, monto, nuevoTc.id, fecha, currency);
   }
   logActividad('pendiente_banco_aprobado', `Aprobado desde correo del banco: ${desc} — ${currency==='USD'?'$':'S/'} ${numFmtSigned(monto,2)}`, {pendienteId:p.id, pSnapshot:{...p}, ...refCreado});
   const pfMarcado=pfMarcarTrasAprobar(p,destino,tipoMov,monto,currency,fecha);
@@ -33522,7 +33758,7 @@ function aprobarRapido(id){
   avisoEl.style.display=dup?'block':'none';
   if(dup) avisoEl.textContent=`⚠ Ya existe "${dup}" el ${fmtFechaCorta(p.fecha)} por el mismo monto — revisa que no sea el mismo.`;
   _llenarSelectCatPendiente('pbq-cat', sug);
-  refrescarDescPF('pbq-descpf','pbq-descpf-wrap',p.moneda,p.tipoMovimiento!=='ingreso'&&p.monto>0,true);
+  refrescarDescPF('pbq-descpf','pbq-descpf-wrap',p.moneda,p.monto>0,true);
   document.getElementById('pbq-cat-hint').innerHTML = sug
     ? `Sugerida por tu historial: <b>${escapeHtml(sug)}</b> (puedes cambiarla)`
     : 'Sin sugerencia para este comercio: elige una categoría (o «Sin categoría»).';
@@ -33650,10 +33886,11 @@ function onPbmConInteresChange(){
     }
   }
 }
-// ➖/🤝 en el modal de editar pendiente: solo para gastos; depende de la moneda elegida.
+// ➖/🤝 en el modal de editar pendiente: gastos e ingresos (no aplica a "ahorro",
+// que no existe como tipo en pendientes bancarios); depende de la moneda elegida.
 function refrescarDescPFPend(reset){
-  const tipo=document.getElementById('pbm-tipo-mov'), cur=document.getElementById('pbm-currency'); if(!tipo||!cur) return;
-  refrescarDescPF('pbm-descpf','pbm-descpf-wrap',cur.value,tipo.value!=='ingreso',reset===true);
+  const cur=document.getElementById('pbm-currency'); if(!cur) return;
+  refrescarDescPF('pbm-descpf','pbm-descpf-wrap',cur.value,true,reset===true);
 }
 function confirmarAprobarPendiente(){
   const p=pendientesBanco.find(x=>x.id===aprobarPendienteId);
@@ -33690,7 +33927,7 @@ function confirmarAprobarPendiente(){
     if(conInteres&&tea<=0){ alert('Ingresa la TEA del banco (debe ser mayor a 0).'); return; }
     cuotas={numCuotas, conInteres, tea};
   }
-  if(tipoMov!=='ingreso' && !validarDeudaNuevaWeb('pbm-deuda')) return;
+  if(!validarDeudaNuevaWeb('pbm-deuda')) return;
   if(_registrarDesdePendiente(p, {desc, tipoMov, destino, monto, currency, fecha, cat, hora, descSelId:'pbm-descpf', nota, cuotas})){
     cerrarAprobarPendienteModal();
   }
@@ -35406,53 +35643,146 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
-  "v": "v2.66.0",
-  "fecha": "06/12/26",
+  "v": "v2.72.0",
+  "fecha": "07/12/26",
   "cambios": [
-   "🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo (quedaba \"abierto\" por dentro pero sin mostrar nada en pantalla), o se veía pero con la última tarjeta (\"⚠ Zona de peligro\") cortada a la mitad sin importar cuánto hicieras scroll. La causa: el panel vive dentro de la franja de íconos superior, que en celular se puede deslizar de lado a lado, y Safari a veces lo atrapaba ahí dentro en vez de dejarlo cubrir toda la pantalla — además, su alto máximo no siempre coincidía con la pantalla visible real. Ahora, al abrirse en celular, el panel se saca temporalmente de esa franja y su alto se calcula según la pantalla visible real, para que siempre se vea completo."
+   "🎨 Rediseño de la tabla del Comparador de Tipo de Cambio: se quitaron las columnas \"Mejor Compra\"/\"Mejor Venta\" al final (obligaban a deslizar toda la tabla para verlas) — ahora la celda ganadora se resalta directamente dentro de la columna de cada casa de cambio, con un aro de su propio color. Fecha y Ahorro quedan fijas al deslizar hacia la derecha para no perder la referencia de la fila, y el resumen de arriba ahora también indica cuánto terminarías con soles si compras en la mejor casa y vuelves a vender en la mejor casa.",
+   "🐛 De paso, se corrigió que esas columnas fijas se veían semi-transparentes (dejando ver texto de otras columnas por detrás) en las filas pares, por una regla de \"cebra\" de la tabla que les ganaba por especificidad CSS."
   ]
  },
  {
-  "v": "v2.65.0",
+  "v": "v2.71.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🎨 Modo Simple rediseñado: el saldo pasa a ser el único protagonista (ya no compite con otras tarjetas), las 4 estadísticas se unieron en una sola franja, y los botones de registro se unieron en una franja partida. Se quitaron las etiquetas en mayúsculas y los movimientos ahora tienen una barrita de color (verde/rojo) para distinguir ingreso de gasto de un vistazo — mismas funciones de siempre, nada de texto más grande.",
+   "🆕 Modo Simple ahora permite registrar un consumo con tarjeta de crédito directamente (antes solo se podía registrar con cuenta de débito/efectivo) — nuevo botón \"💳 Con tarjeta\" que abre un formulario corto (tarjeta, descripción, monto, fecha, categoría), con la opción de compra a cuotas disponible pero colapsada hasta que la marques."
+  ]
+ },
+ {
+  "v": "v2.70.1",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta (\"⚠ Zona de peligro\") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible, porque el alto máximo se calculaba con una resta fija que no coincidía con dónde empezaba el panel en cada equipo. Ahora el alto se calcula con la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra."
+  ]
+ },
+ {
+  "v": "v2.70.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo — quedaba \"abierto\" por dentro (la flechita cambiaba) pero sin mostrar nada en pantalla. La causa: el panel vive dentro de la franja de íconos superior, que en celular se puede deslizar de lado a lado, y Safari a veces atrapa el panel ahí adentro en vez de dejarlo cubrir toda la pantalla como position:fixed debería. Ahora, al abrirse en celular, el panel se saca temporalmente de esa franja (y regresa a su lugar al cerrarse)."
+  ]
+ },
+ {
+  "v": "v2.69.0",
   "fecha": "06/12/26",
   "cambios": [
    "🆕 Corrige la asignación automática de cuenta cuando un movimiento bancario pendiente (ej. correos de Pibank) coincide con más de una cuenta tuya (ej. \"Pibank Disponible\" y \"Pibank Ahorro\") — antes el sistema elegía siempre la misma por defecto (la de tipo 'operativa') sin avisar. Ahora \"Aprobar rápido\" detecta la ambigüedad y te muestra un selector para elegir la cuenta correcta antes de confirmar, y la lista de Aprobaciones pendientes marca esos movimientos con ⚠ para que los revises."
   ]
  },
  {
-  "v": "v2.64.0",
+  "v": "v2.68.0",
   "fecha": "06/12/26",
   "cambios": [
    "🆕 El historial de un Pago/Ingreso Frecuente (📅 al costado de cada uno) ahora muestra la fecha exacta de cada mes pagado, junto al monto (ej. \"✅ S/ 1,237.38 (14/11/26)\") — antes solo aparecía el monto, sin indicar qué día se registró. Aplica a los 3 tipos de frecuencia (mensual, semestral, anual) y también en la exportación a imagen o Excel."
   ]
  },
  {
+  "v": "v2.67.7",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: corrige botones cortados en las tarjetas de Config — filas que combinan un selector con un botón (ej. \"Ocultar cifras\" → selector de estilo + \"Ocultar / Mostrar\") se veían recortadas porque las tarjetas nuevas son más angostas que el menú plano anterior y esos controles no pasaban a una segunda línea. Ahora, si no caben juntos, el botón baja a su propia línea en vez de recortarse."
+  ]
+ },
+ {
+  "v": "v2.67.6",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: corrige el reordenamiento de Config de v2.67.5 — en el menú con tarjetas (Apariencia, Avisos y reportes, Finanzas...) la tarjeta \"Perfil\" no aparecía y \"Privacidad\" (Ocultar cifras) había desaparecido por completo, porque ese menú agrupaba las secciones por su nombre viejo y las nuevas (Perfil, Privacidad, Navegación y Accesos, Preferencias) no coincidían con ningún grupo. Se agregaron tarjetas propias para Perfil (👤) y Privacidad (🙈), y Navegación y Accesos / Preferencias ahora se muestran dentro de sus tarjetas."
+  ]
+ },
+ {
+  "v": "v2.67.5",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🗂️ SOLO BETA: reorganización del menú de Config para ubicar todo más fácil. La sección \"Apariencia\" tenía 23 ajustes distintos mezclados (perfil, tema, privacidad, accesos rápidos, notificaciones...) y ahora está dividida en 5 secciones más chicas y claras: Perfil (nombre, saludo, avatar, foto), Apariencia (tema, temas predefinidos, color de acento, fondo, chat IA), Privacidad (Ocultar cifras y su nivel de difuminado), Navegación y Accesos (orden del menú, accesos rápidos, vistas favoritas, números compactos, relojes mundiales) y Preferencias (notificaciones, reportes PDF, resumen del año, país en movimientos). También se fusionaron las dos secciones \"Seguridad\" que estaban separadas (una con bloqueo/Face ID/PIN y otra con historial de accesos) en una sola. Ningún ajuste cambió de comportamiento, solo de lugar."
+  ]
+ },
+ {
+  "v": "v2.67.4",
+  "fecha": "06/12/26",
+  "cambios": [
+   "✨ SOLO BETA: nivel de difuminado ajustable para el estilo \"Difuminado\" de Ocultar cifras — antes era fijo en 5px y en montos grandes o en negrita (ej. el Patrimonio Neto Total) todavía se alcanzaba a distinguir el número. Ahora, en Config → Apariencia, con \"Difuminado\" seleccionado aparece un selector de nivel: Suave, Medio (nuevo default, más fuerte que antes), Fuerte o Muy fuerte. Se recuerda por separado de qué estilo elegiste."
+  ]
+ },
+ {
+  "v": "v2.67.3",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: tercera revisión de \"Ocultar cifras\" (Config → Apariencia) — esta vez el problema en varias secciones no era de CSS sino que el monto NUNCA pasaba por la función que lo oculta, así que ni siquiera el estilo \"Texto\" los tapaba. Corregido en: Finanzas → Proyección de cierre (el desglose Disponible/Ingresos/Gastos/Tarjetas, el monto en dólares aparte, el % vs. como cerraste el mes pasado, y el detalle de lo pendiente), Análisis de Sueldos (UIT y deducción, Ingreso bruto/Renta 5ta/Tasa efectiva/Retenido del año, la tabla de boletas registradas con sus totales, el simulador de sueldo, y el detalle paso a paso de Gratificación/CTS), Patrimonio → Inversión (totales del periodo) y → AFP (resumen, aportes registrados, saldos registrados, totales del periodo), Ahorros e intereses — Pibank (TREA vigente y TREA por mes, saldo proyectado, detalle día por día, movimientos de la cuenta). También se revisaron y corrigieron de paso: el gráfico de categorías en Presupuesto, el Resumen anual (tarjetas por mes y totales), el \"Wrapped\" del año, las metas de ahorro y presupuestos en el dashboard, el mapa de calor de consumos de tarjeta, Consumos Frecuentes, Mis Cuotas Activas, Costo anual de la tarjeta (membresía + intereses), operaciones de cambio de dólares, compensar deudas, Pagos Frecuentes (monto base y descuentos) y Compras Planeadas (resumen, precios e historial de precio)."
+  ]
+ },
+ {
+  "v": "v2.67.2",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: auditoría completa de \"Ocultar cifras\" (Config → Apariencia). El fix de v2.67.1 cubrió los montos principales; esta vuelta se revisó toda la app buscando CUALQUIER otro monto que se quedara sin tapar en \"Difuminado\"/\"Vidrio esmerilado\"/\"Barras\" — se encontraron y agregaron: el total de gasto, combustible, mantenimiento y cuotas en Análisis → Auto, el detalle de una categoría al tocarla, las variaciones (+S/ vs. mes anterior), el detalle que se abre al tocar un mes de Gratificación/CTS, y el monto por persona de Servicios Compartidos. Se auditó cruzando los ~290 puntos donde la app ya oculta algo con \"Texto\" contra lo que realmente estaba cubierto por CSS, no solo probando pantallas sueltas."
+  ]
+ },
+ {
+  "v": "v2.67.1",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: \"Difuminado\", \"Vidrio esmerilado 🔒\" y \"Barras\" (Ocultar cifras) solo tapaban los montos que ya traían el font puesto directo en el style=\"\" de cada uno (~140 de ~370) — se quedaban sin tapar Disponible, Ahorro Soles/Dólares, Total Soles/Ahorros, la tabla de Cuentas, Movimientos, Tarjetas de crédito, Deudas, Auto, Combustible, Servicios Compartidos, Meta Grande, Gratificación/CTS y Modo Simple, que usan el mismo font pero puesto por una clase de CSS en vez de style=\"\". Ahora los 3 estilos tapan lo mismo que ya tapaba \"Texto\". Fechas, códigos, km del auto, botones e inputs que estás editando siguen sin tocarse, a propósito."
+  ]
+ },
+ {
+  "v": "v2.67.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🆕 SOLO BETA: 2 estilos nuevos para \"Ocultar cifras\" — en Config → Datos, el selector junto al botón 👁 ahora tiene 4 opciones: Texto \"••••\" (el de siempre), Difuminado, \"Vidrio esmerilado 🔒\" (un chip translúcido con candado sobre el monto) y \"Barras\" (el mismo look de los esqueletos de carga que ya usa la app, pero sobre un monto real). Igual que Difuminado, en Vidrio esmerilado y Barras el monto real sigue ahí debajo — se puede espiar un momento pasando el mouse por encima, sin apagar el modo privacidad."
+  ]
+ },
+ {
+  "v": "v2.66.0",
+  "fecha": "05/12/26",
+  "cambios": ["🆕 SOLO BETA: Modo sin internet (primera versión) — dos piezas trabajando juntas: (1) Firestore ahora guarda una copia de tus datos en el propio navegador (IndexedDB), así que si abres la app sin conexión ves la última información guardada, y si registras algo sin internet queda en espera y se sube solo en cuanto vuelve la señal; (2) un Service Worker (sw.js) guarda una copia de la propia página, para que cargue aunque no haya red. Nada de esto toca cómo se sincroniza en vivo cuando SÍ hay internet — es puramente un respaldo para cuando no la hay. Se agregó un botón \"🧹 Borrar caché\" en Config → Datos por si alguna vez la app se queda pegada en una versión vieja. Queda pendiente: hacerlo más visible/claro para el usuario cuándo está viendo datos guardados vs. en vivo — se irá puliendo."]
+ },
+ {
+  "v": "v2.65.0",
+  "fecha": "05/12/26",
+  "cambios": ["🆕 SOLO BETA: Nuevo widget para el Resumen — \"📈 Patrimonio proyectado\" (se activa desde ✏️ Editar → Mi Resumen, empieza oculto como todo widget nuevo). Toma el ritmo promedio de cambio de tu Patrimonio Neto en los últimos meses (mismo cálculo ya usado en el gráfico \"Patrimonio Neto\" de Movimientos) y proyecta, de forma simple y lineal, dónde estarías en 6 y 12 meses si mantienes ese mismo ritmo de ahorro (o de deuda, si el patrimonio viene bajando). Se deja claro que es solo una estimación, no una predicción."]
+ },
+ {
+  "v": "v2.64.0",
+  "fecha": "05/12/26",
+  "cambios": ["🆕 SOLO BETA: Repetir un movimiento con un toque — al editar un ingreso o gasto, el botón \"🔁 Repetir\" crea un movimiento NUEVO e independiente (fechado hoy) con la misma descripción, monto, cuenta, moneda y categoría, sin tocar el original ni tener que volver a escribirlo todo. No copia nota, ubicación, ni vínculos con pago frecuente/deuda/transferencia — se mantiene simple a propósito. Mismo botón ya disponible en el bot de Telegram (en /ultimo y /buscar)."]
+ },
+ {
+  "v": "v2.63.1",
+  "fecha": "05/12/26",
+  "cambios": ["🐛 SOLO BETA: Gratificación/CTS configurados como Pago Frecuente semestral \"variable\" (sin monto fijo, porque el monto real depende del cálculo D.S. 005-2002-TR) desaparecían por completo de \"Detalle de lo pendiente\" en Proyección de cierre cuando nunca se había registrado un monto real para ese periodo — en vez de mostrar una estimación, se calculaba en S/0 y se ocultaba. Ahora, si no hay monto registrado ni fijo, usa el mismo cálculo oficial que ya se ve en Análisis de Sueldos → \"Gratificación y CTS\", para el mes que corresponde. Un monto ya registrado sigue teniendo prioridad siempre."]
+ },
+ {
   "v": "v2.63.0",
-  "fecha": "06/12/26",
-  "cambios": [
-   "🗂️ El menú de Config (⚙) se reorganizó para ubicar todo más fácil. La sección \"Apariencia\" tenía más de 20 ajustes distintos mezclados (perfil, tema, privacidad, accesos rápidos, notificaciones...) y ahora está dividida en tarjetas por tema: Perfil (nombre, saludo, avatar, foto), Apariencia (tema, temas predefinidos, color de acento, fondo, chat IA), Privacidad (Ocultar cifras y su nivel de difuminado), Navegación y Accesos (orden del menú, accesos rápidos, vistas favoritas, números compactos, relojes mundiales), Avisos y reportes (notificaciones, reportes PDF, resumen del año, país en movimientos), Finanzas, Datos, Seguridad y accesos (ahora unificada en una sola tarjeta), Actividad y versión, y Zona de peligro. Ningún ajuste cambió de comportamiento, solo de ubicación."
-  ]
+  "fecha": "04/12/26",
+  "cambios": ["🆕 SOLO BETA: Exportar como imagen o Excel — Servicios Compartidos (cada tarjeta de servicio) y Deudas personales (me deben/yo debo) ahora tienen botones 📷 Imagen / 📊 Excel, igual que ya existía para el historial de Pago Frecuente/Meta Grande, para compartir el detalle de quién pagó y cuánto falta."]
  },
  {
-  "v": "v2.62.0",
-  "fecha": "06/12/26",
-  "cambios": [
-   "🆕 Ocultar cifras ahora tiene 4 formas de tapar los montos — además del texto \"••••\" de siempre, puedes elegir Difuminado (con nivel ajustable: Suave/Medio/Fuerte/Muy fuerte), \"Vidrio esmerilado 🔒\" (un chip translúcido con candado) o Barras (el mismo look de los esqueletos de carga, pero sobre un monto real). Se activa desde el ícono 👁 de arriba o Ctrl/Cmd+Shift+H, y el estilo (y nivel de difuminado) se elige en Config → Apariencia. En Difuminado, Vidrio esmerilado y Barras el monto real sigue ahí debajo — se puede espiar un momento pasando el mouse por encima, sin apagar el modo privacidad."
-  ]
+  "v": "v2.61.8",
+  "fecha": "04/12/26",
+  "cambios": ["🆕 SOLO BETA: Descuento a deuda en más orígenes — \"🤝 Cargar a la deuda de una persona\" (y \"➖ Descontar de un pago frecuente\") ahora también funciona al registrar un INGRESO (ej. te depositan el reembolso de un gasto compartido, o una transferencia recibida en realidad era de otra persona), y en COMPRAS A CUOTAS de tarjeta (tanto al crearlas desde cero como al convertir un consumo existente, o al aprobar un correo del banco como cuotas) — antes solo funcionaba en un gasto suelto. En cuotas, el cargo se anota por el monto TOTAL de la compra (no el de una sola cuota) y se limpia solo si borras la compra completa."]
  },
  {
-  "v": "v2.60.8",
-  "fecha": "05/12/26",
-  "cambios": [
-   "🆕 Repetir un movimiento con un toque — al editar un ingreso o gasto, el botón \"🔁 Repetir\" crea un movimiento NUEVO e independiente (fechado hoy) con la misma descripción, monto, cuenta, moneda y categoría, sin tocar el original ni tener que volver a escribirlo todo. No copia nota, ubicación, ni vínculos con pago frecuente/deuda/transferencia — se mantiene simple a propósito. Mismo botón ya disponible en el bot de Telegram (en /ultimo y /buscar).",
-   "🆕 Nuevo widget para el Resumen — \"📈 Patrimonio proyectado\" (se activa desde ✏️ Editar → Mi Resumen, empieza oculto como todo widget nuevo). Toma el ritmo promedio de cambio de tu Patrimonio Neto en los últimos meses (mismo cálculo ya usado en el gráfico \"Patrimonio Neto\" de Movimientos) y proyecta, de forma simple y lineal, dónde estarías en 6 y 12 meses si mantienes ese mismo ritmo de ahorro (o de deuda, si el patrimonio viene bajando). Es solo una estimación, no una predicción.",
-   "🆕 Modo sin internet (primera versión) — dos piezas trabajando juntas: (1) Firestore ahora guarda una copia de tus datos en el propio navegador (IndexedDB), así que si abres la app sin conexión ves la última información guardada, y si registras algo sin internet queda en espera y se sube solo en cuanto vuelve la señal, disponible en todos tus dispositivos; (2) un Service Worker (sw.js) guarda una copia de la propia página, para que cargue aunque no haya red. Nada de esto toca cómo se sincroniza en vivo cuando SÍ hay internet. Se agregó un botón \"🧹 Borrar caché\" en Config → Datos por si alguna vez la app se queda pegada en una versión vieja."
-  ]
+  "v": "v2.61.7",
+  "fecha": "04/12/26",
+  "cambios": ["🆕 SOLO BETA: Colores de categoría en modo oscuro — las 14 categorías fijas (Comida, Transporte, Vivienda, etc.) ahora usan una paleta de colores propia para modo oscuro, en vez de reciclar los colores de modo claro. Se validó con el mismo criterio de accesibilidad (contraste y distinguibilidad para daltonismo) que ya tenía la paleta de modo claro. Las categorías personalizadas (con color elegido a mano) no cambian."]
  },
  {
-  "v": "v2.60.7",
-  "fecha": "05/12/26",
-  "cambios": ["🐛 Gratificación/CTS configurados como Pago Frecuente semestral \"variable\" (sin monto fijo, porque el monto real depende del cálculo D.S. 005-2002-TR) desaparecían por completo de \"Detalle de lo pendiente\" en Proyección de cierre cuando nunca se había registrado un monto real para ese periodo — en vez de mostrar una estimación, se calculaba en S/0 y se ocultaba. Ahora, si no hay monto registrado ni fijo, usa el mismo cálculo oficial que ya se ve en Análisis de Sueldos → \"Gratificación y CTS\", para el mes que corresponde. Un monto ya registrado sigue teniendo prioridad siempre."]
+  "v": "v2.61.6",
+  "fecha": "04/12/26",
+  "cambios": [
+   "🆕 SOLO BETA: \"Ángulo ciego\" del odómetro entre recargas — la estimación de \"próxima recarga\" (Auto → Combustible) ahora, cuando hay una lectura más fresca (manual, o del otro combustible), usa tu km ACTUAL real y tu ritmo real reciente en vez de solo la fecha histórica entre recargas. Si manejaste más o menos de lo normal desde la última recarga, la fecha estimada se ajusta sola."
+  ]
  },
  {
   "v": "v2.61.5",
@@ -35489,8 +35819,7 @@ const APP_CHANGELOG = [
   "v": "v2.61.1",
   "fecha": "03/12/26",
   "cambios": [
-   "🐛 La barra superior (Wrapped, Config, + Agregar) se salía de los bordes de la pantalla en celular, arrastrando con ella toda la página (lo que a su vez rompía visualmente otras secciones, como la fila de botones de Aprobaciones) — ahora esa barra se desliza horizontalmente por sí sola, sin desbordar nunca la pantalla.",
-   "🧹 Se quitó el botón \"🧓 Simple\" de esta versión (sigue disponible en beta).",
+   "🐛 La barra superior (Wrapped, Config, Simple, + Agregar) se salía de los bordes de la pantalla en celular, arrastrando con ella toda la página (lo que a su vez rompía visualmente otras secciones, como la fila de botones de Aprobaciones) — ahora esa barra se desliza horizontalmente por sí sola, sin desbordar nunca la pantalla.",
    "🎉 El botón \"🎉 Wrapped\" ahora solo aparece automáticamente de finales de noviembre a fin de enero (su temporada natural); el resto del año se oculta y se sigue pudiendo abrir en cualquier momento desde \"🗓️ Otros ▾\"."
   ]
  },
@@ -39038,7 +39367,7 @@ if(state.projGoals){
       </div>
     </div>
     <div class="field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><input id="tr-nota" type="text" placeholder="Ej. Para gastos del mes"></div>
-    <div class="field" id="tr-descpf-wrap" style="display:none"><label>➖ ¿Descontar este gasto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
+    <div class="field" id="tr-descpf-wrap" style="display:none"><label>➖ ¿Descontar este monto de un pago frecuente? <span style="font-size:10px;color:var(--text3)">(solo pagos "base con descuentos" en la misma moneda)</span></label>
       <select id="tr-descpf"><option value="">No descontar</option></select>
     </div>
     <div class="field" id="tr-deuda-wrap" style="display:none"><label>🤝 ¿Cargar a la deuda de una persona? <span style="font-size:10px;color:var(--text3)">(préstamos "me deben" en la misma moneda, o una deuda nueva)</span></label>
@@ -39815,7 +40144,7 @@ if(state.projGoals){
     <div class="field"><label>Descripción</label><input id="tc-m-desc" type="text" placeholder="Supermercado, Gasolina..." onblur="suggestCategoriaFor('tc-m-desc','tc-m-cat','tc-m-cat-hint')"></div>
     <div class="field-row">
       <div class="field"><label id="tc-m-fecha-label">Fecha</label><input id="tc-m-fecha" type="date" onchange="actualizarPreviewCuota()"></div>
-      <div class="field"><label>Hora <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><input id="tc-m-hora" type="time"></div>
+      <div class="field" id="tc-m-hora-field"><label>Hora <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><input id="tc-m-hora" type="time"></div>
     </div>
     <div class="field-row">
       <div class="field"><label id="tc-m-monto-label">Monto <span style="font-size:10px;color:var(--text3)">(negativo = devolución)</span></label><input id="tc-m-monto" type="number" step="0.01" placeholder="0.00 ó -10.00" oninput="actualizarPreviewCuota()"></div>
@@ -39849,7 +40178,7 @@ if(state.projGoals){
       <div class="field"><label>Fecha del primer cobro <span style="font-size:10px;color:var(--text3)">(las siguientes cuotas caen el mismo día, mes a mes)</span></label></div>
       <div id="tc-m-cuota-preview" style="font-size:11px;color:var(--text3);background:var(--bg3);border-radius:6px;padding:8px 10px;margin-top:4px;margin-bottom:8px"></div>
     </div>
-    <div class="field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><textarea id="tc-m-nota" placeholder="Agrega un comentario o detalle..."></textarea></div>
+    <div class="field" id="tc-m-nota-field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><textarea id="tc-m-nota" placeholder="Agrega un comentario o detalle..."></textarea></div>
     <div class="field"><label>Categoría <span style="font-size:10px;color:var(--text3)">(opcional — para que reste del presupuesto)</span> <span id="tc-m-cat-hint" style="font-size:10px;color:var(--accent)"></span></label>
       <select id="tc-m-cat" onchange="document.getElementById('tc-m-cat-hint').textContent=''">
         <option value="">Sin categoría</option>
