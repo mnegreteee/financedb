@@ -561,7 +561,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .config-wrap{position:relative;}
 .config-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:6px 12px;font-family:var(--font);font-size:12px;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:6px;transition:all .15s;}
 .config-btn:hover{background:var(--bg4);}
-.config-dropdown{display:none;position:absolute;right:0;top:calc(100% + 6px);width:320px;max-height:calc(100vh - 80px);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:400;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.config-dropdown{display:none;position:absolute;right:0;top:calc(100% + 6px);width:320px;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:400;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
 .config-dropdown::-webkit-scrollbar{width:8px;}
 .config-dropdown::-webkit-scrollbar-track{background:transparent;}
 .config-dropdown::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
@@ -898,7 +898,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
      botón — así nunca se abre fuera de la vista sin importar dónde esté el
      botón "Config" dentro de la nav. El "top" exacto lo calcula toggleConfig()
      en JS, según la altura real de la nav en ese momento. */
-  .config-dropdown{position:fixed!important;left:8px!important;right:8px!important;width:auto!important;max-width:none!important;max-height:calc(100vh - 80px)!important;}
+  .config-dropdown{position:fixed!important;left:8px!important;right:8px!important;width:auto!important;max-width:none!important;max-height:calc(100vh - 80px)!important;max-height:calc(100dvh - 80px)!important;}
   /* TC */
   .tc-grid{grid-template-columns:1fr;}
   .tc-info-grid{grid-template-columns:repeat(3,1fr);}
@@ -4935,9 +4935,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.70.0';
-const APP_VERSION_DATE = '06/12/26 - 19:14'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo — quedaba "abierto" por dentro pero invisible. La causa: el panel vive dentro de la franja de íconos superior, que en celular se puede deslizar de lado a lado (overflow horizontal), y Safari a veces atrapa el panel dentro de esa franja en vez de dejarlo cubrir toda la pantalla. Ahora, al abrirse en celular, el panel se saca temporalmente de ahí para que siempre se vea completo.';
+const APP_VERSION = 'v2.70.1';
+const APP_VERSION_DATE = '06/12/26 - 19:21'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta ("⚠ Zona de peligro") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible (el cálculo de su alto máximo no coincidía con dónde empezaba realmente). Ahora el alto se calcula en base a la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -16139,9 +16139,24 @@ function toggleConfig(e){
     // abierto, para que ningún ancestro con overflow lo pueda recortar.
     if(dd.parentElement!==document.body) document.body.appendChild(dd);
     const navRect=document.querySelector('nav').getBoundingClientRect();
-    dd.style.top=(navRect.bottom+6)+'px';
+    const top=navRect.bottom+6;
+    dd.style.top=top+'px';
+    // El CSS trae un max-height fijo ("100vh - 80px") que no siempre calza
+    // con este `top` (que varía según el alto real del nav en cada equipo):
+    // si top ya es, p. ej., 100px, "100vh - 80px" se pasa 20px del borde
+    // inferior REAL de la pantalla, y la última tarjeta (Zona de peligro)
+    // queda cortada ahí sin que haga diferencia hacer scroll (el recorte es
+    // del panel entero, no de su contenido). Se calcula aquí mismo, restando
+    // el `top` real y un margen, con window.innerHeight — que en Safari de
+    // iPhone SÍ refleja el alto visible actual (a diferencia de 100vh, que
+    // históricamente usa el alto "con barra de Safari escondida"). Se usa
+    // setProperty(...,'important') porque el CSS de este panel fija su
+    // max-height con !important (para poder pisar la regla de escritorio),
+    // así que un dd.style.maxHeight normal quedaría ignorado.
+    dd.style.setProperty('max-height', (window.innerHeight-top-12)+'px', 'important');
   } else {
     dd.style.top='';
+    dd.style.removeProperty('max-height');
     if(wrap && dd.parentElement!==wrap) wrap.appendChild(dd);
   }
   // Actualizar TC en el panel
@@ -16155,6 +16170,7 @@ function closeConfig(){
   dd.classList.remove('open');
   document.getElementById('config-arrow').textContent = '▾';
   dd.style.top='';
+  dd.style.removeProperty('max-height');
   if(wrap && dd.parentElement!==wrap) wrap.appendChild(dd);
 }
 // Cerrar al hacer click fuera
@@ -35536,6 +35552,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.70.1",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta (\"⚠ Zona de peligro\") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible, porque el alto máximo se calculaba con una resta fija que no coincidía con dónde empezaba el panel en cada equipo. Ahora el alto se calcula con la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra."
+  ]
+ },
  {
   "v": "v2.70.0",
   "fecha": "06/12/26",
