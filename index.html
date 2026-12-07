@@ -561,7 +561,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .config-wrap{position:relative;}
 .config-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:6px 12px;font-family:var(--font);font-size:12px;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:6px;transition:all .15s;}
 .config-btn:hover{background:var(--bg4);}
-.config-dropdown{display:none;position:absolute;right:0;top:calc(100% + 6px);width:320px;max-height:calc(100vh - 80px);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:400;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.config-dropdown{display:none;position:absolute;right:0;top:calc(100% + 6px);width:320px;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:400;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
 .config-dropdown::-webkit-scrollbar{width:8px;}
 .config-dropdown::-webkit-scrollbar-track{background:transparent;}
 .config-dropdown::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
@@ -898,7 +898,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
      botón — así nunca se abre fuera de la vista sin importar dónde esté el
      botón "Config" dentro de la nav. El "top" exacto lo calcula toggleConfig()
      en JS, según la altura real de la nav en ese momento. */
-  .config-dropdown{position:fixed!important;left:8px!important;right:8px!important;width:auto!important;max-width:none!important;max-height:calc(100vh - 80px)!important;}
+  .config-dropdown{position:fixed!important;left:8px!important;right:8px!important;width:auto!important;max-width:none!important;max-height:calc(100vh - 80px)!important;max-height:calc(100dvh - 80px)!important;}
   /* TC */
   .tc-grid{grid-template-columns:1fr;}
   .tc-info-grid{grid-template-columns:repeat(3,1fr);}
@@ -4935,9 +4935,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.65.0';
-const APP_VERSION_DATE = '06/12/26 - 15:04'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🆕 Cuando un movimiento bancario pendiente (ej. Pibank) puede ir a más de una cuenta tuya y el correo del banco no especifica cuál, "Aprobar rápido" ahora te deja elegir la cuenta correcta antes de confirmar, en vez de asumir una por defecto en silencio. La lista de Aprobaciones también marca con ⚠ los movimientos ambiguos.';
+const APP_VERSION = 'v2.66.0';
+const APP_VERSION_DATE = '06/12/26 - 19:25'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo, o se veía pero con la última tarjeta ("⚠ Zona de peligro") cortada a la mitad sin importar cuánto hicieras scroll. La causa: el panel vive dentro de la franja de íconos superior, que en celular se desliza de lado a lado, y Safari a veces lo atrapaba ahí dentro en vez de dejarlo cubrir toda la pantalla — además, su alto máximo no coincidía con la pantalla visible real. Ahora, al abrirse en celular, el panel se saca temporalmente de esa franja y su alto se calcula según la pantalla visible real, para que siempre se vea completo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -16062,6 +16062,7 @@ let delSelectedMonths = new Set();
 function toggleConfig(e){
   e.stopPropagation();
   const dd = document.getElementById('config-dropdown');
+  const wrap = document.getElementById('config-wrap');
   const isOpen = dd.classList.contains('open');
   dd.classList.toggle('open', !isOpen);
   document.getElementById('config-arrow').textContent = !isOpen ? '▴' : '▾';
@@ -16071,10 +16072,35 @@ function toggleConfig(e){
   // "+ Agregar" queda a su derecha), el panel terminaba abriéndose fuera de
   // la vista por la izquierda, con el texto cortado a la mitad.
   if(!isOpen && window.innerWidth<=600){
+    // El botón vive dentro de .nav-right, que en móvil tiene overflow-x:auto +
+    // -webkit-overflow-scrolling:touch (para poder deslizar los íconos). En
+    // iOS Safari eso "atrapa" cualquier descendiente position:fixed dentro de
+    // ese contenedor en vez de dejarlo escapar a toda la pantalla como
+    // debería (bug conocido de WebKit) — el menú queda técnicamente abierto
+    // (display:block) pero invisible, recortado al alto del nav. Se saca el
+    // panel del DOM de .nav-right y se cuelga directo de <body> mientras está
+    // abierto, para que ningún ancestro con overflow lo pueda recortar.
+    if(dd.parentElement!==document.body) document.body.appendChild(dd);
     const navRect=document.querySelector('nav').getBoundingClientRect();
-    dd.style.top=(navRect.bottom+6)+'px';
+    const top=navRect.bottom+6;
+    dd.style.top=top+'px';
+    // El CSS trae un max-height fijo ("100vh - 80px") que no siempre calza
+    // con este `top` (que varía según el alto real del nav en cada equipo):
+    // si top ya es, p. ej., 100px, "100vh - 80px" se pasa 20px del borde
+    // inferior REAL de la pantalla, y la última tarjeta (Zona de peligro)
+    // queda cortada ahí sin que haga diferencia hacer scroll (el recorte es
+    // del panel entero, no de su contenido). Se calcula aquí mismo, restando
+    // el `top` real y un margen, con window.innerHeight — que en Safari de
+    // iPhone SÍ refleja el alto visible actual (a diferencia de 100vh, que
+    // históricamente usa el alto "con barra de Safari escondida"). Se usa
+    // setProperty(...,'important') porque el CSS de este panel fija su
+    // max-height con !important (para poder pisar la regla de escritorio),
+    // así que un dd.style.maxHeight normal quedaría ignorado.
+    dd.style.setProperty('max-height', (window.innerHeight-top-12)+'px', 'important');
   } else {
     dd.style.top='';
+    dd.style.removeProperty('max-height');
+    if(wrap && dd.parentElement!==wrap) wrap.appendChild(dd);
   }
   // Actualizar TC en el panel
   document.getElementById('cfg-tc-compra').textContent = 'S/ ' + state.tc.compra.toFixed(4);
@@ -16082,13 +16108,19 @@ function toggleConfig(e){
   renderNumerosCompactosBtn();
 }
 function closeConfig(){
-  document.getElementById('config-dropdown').classList.remove('open');
+  const dd = document.getElementById('config-dropdown');
+  const wrap = document.getElementById('config-wrap');
+  dd.classList.remove('open');
   document.getElementById('config-arrow').textContent = '▾';
+  dd.style.top='';
+  dd.style.removeProperty('max-height');
+  if(wrap && dd.parentElement!==wrap) wrap.appendChild(dd);
 }
 // Cerrar al hacer click fuera
 document.addEventListener('click', e => {
   const wrap = document.getElementById('config-wrap');
-  if(wrap && !wrap.contains(e.target)) closeConfig();
+  const dd = document.getElementById('config-dropdown');
+  if(wrap && !wrap.contains(e.target) && !(dd && dd.contains(e.target))) closeConfig();
 });
 
 // ── BORRAR DATOS ──────────────────────────────────────
@@ -35373,6 +35405,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.66.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🐛 En iPhone (Safari), el menú de ⚙ Config a veces no se veía al abrirlo (quedaba \"abierto\" por dentro pero sin mostrar nada en pantalla), o se veía pero con la última tarjeta (\"⚠ Zona de peligro\") cortada a la mitad sin importar cuánto hicieras scroll. La causa: el panel vive dentro de la franja de íconos superior, que en celular se puede deslizar de lado a lado, y Safari a veces lo atrapaba ahí dentro en vez de dejarlo cubrir toda la pantalla — además, su alto máximo no siempre coincidía con la pantalla visible real. Ahora, al abrirse en celular, el panel se saca temporalmente de esa franja y su alto se calcula según la pantalla visible real, para que siempre se vea completo."
+  ]
+ },
  {
   "v": "v2.65.0",
   "fecha": "06/12/26",
