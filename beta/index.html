@@ -971,18 +971,49 @@ body.modo-simple-activo .nav-center{display:none!important;}
 body.modo-simple-activo .nav-right>*:not(#modo-simple-btn){display:none!important;}
 body.modo-simple-activo .fab-add{display:none!important;}
 body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{display:none!important;}
-.ms-mov-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+/* ---- Rediseño 06/12/26: mismo contenido/funciones de siempre, pero con
+   un solo protagonista (el saldo), menos "cajas" compitiendo entre sí, y
+   sin etiquetas en mayúsculas. Ver maqueta revisada con Miguel antes de
+   implementar. ---- */
+.ms-greet{font-size:13px;color:var(--text3);text-align:center;padding-top:2px;}
+.ms-bal-wrap{position:relative;text-align:center;padding:8px 10px 20px;overflow:hidden;}
+.ms-bal-wrap::before{
+  content:'';position:absolute;top:-30px;left:50%;transform:translateX(-50%);
+  width:260px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,var(--ms-glow,rgba(62,201,110,.18)),transparent 70%);
+  pointer-events:none;z-index:0;
+}
+.ms-bal-label{position:relative;font-size:11px;color:var(--text3);margin-bottom:6px;}
+.ms-bal{position:relative;font-family:var(--mono);font-size:38px;font-weight:600;line-height:1.1;}
+.ms-bal-usd{position:relative;font-family:var(--mono);font-size:14px;color:var(--text2);margin-top:4px;}
+.ms-stats{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--card-shadow);overflow:hidden;margin-bottom:10px;}
+.ms-stat{flex:1;padding:11px 6px;text-align:center;border:1px solid transparent;border-right:1px solid var(--border);border-radius:8px;transition:background .15s,border-color .15s;}
+.ms-stat:last-child{border-right:1px solid transparent;}
+.ms-stat-lbl{font-size:9.5px;color:var(--text3);line-height:1.25;min-height:23px;display:flex;align-items:center;justify-content:center;}
+.ms-stat-val{font-family:var(--mono);font-size:13.5px;font-weight:700;margin-top:4px;}
+.ms-actions{display:flex;border-radius:var(--radius);overflow:hidden;margin-bottom:12px;box-shadow:var(--card-shadow);}
+.ms-actions button{flex:1;border:none;color:#fff;font-family:var(--font);font-size:12px;font-weight:700;padding:13px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ms-actions button span{font-size:16px;}
+.ms-actions .ms-act-exp{background:var(--red);}
+.ms-actions .ms-act-inc{background:var(--green);border-left:1px solid rgba(255,255,255,.18);}
+.ms-actions .ms-act-tc{background:var(--purple);border-left:1px solid rgba(255,255,255,.18);}
+.ms-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:14px;margin-bottom:10px;}
+.ms-card h3{font-size:12.5px;font-weight:700;color:var(--text2);margin-bottom:8px;}
+.ms-mov-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);}
 .ms-mov-row:last-child{border-bottom:none;}
-.ms-mov-icon{font-size:20px;flex-shrink:0;width:30px;text-align:center;}
+.ms-mov-accent{width:3px;align-self:stretch;border-radius:3px;flex-shrink:0;}
+.ms-mov-icon{font-size:17px;flex-shrink:0;width:22px;text-align:center;}
 .ms-mov-info{flex:1;min-width:0;}
-.ms-mov-desc{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ms-mov-sub{font-size:11px;color:var(--text3);}
-.ms-mov-amt{font-family:var(--mono);font-size:13px;font-weight:700;flex-shrink:0;}
-.ms-cat-row{display:flex;align-items:center;gap:8px;padding:6px 0;}
-.ms-cat-label{font-size:12px;width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ms-cat-bar-wrap{flex:1;height:8px;background:var(--bg3);border-radius:5px;overflow:hidden;}
+.ms-mov-desc{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ms-mov-sub{font-size:10.5px;color:var(--text3);}
+.ms-mov-amt{font-family:var(--mono);font-size:12.5px;font-weight:700;flex-shrink:0;}
+.ms-cat-row{display:flex;align-items:center;gap:8px;padding:5px 0;}
+.ms-cat-label{font-size:11.5px;width:96px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2);}
+.ms-cat-bar-wrap{flex:1;height:7px;background:var(--bg3);border-radius:5px;overflow:hidden;}
 .ms-cat-bar{height:100%;border-radius:5px;}
-.ms-cat-total{font-family:var(--mono);font-size:12px;font-weight:600;width:72px;text-align:right;flex-shrink:0;}
+.ms-cat-total{font-family:var(--mono);font-size:11.5px;font-weight:600;width:68px;text-align:right;flex-shrink:0;}
+.ms-exit{text-align:center;margin-top:6px;}
+.ms-exit button{background:none;border:none;color:var(--text3);font-family:var(--font);font-size:12.5px;font-weight:600;padding:8px 14px;cursor:pointer;}
 /* Formulario de registro simplificado (reutiliza el modal real de "Nuevo
    movimiento" y su misma lógica de guardado — solo se ocultan campos
    avanzados/opcionales mientras dura el registro desde Modo Simple). */
@@ -992,6 +1023,16 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 #modal-overlay.modo-simple-form #mov-ubic,
 #modal-overlay.modo-simple-form #f-descpf-wrap,
 #modal-overlay.modo-simple-form #f-deuda-wrap{display:none!important;}
+/* Igual que arriba, pero para el formulario de "Consumo con tarjeta"
+   (ver abrirModoSimpleNuevoTarjeta()) — mismo modal y misma lógica de
+   guardado de siempre (saveTCMov()), solo se ocultan campos avanzados. */
+#tc-mov-overlay.modo-simple-form #tc-m-hora-field,
+#tc-mov-overlay.modo-simple-form #tc-m-pagado-wrap,
+#tc-mov-overlay.modo-simple-form #tc-m-nota-field,
+#tc-mov-overlay.modo-simple-form #tcm-ubic,
+#tc-mov-overlay.modo-simple-form #tcm-ubic-cuotas-btn,
+#tc-mov-overlay.modo-simple-form #tc-m-descpf-wrap,
+#tc-mov-overlay.modo-simple-form #tc-m-deuda-wrap{display:none!important;}
 
 /* ══ DEUDAS / PRÉSTAMOS ══ */
 .deuda-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:24px;}
@@ -2243,52 +2284,53 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 <div class="container">
   <div style="max-width:480px;margin:0 auto">
 
-    <div class="card" style="text-align:center">
-      <div id="ms-saludo" style="font-size:16px;font-weight:600;margin-bottom:10px">Hola 👋</div>
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Lo que tienes en tus cuentas</div>
-      <div class="money" id="ms-saldo-pen" style="font-family:var(--mono);font-size:38px;font-weight:600;color:var(--green);line-height:1.1">S/ 0.00</div>
-      <div id="ms-saldo-usd-wrap" style="display:none;margin-top:4px">
-        <span class="money" id="ms-saldo-usd" style="font-family:var(--mono);font-size:16px;color:var(--text2)">$ 0.00</span>
+    <div id="ms-saludo" class="ms-greet">Hola 👋</div>
+    <div class="ms-bal-wrap" id="ms-bal-wrap">
+      <div class="ms-bal-label">Lo que tienes en tus cuentas</div>
+      <div class="money ms-bal" id="ms-saldo-pen">S/ 0.00</div>
+      <div id="ms-saldo-usd-wrap" style="display:none">
+        <span class="money ms-bal-usd" id="ms-saldo-usd">$ 0.00</span>
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
-      <div class="card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Gastado este mes</div>
-        <div class="money" id="ms-stat-gastado" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--red);margin-top:5px">—</div>
+    <div class="ms-stats">
+      <div class="ms-stat">
+        <div class="ms-stat-lbl">Gastado<br>este mes</div>
+        <div class="money ms-stat-val" id="ms-stat-gastado" style="color:var(--red)">—</div>
       </div>
-      <div class="card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Ingresos este mes</div>
-        <div class="money" id="ms-stat-ingresos" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--green);margin-top:5px">—</div>
+      <div class="ms-stat">
+        <div class="ms-stat-lbl">Ingresos<br>este mes</div>
+        <div class="money ms-stat-val" id="ms-stat-ingresos" style="color:var(--green)">—</div>
       </div>
-      <div class="card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Puedes gastar hoy</div>
-        <div class="money" id="ms-stat-hoy" style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent);margin-top:5px">—</div>
+      <div class="ms-stat">
+        <div class="ms-stat-lbl">Puedes<br>gastar hoy</div>
+        <div class="money ms-stat-val" id="ms-stat-hoy" style="color:var(--accent)">—</div>
       </div>
-      <div class="card" id="ms-stat-proximo-card" style="padding:14px">
-        <div style="font-size:11px;color:var(--text3)">Próximo pago</div>
-        <div id="ms-stat-proximo-nombre" style="font-size:12.5px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
-        <div class="money" id="ms-stat-proximo-monto" style="font-family:var(--mono);font-size:13px;margin-top:2px;font-weight:600"></div>
+      <div class="ms-stat" id="ms-stat-proximo-card">
+        <div class="ms-stat-lbl">Próximo<br>pago</div>
+        <div id="ms-stat-proximo-nombre" style="font-size:11.5px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        <div class="money" id="ms-stat-proximo-monto" style="font-family:var(--mono);font-size:11.5px;margin-top:2px;font-weight:600"></div>
       </div>
     </div>
 
-    <div style="display:flex;gap:10px;margin:0 0 14px">
-      <button class="btn" style="flex:1;padding:16px 8px;font-size:14px;font-weight:600;background:var(--red);color:#fff;border-color:var(--red)" onclick="abrirModoSimpleNuevo('expense')">⬇️<br>Registrar<br>un gasto</button>
-      <button class="btn" style="flex:1;padding:16px 8px;font-size:14px;font-weight:600;background:var(--green);color:#fff;border-color:var(--green)" onclick="abrirModoSimpleNuevo('income')">⬆️<br>Registrar<br>un ingreso</button>
+    <div class="ms-actions">
+      <button class="ms-act-exp" onclick="abrirModoSimpleNuevo('expense')"><span>⬇️</span>Gasto</button>
+      <button class="ms-act-inc" onclick="abrirModoSimpleNuevo('income')"><span>⬆️</span>Ingreso</button>
+      <button class="ms-act-tc" onclick="abrirModoSimpleNuevoTarjeta()"><span>💳</span>Con tarjeta</button>
     </div>
 
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:10px">📋 Tus últimos movimientos</div>
+    <div class="ms-card">
+      <h3>Últimos movimientos</h3>
       <div id="ms-mov-list"></div>
     </div>
 
-    <div class="card">
-      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:10px">🏷️ En qué gastaste este mes</div>
+    <div class="ms-card">
+      <h3>En qué gastaste este mes</h3>
       <div id="ms-cat-list"></div>
     </div>
 
-    <div style="text-align:center;margin:20px 0 10px">
-      <button class="btn" style="padding:10px 18px;font-size:13px" onclick="toggleModoSimple()">↩️ Salir del modo simple</button>
+    <div class="ms-exit">
+      <button onclick="toggleModoSimple()">↩ Salir del modo simple</button>
     </div>
 
   </div>
@@ -4935,8 +4977,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.70.1';
-const APP_VERSION_DATE = '06/12/26 - 19:21'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.71.0';
+const APP_VERSION_DATE = '06/12/26 - 20:00'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta ("⚠ Zona de peligro") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible (el cálculo de su alto máximo no coincidía con dónde empezaba realmente). Ahora el alto se calcula en base a la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra.';
 
 // ══════════════════════════════════════════════════════
@@ -20025,6 +20067,7 @@ function onConsumoTarjetaChange(){
 function openAddMovTC(){
   editingTCMovId=null;
   ubicTmp.tcm=null;
+  document.getElementById('tc-mov-overlay').classList.remove('modo-simple-form'); // por si quedó de un registro anterior desde Modo Simple
   populateConsumoTarjetaSelect(currentTCId);
   document.getElementById('tc-m-tarjeta').disabled=false;
   const t=getTarjeta(currentTCId);
@@ -20058,6 +20101,7 @@ function openAddMovTCFromList(){
   if(!(state.tarjetas||[]).length){ alert('Primero agrega una tarjeta con "+ Agregar tarjeta".'); return; }
   editingTCMovId=null;
   ubicTmp.tcm=null;
+  document.getElementById('tc-mov-overlay').classList.remove('modo-simple-form'); // por si quedó de un registro anterior desde Modo Simple
   populateConsumoTarjetaSelect(null);
   document.getElementById('tc-m-tarjeta').disabled=false;
   document.getElementById('tc-mov-modal-title').textContent='Agregar consumo';
@@ -25037,6 +25081,8 @@ function renderModoSimple(){
   const pen=disp.enCuentas.pen||0, usd=disp.enCuentas.usd||0;
   const elPen=document.getElementById('ms-saldo-pen');
   if(elPen){ elPen.textContent=M(fmtSS(pen)); elPen.style.color=pen>=0?'var(--green)':'var(--red)'; }
+  const balWrap=document.getElementById('ms-bal-wrap');
+  if(balWrap) balWrap.style.setProperty('--ms-glow', pen>=0?'rgba(62,201,110,.18)':'rgba(240,92,92,.18)');
   const wrapUsd=document.getElementById('ms-saldo-usd-wrap'), elUsd=document.getElementById('ms-saldo-usd');
   if(wrapUsd) wrapUsd.style.display=Math.abs(usd)>=0.01?'block':'none';
   if(elUsd) elUsd.textContent=M(fmtDS(usd));
@@ -25102,6 +25148,7 @@ function renderModoSimple(){
         const emoji=m.cat?m.cat.split(' ')[0]:(esIngreso?'⬆':'⬇');
         const catNombre=m.cat?m.cat.replace(/^\S+\s*/,''):(esIngreso?'Ingreso':'Gasto');
         return `<div class="ms-mov-row">
+          <div class="ms-mov-accent" style="background:${esIngreso?'var(--green)':'var(--red)'}"></div>
           <div class="ms-mov-icon">${emoji}</div>
           <div class="ms-mov-info">
             <div class="ms-mov-desc">${escapeHtml(m.desc||catNombre)}</div>
@@ -25152,6 +25199,19 @@ function abrirModoSimpleNuevo(tipo){
   setType(tipo);
   document.getElementById('modal-title-text').textContent=tipo==='expense'?'Registrar un gasto':'Registrar un ingreso';
   document.getElementById('modal-overlay').classList.add('modo-simple-form');
+}
+// Igual que abrirModoSimpleNuevo(), pero para un consumo con tarjeta de
+// crédito (06/12/26, a pedido de Miguel): reutiliza el modal real de
+// "Agregar consumo" y su misma lógica de guardado (saveTCMov()), solo
+// ocultando estado/hora/nota/ubicación/descuento-pago-frecuente/deuda —
+// el checkbox de "¿es a cuotas?" se deja visible porque sigue siendo una
+// función real que Miguel pidió conservar, solo que sus campos (número de
+// cuotas, intereses, TEA) permanecen colapsados hasta que se marca.
+function abrirModoSimpleNuevoTarjeta(){
+  if(!(state.tarjetas||[]).length){ alert('Primero agrega una tarjeta con "+ Agregar tarjeta" en la sección Tarjetas.'); return; }
+  openAddMovTCFromList();
+  document.getElementById('tc-mov-modal-title').textContent='Nuevo consumo con tarjeta';
+  document.getElementById('tc-mov-overlay').classList.add('modo-simple-form');
 }
 
 // ── AVISO DE "HAY MÁS PESTAÑAS" EN EL MENÚ MÓVIL (25/11/26) ──────────
@@ -35553,6 +35613,14 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.71.0",
+  "fecha": "06/12/26",
+  "cambios": [
+   "🎨 Modo Simple rediseñado: el saldo pasa a ser el único protagonista (ya no compite con otras tarjetas), las 4 estadísticas se unieron en una sola franja, y los botones de registro se unieron en una franja partida. Se quitaron las etiquetas en mayúsculas y los movimientos ahora tienen una barrita de color (verde/rojo) para distinguir ingreso de gasto de un vistazo — mismas funciones de siempre, nada de texto más grande.",
+   "🆕 Modo Simple ahora permite registrar un consumo con tarjeta de crédito directamente (antes solo se podía registrar con cuenta de débito/efectivo) — nuevo botón \"💳 Con tarjeta\" que abre un formulario corto (tarjeta, descripción, monto, fecha, categoría), con la opción de compra a cuotas disponible pero colapsada hasta que la marques."
+  ]
+ },
+ {
   "v": "v2.70.1",
   "fecha": "06/12/26",
   "cambios": [
@@ -40038,7 +40106,7 @@ if(state.projGoals){
     <div class="field"><label>Descripción</label><input id="tc-m-desc" type="text" placeholder="Supermercado, Gasolina..." onblur="suggestCategoriaFor('tc-m-desc','tc-m-cat','tc-m-cat-hint')"></div>
     <div class="field-row">
       <div class="field"><label id="tc-m-fecha-label">Fecha</label><input id="tc-m-fecha" type="date" onchange="actualizarPreviewCuota()"></div>
-      <div class="field"><label>Hora <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><input id="tc-m-hora" type="time"></div>
+      <div class="field" id="tc-m-hora-field"><label>Hora <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><input id="tc-m-hora" type="time"></div>
     </div>
     <div class="field-row">
       <div class="field"><label id="tc-m-monto-label">Monto <span style="font-size:10px;color:var(--text3)">(negativo = devolución)</span></label><input id="tc-m-monto" type="number" step="0.01" placeholder="0.00 ó -10.00" oninput="actualizarPreviewCuota()"></div>
@@ -40072,7 +40140,7 @@ if(state.projGoals){
       <div class="field"><label>Fecha del primer cobro <span style="font-size:10px;color:var(--text3)">(las siguientes cuotas caen el mismo día, mes a mes)</span></label></div>
       <div id="tc-m-cuota-preview" style="font-size:11px;color:var(--text3);background:var(--bg3);border-radius:6px;padding:8px 10px;margin-top:4px;margin-bottom:8px"></div>
     </div>
-    <div class="field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><textarea id="tc-m-nota" placeholder="Agrega un comentario o detalle..."></textarea></div>
+    <div class="field" id="tc-m-nota-field"><label>Nota <span style="font-size:10px;color:var(--text3)">(opcional)</span></label><textarea id="tc-m-nota" placeholder="Agrega un comentario o detalle..."></textarea></div>
     <div class="field"><label>Categoría <span style="font-size:10px;color:var(--text3)">(opcional — para que reste del presupuesto)</span> <span id="tc-m-cat-hint" style="font-size:10px;color:var(--accent)"></span></label>
       <select id="tc-m-cat" onchange="document.getElementById('tc-m-cat-hint').textContent=''">
         <option value="">Sin categoría</option>
