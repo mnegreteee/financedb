@@ -3428,6 +3428,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div style="display:flex;gap:6px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;flex:1;min-width:0">
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosImportantesModal()">📬 Correos importantes</button>
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosIgnoradosModal()">🚫 Correos ignorados</button>
+      <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirAutoTarjetaModal()">🤖 Registro automático</button>
       <button id="btn-vaciar-pendientes" class="config-action-btn danger" style="font-size:10px;display:none;flex-shrink:0" onclick="vaciarTodosPendientes()">🗑 Vaciar todos</button>
     </div>
   </div>
@@ -5194,6 +5195,7 @@ let state={
   tcTracker:[],            // [{id,fecha,rates:{empresaId:{compra,venta}}}]
   deudasMayores:[],        // [{id,tipo,nombre,currency,...,cuotas:[]}]
   correosIgnorados:[],     // [{id,remitente,clave,asunto,ts}] correos que NO quiero en Aprobaciones/Telegram
+  autoRegistroTarjeta:{activo:false,montoTope:100}, // registro automático de consumos de tarjeta (ver bankEmailWebhook): {activo, montoTope (misma cifra en S/ y $)}
   lugaresGuardados:[],     // [{id,nombre,lat,lng,dir}] marcadores: casa, trabajo, etc.
   repuestos:[],            // [{id,nombre,codigo,desc,tienda,precio,nota,mantId}] repuestos y códigos del auto
   deudaHistorial:{},       // {'2026-10':{tc,dm,yd,total}} foto mensual de lo que debo (S/)
@@ -7271,6 +7273,7 @@ function migrateState(){
   if(!Array.isArray(state.repuestos))      state.repuestos=[];
   if(!Array.isArray(state.lugaresGuardados)) state.lugaresGuardados=[];
   if(!Array.isArray(state.correosIgnorados)) state.correosIgnorados=[];
+  if(!state.autoRegistroTarjeta||typeof state.autoRegistroTarjeta!=='object') state.autoRegistroTarjeta={activo:false,montoTope:100};
   if(!state.deudaHistorial||typeof state.deudaHistorial!=='object'||Array.isArray(state.deudaHistorial)) state.deudaHistorial={};
   if(!Array.isArray(state.calendarEvents)) state.calendarEvents=[];
   if(!Array.isArray(state.tcEmpresas)||!state.tcEmpresas.length) state.tcEmpresas=[
@@ -33956,6 +33959,26 @@ function ignRender(){
   cont.innerHTML=L.map(x=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:9px 12px"><div style="min-width:0;font-size:12px"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">"${escapeHtml(x.asunto||x.clave)}"</div><div style="font-size:11px;color:var(--text3)">${escapeHtml(x.remitente||'cualquier remitente')}</div></div><button class="config-action-btn neutral" style="font-size:10px;white-space:nowrap" onclick="ignQuitar('${x.id}')">✅ Volver a recibir</button></div>`).join('');
 }
 function ignQuitar(id){ state.correosIgnorados=(state.correosIgnorados||[]).filter(x=>x.id!==id); saveState(); ignRender(); toast('✅ Volverás a recibir esos correos'); }
+// ── 🤖 Registro automático de consumos de tarjeta (ver autoRegistrarConsumoTarjetaDesdeCorreo_ en el bot) ──
+function abrirAutoTarjetaModal(){
+  const a=state.autoRegistroTarjeta||{activo:false,montoTope:100};
+  document.getElementById('atc-activo').checked=!!a.activo;
+  document.getElementById('atc-monto').value=a.montoTope||100;
+  document.getElementById('atc-overlay').classList.add('open');
+}
+function cerrarAutoTarjetaModal(){ document.getElementById('atc-overlay').classList.remove('open'); }
+function guardarAutoTarjeta(){
+  const activo=document.getElementById('atc-activo').checked;
+  let montoTope=parseFloat(document.getElementById('atc-monto').value);
+  if(!(montoTope>0)){ alert('Pon un monto tope válido (mayor a 0).'); return; }
+  montoTope=Math.round(montoTope*100)/100;
+  const antes=state.autoRegistroTarjeta;
+  state.autoRegistroTarjeta={activo,montoTope};
+  logActividad('auto_registro_tarjeta_editado', `Registro automático de tarjeta: ${activo?'activado':'desactivado'}, tope S/ y $ ${montoTope}`, {snapshotAntes:antes});
+  saveState();
+  cerrarAutoTarjetaModal();
+  toast(activo?'✅ Registro automático activado':'✅ Guardado (registro automático desactivado)');
+}
 // ── 📬 Correos importantes (no bancarios, ej. boleta de pago) ──────────────
 // La lista vive en state.correosImportantes (se sincroniza como cualquier otra
 // sección, en users/{uid}/secciones/correosImportantes). El bot la entrega al
@@ -39564,6 +39587,18 @@ if(state.projGoals){
     <div class="modal-title"><span>🚫 Correos ignorados</span><button class="modal-close" onclick="cerrarCorreosIgnoradosModal()">✕</button></div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.5">Los correos que coinciden con esta lista ya no llegan a Aprobaciones ni te avisa el bot por Telegram. Quita uno para volver a recibirlo.</div>
     <div id="ign-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="atc-overlay" onclick="if(event.target===this)cerrarAutoTarjetaModal()">
+  <div class="modal" style="width:440px;max-width:96vw">
+    <div class="modal-title"><span>🤖 Registro automático de tarjeta</span><button class="modal-close" onclick="cerrarAutoTarjetaModal()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px;line-height:1.5">Cuando llega un correo del banco de un consumo de <b>tarjeta</b>, si se detecta sin ambigüedad a qué tarjeta va, no hay otro consumo igual ya registrado, el monto no supera el tope de abajo, y tu historial tiene una categoría clara para ese comercio (la más frecuente), el bot lo registra solo — sin pasar por 🔔 Aprobaciones — y te avisa por Telegram con botones para cambiar la categoría, editar, agregar ubicación o deshacer. Si algo de esto no se cumple, sigue cayendo a Aprobaciones como siempre.</div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="atc-activo" style="width:auto">Activar registro automático</label>
+    <div class="field"><label>Monto tope <small>(en soles y en dólares — por encima, siempre va a Aprobaciones)</small></label><input id="atc-monto" type="number" step="1" min="1" placeholder="100"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn" onclick="cerrarAutoTarjetaModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAutoTarjeta()">Guardar</button>
+    </div>
   </div>
 </div>
 <div class="modal-overlay" id="pf-registrar-overlay" onclick="if(event.target===this)confirmAndClose(this,'closePFRegistrar')">
