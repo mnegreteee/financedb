@@ -3063,6 +3063,14 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
 
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
+      <div class="section-header" style="margin-bottom:10px">
+        <div class="section-title" style="font-size:13px">⏱ Horas de tu tiempo <small style="font-weight:400;color:var(--text3)">— cómo se calcula lo que ves junto a tus gastos</small></div>
+        <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirConfigSueldo()">⚙ Configurar</button>
+      </div>
+      <div id="sueldo-horas-tiempo-resumen" style="font-size:12px"></div>
+    </div>
+
+    <div class="card" style="padding:16px 20px;margin-bottom:16px">
       <div class="section-title" style="font-size:13px;margin-bottom:10px">Registrar boleta del mes</div>
       <div class="field-row">
         <div class="field"><label>Mes</label>
@@ -4996,9 +5004,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.74.0';
-const APP_VERSION_DATE = '09/12/26 - 16:05'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '⏱ Nueva función "Horas de tu tiempo": junto a tus gastos (Movimientos, consumos de tarjeta y la sección Gastos) ahora se muestra cuántas horas de trabajo cuesta cada uno, según tu ingreso frecuente "sueldo" y las horas/semana que configures en 💼 Análisis de Sueldos → ⚙ Configurar (ahí también se añadió "Ganancia por hora" al resultado de cada boleta registrada).';
+const APP_VERSION = 'v2.75.0';
+const APP_VERSION_DATE = '09/12/26 - 18:27'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '⏱ Horas de tu tiempo: ahora se ve el detalle de cómo se calcula tu tarifa por hora — una tarjeta nueva en 💼 Análisis de Sueldos (siempre visible, sin tener que abrir Configurar) muestra el sueldo usado, de qué mes sale, las horas al mes y la tarifa resultante. También puedes tocar directamente cualquier pill "⏱" junto a un gasto para ver su cálculo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -9185,7 +9193,13 @@ function horasVidaPillHtml(montoPen){
   if(!(montoPen>0)) return '';
   const tarifa=tarifaPorHoraPEN_(); if(!tarifa) return '';
   const h=montoPen/tarifa;
-  return ` <span class="gs-pill h" title="≈ ${h.toFixed(2)} horas de tu sueldo (a S/ ${tarifa.toFixed(2)}/h)">⏱ ${fmtHorasVida_(h)}</span>`;
+  // onclick (no solo el title, que no se ve al tocar en el celular): toca el
+  // pill para ver de dónde sale el número. El desglose completo vive en
+  // 💼 Análisis de Sueldos (renderHorasTiempoResumen), siempre visible ahí.
+  return ` <span class="gs-pill h" style="cursor:pointer" title="≈ ${h.toFixed(2)} horas de tu sueldo (a S/ ${tarifa.toFixed(2)}/h)" onclick="event.stopPropagation();explicarHorasVida_(${h.toFixed(2)},${tarifa.toFixed(2)})">⏱ ${fmtHorasVida_(h)}</span>`;
+}
+function explicarHorasVida_(h,tarifa){
+  alert('⏱ ¿Cómo se calculó esto?\n\n'+h+' horas ≈ este gasto ÷ tu tarifa por hora (S/ '+tarifa+'/h).\n\nVe el detalle completo (de dónde sale esa tarifa) en 💼 Análisis de Sueldos.');
 }
 // ¿Esta cuenta es de tipo AHORRO? (la por defecto "Ahorro Soles"/"Ahorro
 // Dólares", o una personalizada marcada como tipo "ahorro"). Se usa para
@@ -32310,6 +32324,47 @@ function guardarVacAjustes(){
   cerrarVacAjustes(); saveState(); renderVacaciones();
 }
 
+// ⏱ Desglose en vivo de cómo se calcula "horas de tu tiempo" (las que se ven
+// junto a tus gastos en Movimientos, consumos de tarjeta y Gastos) — mismo
+// origen exacto que usan tarifaPorHoraPEN_/pfSueldo_/sueldoHorasSemana, solo
+// que acá se muestra el detalle paso a paso en vez de solo el resultado.
+function renderHorasTiempoResumen(){
+  const cont=document.getElementById('sueldo-horas-tiempo-resumen');
+  if(!cont) return;
+  const pf=pfSueldo_();
+  if(!pf){
+    cont.innerHTML=`<div style="color:var(--text3)">No tienes un <b>Ingreso Frecuente</b> con "sueldo" en el nombre, así que esta función no muestra nada junto a tus gastos. Crea uno (o renómbralo) en 💵 Pagos Frecuentes para activarla.</div>`;
+    return;
+  }
+  const hoy=new Date();
+  let mesUsado=null, yy=hoy.getFullYear(), mm=hoy.getMonth();
+  for(let i=0;i<12;i++){
+    mm--; if(mm<0){ mm=11; yy--; }
+    const reg=pf.pagosRegistrados&&pf.pagosRegistrados[tcMonthKey(yy,mm)];
+    if(reg&&typeof reg.monto==='number'){ mesUsado={y:yy,m:mm,monto:reg.monto}; break; }
+  }
+  const sueldo=mesUsado?mesUsado.monto:(pf.montoFijo||0);
+  if(!(sueldo>0)){
+    cont.innerHTML=`<div style="color:var(--text3)">Tu Ingreso Frecuente "<b>${escapeHtml(pf.nombre)}</b>" todavía no tiene ningún monto registrado ni un monto fijo configurado, así que no se puede calcular tu tarifa por hora.</div>`;
+    return;
+  }
+  const moneda=pf.currency||'PEN';
+  const sueldoPen=gsPen(sueldo,moneda);
+  const horasSemana=sueldoHorasSemana();
+  const horasMes=horasSemana*52/12;
+  const tarifa=horasMes>0?sueldoPen/horasMes:0;
+  const fuenteTxt=mesUsado?`último registrado en ${MONTHS[mesUsado.m]} ${mesUsado.y}`:'monto fijo configurado (todavía no registraste ninguno a mano)';
+  cont.innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
+      <div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M((moneda==='USD'?'$ ':'S/ ')+fmtS(sueldo))}</div><small style="color:var(--text3)">${fuenteTxt}<br>"${escapeHtml(pf.nombre)}"</small></div>
+      ${moneda==='USD'?`<div><div style="color:var(--text3)">Convertido a soles</div><div class="money" style="font-weight:600">${M(fmtS(sueldoPen))}</div></div>`:''}
+      <div><div style="color:var(--text3)">Horas al mes</div><div class="money" style="font-weight:600">${horasMes.toFixed(1)} h</div><small style="color:var(--text3)">${horasSemana} h/semana × 52 ÷ 12</small></div>
+      <div><div style="color:var(--text3)">Tarifa por hora</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(tarifa))}/h</div></div>
+    </div>
+    <div style="color:var(--text3);font-size:11px">Cada gasto que ves se divide entre esta tarifa para mostrar sus "⏱ horas de tu tiempo". Para cambiarla: ajusta las horas/semana con ⚙ Configurar arriba, o actualiza el monto de tu ingreso frecuente "${escapeHtml(pf.nombre)}".</div>
+  `;
+}
+
 function renderSueldos(){
   const cfg=state.sueldoConfig;
   const sinConfig=document.getElementById('sueldo-sin-config');
@@ -32339,6 +32394,7 @@ function renderSueldos(){
     <div><div style="color:var(--text3)">Tramos 5ta${params.tramos?' ⚠️ editados':''}</div><div style="font-weight:600">${sueldoTramosDe(params).map(t=>parseFloat((t.tasa*100).toFixed(2))+'%').join(' · ')}</div></div>
     <div><div style="color:var(--text3)">Tipo de sueldo</div><div style="font-weight:600">${cfg.tipoSueldo==='fijo'?'Fijo':'Variable'}</div></div>
   `;
+  renderHorasTiempoResumen();
 
   // Tabla de boletas registradas (año que se está viendo)
   const boletas=getBoletasAnioSueldo(anioActual);
@@ -35726,6 +35782,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.75.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "⏱ Horas de tu tiempo: nueva tarjeta en 💼 Análisis de Sueldos (siempre visible) con el detalle de cómo se calcula tu tarifa por hora — qué sueldo se usó, de qué mes sale, las horas al mes y la tarifa resultante en soles. Además, cualquier pill \"⏱\" junto a un gasto ahora se puede tocar directamente para ver su propio cálculo (antes esa explicación solo estaba en un tooltip, que no se ve al tocar en el celular)."
+  ]
+ },
  {
   "v": "v2.74.0",
   "fecha": "09/12/26",
