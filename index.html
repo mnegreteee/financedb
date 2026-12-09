@@ -1503,6 +1503,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-pill.p{background:var(--amber-bg);color:var(--amber)}
 .gs-pill.ok{background:var(--green-bg);color:var(--green)}
 .gs-pill.cu{background:var(--bg4);color:var(--text2)}
+.gs-pill.h{background:var(--bg4);color:var(--text3);font-family:var(--mono)}
 .gs-amt{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--red);text-align:right;white-space:nowrap}
 .gs-amt small{display:block;font-size:10px;color:var(--text3);font-weight:500}
 .gs-bar{height:6px;background:var(--bg4);border-radius:4px;overflow:hidden;margin-top:4px}
@@ -3691,6 +3692,11 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <input id="sc-fecha-inicio" type="date">
       <small style="color:var(--text3)">Si cambias de trabajo, actualiza esta fecha — así se reajusta bien la proyección de renta de 5ta y de tu gratificación/CTS (no se prorratea desde antes de que empezaras).</small>
     </div>
+    <div class="field">
+      <label>Horas trabajadas por semana</label>
+      <input id="sc-horas-semana" type="number" step="0.5" min="1" placeholder="48">
+      <small style="color:var(--text3)">Se usa para calcular tu "ganancia por hora" (aquí, con tu neto del mes) y las horas de tu tiempo que muestra la app junto a tus gastos, consumos de tarjeta y movimientos.</small>
+    </div>
     <div class="field" style="display:flex;align-items:center;gap:8px;flex-direction:row">
       <input type="checkbox" id="sc-tiene-eps" style="width:auto">
       <label style="margin:0">Tengo EPS <small style="display:block;color:var(--text3);font-weight:400">(si no, se asume EsSalud puro — cambia la bonificación extraordinaria de gratificación: 6.75% con EPS, 9% sin EPS)</small></label>
@@ -4990,9 +4996,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.73.0';
-const APP_VERSION_DATE = '09/12/26 - 12:09'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '💱 Comparador de Tipo de Cambio: el resumen de "compras en X y vuelves a vender en Y" ahora muestra también cuánto ganarías o perderías, en soles y en porcentaje (verde si ganas, rojo si pierdes). También: nuevo botón "🤖 Registro automático" en 🔔 Aprobaciones para auto-registrar consumos de tarjeta reconocidos por correo bajo un monto tope, sin pasar por aprobación manual (apagado por defecto).';
+const APP_VERSION = 'v2.74.0';
+const APP_VERSION_DATE = '09/12/26 - 16:05'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '⏱ Nueva función "Horas de tu tiempo": junto a tus gastos (Movimientos, consumos de tarjeta y la sección Gastos) ahora se muestra cuántas horas de trabajo cuesta cada uno, según tu ingreso frecuente "sueldo" y las horas/semana que configures en 💼 Análisis de Sueldos → ⚙ Configurar (ahí también se añadió "Ganancia por hora" al resultado de cada boleta registrada).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -8632,7 +8638,7 @@ function gsRenderLista(items){
         <div class="gs-sub"><span>${i.cat?escapeHtml(i.cat.replace(/^\S+\s/,'')):'Sin categoría'}</span>${ubicPinCatHtml(i.tipo==='tarjeta'?'tc':'mov',i.id,i.ub)}<span>· ${fch}${i.hora?' '+escapeHtml(i.hora):''}</span>
         <span class="gs-pill ${i.tipo==='tarjeta'?'t':'c'}">${i.tipo==='tarjeta'?'💳':'🏦'} ${escapeHtml(i.origen)}</span>
         ${i.cuota?`<span class="gs-pill cu">cuota ${i.cuota}</span>`:''}
-        ${i.tipo==='tarjeta'?`<span class="gs-pill ${i.estado==='Pagado'?'ok':'p'}">${i.estado}</span>`:''}</div></div>
+        ${i.tipo==='tarjeta'?`<span class="gs-pill ${i.estado==='Pagado'?'ok':'p'}">${i.estado}</span>`:''}${horasVidaPillHtml(i.pen)}</div></div>
       <div class="gs-amt">-${M(gsFmt(i.amount,i.cur))}</div></div>`;
   };
   const grupos=new Map();
@@ -9142,6 +9148,44 @@ function ultimoMontoRegistradoPF(pf, y, m){
     if(reg && typeof reg.monto==='number') return reg.monto;
   }
   return null;
+}
+// ══════════════════════════════════════════════════════
+//  HORAS DE TU TIEMPO — cuánto de tu jornada de trabajo cuesta un gasto
+//  (estilo "Tu dinero o tu vida"). tarifa por hora = último sueldo REAL
+//  registrado del Ingreso Frecuente llamado "sueldo" (o su monto fijo
+//  configurado si aún no registraste ninguno) ÷ horas trabajadas al mes
+//  (horas semanales × 52/12). Función permanente: se muestra en Movimientos,
+//  en los consumos de tarjeta de crédito y en la sección de Gastos.
+//  Si no existe un Ingreso Frecuente con "sueldo" en el nombre, o nunca se
+//  configuró/registró un monto, no se muestra nada — no se inventa un número.
+// ══════════════════════════════════════════════════════
+// Horas/semana configurables en 💼 Análisis de Sueldos → ⚙ Configurar
+// (state.sueldoConfig.horasSemana). 48 h/semana si aún no se configuró.
+function sueldoHorasSemana(){ return (state.sueldoConfig&&state.sueldoConfig.horasSemana>0)?state.sueldoConfig.horasSemana:48; }
+function pfSueldo_(){
+  return (state.pagosFrecuentes||[]).find(p=>p.tipo==='ingreso' && !p.oculto && /sueldo/i.test(p.nombre||''));
+}
+function tarifaPorHoraPEN_(){
+  const pf=pfSueldo_(); if(!pf) return null;
+  const hoy=new Date();
+  const u=ultimoMontoRegistradoPF(pf,hoy.getFullYear(),hoy.getMonth());
+  const sueldo=u!==null?u:(pf.montoFijo||0);
+  if(!(sueldo>0)) return null;
+  const sueldoPen=gsPen(sueldo,pf.currency||'PEN');
+  const horasMes=sueldoHorasSemana()*52/12; // promedio de semanas/mes
+  return horasMes>0?sueldoPen/horasMes:null;
+}
+function fmtHorasVida_(h){
+  if(h<1) return Math.round(h*60)+'min';
+  if(h<10) return h.toFixed(1).replace(/\.0$/,'')+'h';
+  return Math.round(h)+'h';
+}
+// montoPen: el gasto YA convertido a soles (usar gsPen(monto,moneda) si hace falta).
+function horasVidaPillHtml(montoPen){
+  if(!(montoPen>0)) return '';
+  const tarifa=tarifaPorHoraPEN_(); if(!tarifa) return '';
+  const h=montoPen/tarifa;
+  return ` <span class="gs-pill h" title="≈ ${h.toFixed(2)} horas de tu sueldo (a S/ ${tarifa.toFixed(2)}/h)">⏱ ${fmtHorasVida_(h)}</span>`;
 }
 // ¿Esta cuenta es de tipo AHORRO? (la por defecto "Ahorro Soles"/"Ahorro
 // Dólares", o una personalizada marcada como tipo "ahorro"). Se usa para
@@ -11409,6 +11453,7 @@ function renderMovimientos(){
     const dateStr=new Date(m.date+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+(m.hora?' · '+m.hora:'');
     const paisHtml=m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:'';
     const catHtml=m.cat?`<span class="cat-pill" style="background:${allColors[m.cat]||'#666'}22;color:${allColors[m.cat]||'#999'}">${escapeHtml(m.cat)}</span>`:'';
+    const horasHtml=(m.type==='expense'&&!esTr)?horasVidaPillHtml(gsPen(m.amount,m.currency||'PEN')):'';
     const noteHtml=m.note?`<div class="mov-note">📝 ${escapeHtml(m.note)}</div>`:'';
     const checkbox=movBulkMode?`<input type="checkbox" onclick="event.stopPropagation()" onchange="onMovCheckToggle('${m.id}',this.checked)" ${movBulkSelected.has(m.id)?'checked':''} style="margin-right:8px;flex-shrink:0">`:'';
     const clickHandler=movBulkMode?`onclick="if(this.dataset.blockClick)return;const cb=this.querySelector('input[type=checkbox]');cb.checked=!cb.checked;onMovCheckToggle('${m.id}',cb.checked)"`:`onclick="if(this.dataset.blockClick)return;editMovimiento('${m.id}')"`;
@@ -11416,7 +11461,7 @@ function renderMovimientos(){
       <div class="swipe-delete-bg" onclick="deleteMovimiento('${m.id}',event)">🗑 Eliminar</div>
       <div class="mov-item ${cls} swipe-target" id="mov-row-${m.id}" ${clickHandler} ontouchstart="swipeStart(event,this)" ontouchmove="swipeMove(event,this)" ontouchend="swipeEnd(event,this,'${m.id}')">
       <div class="mov-left">${checkbox}<div class="mov-dot ${cls}">${ic}</div>
-        <div><div class="mov-name">${escapeHtml(m.desc)}${catHtml}${ubicPinCatHtml('mov',m.id,m.ubicacion)}</div><div class="mov-meta">${dateStr} · ${escapeHtml(m.account)}${paisHtml}${m.mesServicio?` · <span style="color:var(--yellow,#d9a441);font-weight:600">⏩ Adelanto de ${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][parseInt(m.mesServicio.slice(5,7),10)-1]} ${m.mesServicio.slice(0,4)}</span>`:''}</div>${noteHtml}</div>
+        <div><div class="mov-name">${escapeHtml(m.desc)}${catHtml}${ubicPinCatHtml('mov',m.id,m.ubicacion)}</div><div class="mov-meta">${dateStr} · ${escapeHtml(m.account)}${paisHtml}${horasHtml}${m.mesServicio?` · <span style="color:var(--yellow,#d9a441);font-weight:600">⏩ Adelanto de ${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][parseInt(m.mesServicio.slice(5,7),10)-1]} ${m.mesServicio.slice(0,4)}</span>`:''}</div>${noteHtml}</div>
       </div>
       <div style="text-align:right;flex-shrink:0;margin-left:8px">
         <div class="mov-amount ${cls}">${M(amtStr)}</div>
@@ -18818,7 +18863,7 @@ function tcMovTableRow(m, cardCur){
     <td><input type="checkbox" class="tc-check tc-sel-cb" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()"></td>
     <td>${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</td>
     <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtFechaDDMMYYYY(m.fecha)}${m.hora?`<br><span style="color:var(--text3);font-size:10px">${m.hora}</span>`:''}</td>
-    <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}</td>
+    <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}${m.monto>0?horasVidaPillHtml(gsPen(m.monto,mCur)):''}</td>
     <td><input type="checkbox" class="tc-paid-check" ${m.pagado?'checked':''} onchange="toggleTCPaid('${m.id}',this.checked,this)" title="Marcar como pagado">${m.metodoPago==='puntos'?'<span title="Pagado con puntos" style="font-size:11px;margin-left:3px">🎁</span>':''}</td>
     <td style="text-align:right;font-family:var(--mono);color:${m.monto<0?'var(--green)':'inherit'}">${m.monto<0?'- ':''}${M(mFmt)}</td>
     <td>
@@ -18837,16 +18882,17 @@ function buildTCMovTableHtml(movs, cardCur){
 // ── Vista TARJETAS ──
 function tcMovCardHtml(m, cardCur){
   const mFmt=tcMovAmountFmt(m,cardCur);
+  const mCur=m.currency||cardCur;
   const catColor=tcCatColor(m.cat);
   return `<div class="tc-mov-card ${m.pagado?'paid-row':''}" id="tc-row-${m.id}" style="--catcolor:${catColor}">
-    <input type="checkbox" class="tc-check tc-sel-cb" id="tc-cb-${m.id}" data-id="${m.id}" data-monto="${m.monto}" data-currency="${m.currency||cardCur}" onchange="onTCSelChange()">
+    <input type="checkbox" class="tc-check tc-sel-cb" id="tc-cb-${m.id}" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()">
     <div class="tc-mov-card-body" onclick="document.getElementById('tc-cb-${m.id}').click()">
       <div class="tc-mov-card-desc">${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</div>
       <div class="tc-mov-card-meta">
         <span>${fmtFechaDDMMYYYY(m.fecha)}${m.hora?' · '+m.hora:''}</span>
         <span class="tc-mov-pill">${m.cat||'Sin categoría'}</span>${ubicPinCatHtml('tc',m.id,m.ubicacion)}
         ${m.pagado?'<span class="tc-mov-pill" style="color:var(--green);border-color:var(--green)">✓ Pagado</span>':''}
-        ${m.metodoPago==='puntos'?'<span title="Pagado con puntos">🎁</span>':''}
+        ${m.metodoPago==='puntos'?'<span title="Pagado con puntos">🎁</span>':''}${m.monto>0?horasVidaPillHtml(gsPen(m.monto,mCur)):''}
       </div>
     </div>
     <div class="tc-mov-card-right">
@@ -31897,6 +31943,7 @@ function abrirConfigSueldo(){
   document.getElementById('sc-comision-flujo-pct').value=cfg.comisionFlujoPct||'';
   document.getElementById('sc-tipo-sueldo').value=cfg.tipoSueldo||'variable';
   document.getElementById('sc-fecha-inicio').value=cfg.fechaInicio||'';
+  document.getElementById('sc-horas-semana').value=cfg.horasSemana||48;
   document.getElementById('sc-tiene-eps').checked=!!cfg.tieneEPS;
   document.getElementById('sc-ingreso-anterior').value=cfg.ingresoAnterior||'';
   document.getElementById('sc-retencion-anterior').value=cfg.retencionAnterior||'';
@@ -31920,6 +31967,7 @@ function guardarConfigSueldo(){
     comisionFlujoPct:parseFloat(document.getElementById('sc-comision-flujo-pct').value)||0,
     tipoSueldo:document.getElementById('sc-tipo-sueldo').value,
     fechaInicio:document.getElementById('sc-fecha-inicio').value||'',
+    horasSemana:parseFloat(document.getElementById('sc-horas-semana').value)||48,
     tieneEPS:document.getElementById('sc-tiene-eps').checked,
     ingresoAnterior:parseFloat(document.getElementById('sc-ingreso-anterior').value)||0,
     retencionAnterior:parseFloat(document.getElementById('sc-retencion-anterior').value)||0,
@@ -32052,6 +32100,8 @@ function renderResultadoMesSueldo(boleta,calc,pension){
   const cont=document.getElementById('sueldo-resultado-mes');
   const ingresoMes=boleta.basica+boleta.bono+boleta.otros+(boleta.utilidades||0);
   const netoEstimado=ingresoMes-pension.total-calc.retencionMes;
+  const horasSemana=sueldoHorasSemana(), horasMes=horasSemana*52/12;
+  const gananciaPorHora=horasMes>0?netoEstimado/horasMes:0;
   let filaComparacion='';
   if(boleta.retencion5taReal!==null&&boleta.retencion5taReal!==undefined){
     const diff=boleta.retencion5taReal-calc.retencionMes;
@@ -32068,6 +32118,7 @@ function renderResultadoMesSueldo(boleta,calc,pension){
       <div><div style="color:var(--text3)">AFP/ONP</div><div class="money" style="font-weight:600">${M(fmtS(pension.total))}</div></div>
       <div><div style="color:var(--text3)">Renta 5ta estimada</div><div class="money" style="font-weight:600">${M(fmtS(calc.retencionMes))}</div></div>
       <div><div style="color:var(--text3)">Neto estimado</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(netoEstimado))}</div></div>
+      <div><div style="color:var(--text3)">Ganancia por hora <small>(${horasSemana}h/sem)</small></div><div class="money" style="font-weight:600">${M(fmtS(gananciaPorHora))}</div></div>
     </div>
     ${filaComparacion}
   </div>`;
@@ -35675,6 +35726,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.74.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "⏱ Nueva función permanente \"Horas de tu tiempo\": cada gasto en Movimientos, cada consumo de tarjeta de crédito y cada item de la sección Gastos ahora muestra, junto al monto, cuántas horas de tu trabajo cuesta — calculado con el último monto real registrado de tu Ingreso Frecuente \"sueldo\" entre las horas que trabajas al mes. Si no tienes un Ingreso Frecuente con \"sueldo\" en el nombre, simplemente no se muestra (no se inventa un número).",
+   "💼 En Análisis de Sueldos → ⚙ Configurar se agregó \"Horas trabajadas por semana\" (48 por defecto) — además de alimentar lo anterior, el resultado de cada boleta que registras ahora incluye \"Ganancia por hora\" (tu neto estimado del mes ÷ horas trabajadas ese mes)."
+  ]
+ },
  {
   "v": "v2.73.0",
   "fecha": "09/12/26",
