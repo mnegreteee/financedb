@@ -3055,19 +3055,25 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <button class="btn" style="font-size:11px;margin-left:12px" onclick="sueldoAnioHoy()">Hoy</button>
     </div>
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
-      <div class="section-header" style="margin-bottom:10px">
-        <div class="section-title" style="font-size:13px">Parámetros vigentes <span id="sueldo-anio-parametros"></span> <small style="font-weight:400;color:var(--text3)">— revisar cada enero</small></div>
+      <div class="section-header" style="margin-bottom:0;gap:12px">
+        <div class="gs-cab" id="sueldo-param-cab" role="button" tabindex="0" style="flex:1" onclick="toggleSueldoSeccion('parametros')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSueldoSeccion('parametros')}">
+          <div class="section-title" style="margin:0;font-size:13px"><span class="gs-chev" id="sueldo-param-chev">▾</span> Parámetros vigentes <span id="sueldo-anio-parametros"></span> <small style="font-weight:400;color:var(--text3)">— revisar cada enero</small></div>
+          <div class="gs-res" id="sueldo-param-res"></div>
+        </div>
         <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirParametrosSueldo()">✏ Editar</button>
       </div>
-      <div id="sueldo-parametros-resumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;font-size:12px"></div>
+      <div id="sueldo-parametros-resumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;font-size:12px;margin-top:12px"></div>
     </div>
 
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
-      <div class="section-header" style="margin-bottom:10px">
-        <div class="section-title" style="font-size:13px">⏱ Horas de tu tiempo <small style="font-weight:400;color:var(--text3)">— cómo se calcula lo que ves junto a tus gastos</small></div>
+      <div class="section-header" style="margin-bottom:0;gap:12px">
+        <div class="gs-cab" id="sueldo-horas-cab" role="button" tabindex="0" style="flex:1" onclick="toggleSueldoSeccion('horas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSueldoSeccion('horas')}">
+          <div class="section-title" style="margin:0;font-size:13px"><span class="gs-chev" id="sueldo-horas-chev">▾</span> ⏱ Horas de tu tiempo <small style="font-weight:400;color:var(--text3)">— cómo se calcula lo que ves junto a tus gastos</small></div>
+          <div class="gs-res" id="sueldo-horas-res"></div>
+        </div>
         <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirConfigSueldo()">⚙ Configurar</button>
       </div>
-      <div id="sueldo-horas-tiempo-resumen" style="font-size:12px"></div>
+      <div id="sueldo-horas-tiempo-resumen" style="font-size:12px;margin-top:12px"></div>
     </div>
 
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
@@ -5004,9 +5010,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.75.0';
-const APP_VERSION_DATE = '09/12/26 - 18:27'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '⏱ Horas de tu tiempo: ahora se ve el detalle de cómo se calcula tu tarifa por hora — una tarjeta nueva en 💼 Análisis de Sueldos (siempre visible, sin tener que abrir Configurar) muestra el sueldo usado, de qué mes sale, las horas al mes y la tarifa resultante. También puedes tocar directamente cualquier pill "⏱" junto a un gasto para ver su cálculo.';
+const APP_VERSION = 'v2.76.0';
+const APP_VERSION_DATE = '09/12/26 - 18:37'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '💼 Análisis de Sueldos: las tarjetas "Parámetros vigentes" y "⏱ Horas de tu tiempo" ahora se pueden contraer y expandir tocando su título (se recuerda en cada dispositivo, igual que "Consumos Frecuentes" en Tarjetas). Corregido además un bug visual que mostraba "S/ S/" duplicado en "Sueldo usado".';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -32328,12 +32334,34 @@ function guardarVacAjustes(){
 // junto a tus gastos en Movimientos, consumos de tarjeta y Gastos) — mismo
 // origen exacto que usan tarifaPorHoraPEN_/pfSueldo_/sueldoHorasSemana, solo
 // que acá se muestra el detalle paso a paso en vez de solo el resultado.
+// Contraer/expandir cada sub-sección de Análisis de Sueldos (se recuerda en
+// este dispositivo) — mismo patrón que "⚡ Consumos Frecuentes" en Tarjetas.
+const SUELDO_SECCIONES_IDS={
+  parametros:{body:'sueldo-parametros-resumen',chev:'sueldo-param-chev',cab:'sueldo-param-cab',res:'sueldo-param-res'},
+  horas:{body:'sueldo-horas-tiempo-resumen',chev:'sueldo-horas-chev',cab:'sueldo-horas-cab',res:'sueldo-horas-res'},
+};
+function sueldoSeccionContraida(key){ try{ const r=JSON.parse(localStorage.getItem('miguel_sueldo_sec_col_v1')||'{}'); return !!r[key]; }catch(e){ return false; } }
+function toggleSueldoSeccion(key){
+  const nv=!sueldoSeccionContraida(key);
+  try{ const r=JSON.parse(localStorage.getItem('miguel_sueldo_sec_col_v1')||'{}'); r[key]=nv; localStorage.setItem('miguel_sueldo_sec_col_v1',JSON.stringify(r)); }catch(e){ console.warn('No se pudo guardar la preferencia:', e&&e.message); }
+  aplicarSueldoSeccionContraida(key);
+}
+function aplicarSueldoSeccionContraida(key){
+  const ids=SUELDO_SECCIONES_IDS[key]; if(!ids) return;
+  const col=sueldoSeccionContraida(key);
+  const body=document.getElementById(ids.body), chev=document.getElementById(ids.chev), cab=document.getElementById(ids.cab);
+  if(body) body.style.display=col?'none':'';
+  if(chev) chev.classList.toggle('c', col);
+  if(cab){ cab.setAttribute('aria-expanded', String(!col)); cab.title=col?'Expandir':'Contraer'; }
+}
 function renderHorasTiempoResumen(){
   const cont=document.getElementById('sueldo-horas-tiempo-resumen');
   if(!cont) return;
   const pf=pfSueldo_();
   if(!pf){
     cont.innerHTML=`<div style="color:var(--text3)">No tienes un <b>Ingreso Frecuente</b> con "sueldo" en el nombre, así que esta función no muestra nada junto a tus gastos. Crea uno (o renómbralo) en 💵 Pagos Frecuentes para activarla.</div>`;
+    const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
+    aplicarSueldoSeccionContraida('horas');
     return;
   }
   const hoy=new Date();
@@ -32346,6 +32374,8 @@ function renderHorasTiempoResumen(){
   const sueldo=mesUsado?mesUsado.monto:(pf.montoFijo||0);
   if(!(sueldo>0)){
     cont.innerHTML=`<div style="color:var(--text3)">Tu Ingreso Frecuente "<b>${escapeHtml(pf.nombre)}</b>" todavía no tiene ningún monto registrado ni un monto fijo configurado, así que no se puede calcular tu tarifa por hora.</div>`;
+    const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
+    aplicarSueldoSeccionContraida('horas');
     return;
   }
   const moneda=pf.currency||'PEN';
@@ -32354,15 +32384,18 @@ function renderHorasTiempoResumen(){
   const horasMes=horasSemana*52/12;
   const tarifa=horasMes>0?sueldoPen/horasMes:0;
   const fuenteTxt=mesUsado?`último registrado en ${MONTHS[mesUsado.m]} ${mesUsado.y}`:'monto fijo configurado (todavía no registraste ninguno a mano)';
+  const sueldoFmt=(moneda==='USD'?'$ ':'S/ ')+Math.abs(sueldo).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
   cont.innerHTML=`
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
-      <div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M((moneda==='USD'?'$ ':'S/ ')+fmtS(sueldo))}</div><small style="color:var(--text3)">${fuenteTxt}<br>"${escapeHtml(pf.nombre)}"</small></div>
+      <div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M(sueldoFmt)}</div><small style="color:var(--text3)">${fuenteTxt}<br>"${escapeHtml(pf.nombre)}"</small></div>
       ${moneda==='USD'?`<div><div style="color:var(--text3)">Convertido a soles</div><div class="money" style="font-weight:600">${M(fmtS(sueldoPen))}</div></div>`:''}
       <div><div style="color:var(--text3)">Horas al mes</div><div class="money" style="font-weight:600">${horasMes.toFixed(1)} h</div><small style="color:var(--text3)">${horasSemana} h/semana × 52 ÷ 12</small></div>
       <div><div style="color:var(--text3)">Tarifa por hora</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(tarifa))}/h</div></div>
     </div>
     <div style="color:var(--text3);font-size:11px">Cada gasto que ves se divide entre esta tarifa para mostrar sus "⏱ horas de tu tiempo". Para cambiarla: ajusta las horas/semana con ⚙ Configurar arriba, o actualiza el monto de tu ingreso frecuente "${escapeHtml(pf.nombre)}".</div>
   `;
+  const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?(M(fmtS(tarifa))+'/h'):'';
+  aplicarSueldoSeccionContraida('horas');
 }
 
 function renderSueldos(){
@@ -32394,6 +32427,9 @@ function renderSueldos(){
     <div><div style="color:var(--text3)">Tramos 5ta${params.tramos?' ⚠️ editados':''}</div><div style="font-weight:600">${sueldoTramosDe(params).map(t=>parseFloat((t.tasa*100).toFixed(2))+'%').join(' · ')}</div></div>
     <div><div style="color:var(--text3)">Tipo de sueldo</div><div style="font-weight:600">${cfg.tipoSueldo==='fijo'?'Fijo':'Variable'}</div></div>
   `;
+  const paramResEl=document.getElementById('sueldo-param-res');
+  if(paramResEl) paramResEl.textContent=sueldoSeccionContraida('parametros')?((cfg.sistemaPension==='onp'?'ONP':'AFP '+(cfg.afpNombre||''))+' · UIT '+M(fmtS(params.uit))):'';
+  aplicarSueldoSeccionContraida('parametros');
   renderHorasTiempoResumen();
 
   // Tabla de boletas registradas (año que se está viendo)
@@ -35782,6 +35818,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.76.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "💼 Análisis de Sueldos: \"Parámetros vigentes\" y \"⏱ Horas de tu tiempo\" ahora se pueden contraer/expandir tocando su título (se recuerda en cada dispositivo) — mismo patrón que \"Consumos Frecuentes\" en Tarjetas.",
+   "🐛 Corregido: \"Sueldo usado\" mostraba el prefijo de moneda duplicado (\"S/ S/ 1,234.00\")."
+  ]
+ },
  {
   "v": "v2.75.0",
   "fecha": "09/12/26",
