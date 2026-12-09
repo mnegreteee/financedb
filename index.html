@@ -5010,9 +5010,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.76.0';
-const APP_VERSION_DATE = '09/12/26 - 18:37'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '💼 Análisis de Sueldos: las tarjetas "Parámetros vigentes" y "⏱ Horas de tu tiempo" ahora se pueden contraer y expandir tocando su título (se recuerda en cada dispositivo, igual que "Consumos Frecuentes" en Tarjetas). Corregido además un bug visual que mostraba "S/ S/" duplicado en "Sueldo usado".';
+const APP_VERSION = 'v2.77.0';
+const APP_VERSION_DATE = '09/12/26 - 18:50'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '⏱ Horas de tu tiempo: el equivalente en horas de CADA gasto ahora queda fijo para siempre la primera vez que lo ves (con tu tarifa de ese momento) — si luego sube tu sueldo o cambias de trabajo, lo que ya se mostró no se recalcula. Solo los gastos nuevos usan tu tarifa más reciente.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -8652,7 +8652,7 @@ function gsRenderLista(items){
         <div class="gs-sub"><span>${i.cat?escapeHtml(i.cat.replace(/^\S+\s/,'')):'Sin categoría'}</span>${ubicPinCatHtml(i.tipo==='tarjeta'?'tc':'mov',i.id,i.ub)}<span>· ${fch}${i.hora?' '+escapeHtml(i.hora):''}</span>
         <span class="gs-pill ${i.tipo==='tarjeta'?'t':'c'}">${i.tipo==='tarjeta'?'💳':'🏦'} ${escapeHtml(i.origen)}</span>
         ${i.cuota?`<span class="gs-pill cu">cuota ${i.cuota}</span>`:''}
-        ${i.tipo==='tarjeta'?`<span class="gs-pill ${i.estado==='Pagado'?'ok':'p'}">${i.estado}</span>`:''}${horasVidaPillHtml(i.pen)}</div></div>
+        ${i.tipo==='tarjeta'?`<span class="gs-pill ${i.estado==='Pagado'?'ok':'p'}">${i.estado}</span>`:''}${horasVidaPillHtml(horasVidaObjetoOriginal_(i),i.pen)}</div></div>
       <div class="gs-amt">-${M(gsFmt(i.amount,i.cur))}</div></div>`;
   };
   const grupos=new Map();
@@ -8669,6 +8669,7 @@ function gsRenderLista(items){
     if(GS.group==='fecha'){ const dd=new Date(k+'T12:00:00'); titulo=dd.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'}); titulo=titulo.charAt(0).toUpperCase()+titulo.slice(1); }
     return `<div class="gs-gh"><span>${titulo} · ${arr.length}</span><span style="font-family:var(--mono)">-${M(gsMix(sg.pen,sg.usd).replace(/ \+ /,' + -'))}</span></div>`+arr.map(row).join('');
   }).join('');
+  horasVidaGuardarSiHizoFalta();
 }
 function gsRenderLaterales(items){
   const eo=document.getElementById('gs-origen'), ec=document.getElementById('gs-cats'); if(!eo||!ec) return;
@@ -9194,18 +9195,59 @@ function fmtHorasVida_(h){
   if(h<10) return h.toFixed(1).replace(/\.0$/,'')+'h';
   return Math.round(h)+'h';
 }
-// montoPen: el gasto YA convertido a soles (usar gsPen(monto,moneda) si hace falta).
-function horasVidaPillHtml(montoPen){
-  if(!(montoPen>0)) return '';
-  const tarifa=tarifaPorHoraPEN_(); if(!tarifa) return '';
-  const h=montoPen/tarifa;
+// ── El equivalente en horas de CADA gasto se CONGELA la primera vez que se
+// calcula (con la tarifa por hora vigente en ese momento) y queda guardado
+// en el propio registro: mv.horasVidaSnap = {tarifa, horas}. Así, si luego
+// cambia tu sueldo (aumento, cambio de trabajo), lo que YA se mostró NO se
+// recalcula ni cambia retroactivamente — solo los gastos nuevos (todavía
+// sin snapshot) usan la tarifa más reciente. Pedido explícito del usuario:
+// "no quiero que se actualicen las equivalencias ya registradas si hay un
+// cambio de sueldo... para los próximos consumos usa el nuevo sueldo".
+let _horasVidaSucio=false;
+// obj: el registro real (movimiento de cuenta, o consumo de tarjeta) — se
+// le escribe horasVidaSnap directo (referencia a state, no una copia), por
+// eso basta con marcar _horasVidaSucio y guardar una sola vez al terminar
+// de renderizar la lista (ver horasVidaGuardarSiHizoFalta). Si obj es null
+// (no se pudo ubicar el registro original) se calcula igual pero sin
+// congelar nada, para no perder el dato en ese caso excepcional.
+function horasVidaSnap_(obj, montoPen){
+  if(!(montoPen>0)) return null;
+  if(obj && obj.horasVidaSnap && obj.horasVidaSnap.tarifa>0) return obj.horasVidaSnap;
+  const tarifa=tarifaPorHoraPEN_(); if(!tarifa) return null;
+  const snap={tarifa, horas:montoPen/tarifa};
+  if(obj){ obj.horasVidaSnap=snap; _horasVidaSucio=true; }
+  return snap;
+}
+// Llamar UNA vez al final de cada función que renderiza una lista de gastos
+// (no por cada item) — así un primer render con muchos gastos sin congelar
+// todavía dispara un solo saveState(), no uno por cada uno.
+function horasVidaGuardarSiHizoFalta(){
+  if(_horasVidaSucio){ _horasVidaSucio=false; saveState(); }
+}
+// Resuelve el registro real (movimiento o consumo de tarjeta) a partir de un
+// item de la vista "Gastos" (gsItems()), que es una copia plana y no trae la
+// referencia directa — necesaria para poder congelar el snapshot en el sitio.
+function horasVidaObjetoOriginal_(i){
+  if(!i) return null;
+  if(i.tipo==='tarjeta'){
+    const t=(state.tarjetas||[]).find(x=>x.id===i.tid);
+    const arr=t&&t.movs&&t.movs[i.mk];
+    return (arr||[]).find(mv=>mv.id===i.id)||null;
+  }
+  return (state.movimientos||[]).find(mv=>mv.id===i.id)||null;
+}
+// obj: el registro real (para congelar); montoPen: el gasto ya convertido a
+// soles (usar gsPen(monto,moneda) si hace falta).
+function horasVidaPillHtml(obj, montoPen){
+  const snap=horasVidaSnap_(obj, montoPen); if(!snap) return '';
+  const h=snap.horas;
   // onclick (no solo el title, que no se ve al tocar en el celular): toca el
   // pill para ver de dónde sale el número. El desglose completo vive en
   // 💼 Análisis de Sueldos (renderHorasTiempoResumen), siempre visible ahí.
-  return ` <span class="gs-pill h" style="cursor:pointer" title="≈ ${h.toFixed(2)} horas de tu sueldo (a S/ ${tarifa.toFixed(2)}/h)" onclick="event.stopPropagation();explicarHorasVida_(${h.toFixed(2)},${tarifa.toFixed(2)})">⏱ ${fmtHorasVida_(h)}</span>`;
+  return ` <span class="gs-pill h" style="cursor:pointer" title="≈ ${h.toFixed(2)} horas de tu sueldo (a S/ ${snap.tarifa.toFixed(2)}/h)" onclick="event.stopPropagation();explicarHorasVida_(${h.toFixed(2)},${snap.tarifa.toFixed(2)})">⏱ ${fmtHorasVida_(h)}</span>`;
 }
 function explicarHorasVida_(h,tarifa){
-  alert('⏱ ¿Cómo se calculó esto?\n\n'+h+' horas ≈ este gasto ÷ tu tarifa por hora (S/ '+tarifa+'/h).\n\nVe el detalle completo (de dónde sale esa tarifa) en 💼 Análisis de Sueldos.');
+  alert('⏱ ¿Cómo se calculó esto?\n\n'+h+' horas ≈ este gasto ÷ la tarifa por hora que tenías en ese momento (S/ '+tarifa+'/h).\n\nEste cálculo queda fijo para este gasto: aunque después cambie tu sueldo, no se recalcula. Los gastos nuevos usan tu tarifa más reciente (la ves en 💼 Análisis de Sueldos).');
 }
 // ¿Esta cuenta es de tipo AHORRO? (la por defecto "Ahorro Soles"/"Ahorro
 // Dólares", o una personalizada marcada como tipo "ahorro"). Se usa para
@@ -11473,7 +11515,7 @@ function renderMovimientos(){
     const dateStr=new Date(m.date+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+(m.hora?' · '+m.hora:'');
     const paisHtml=m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:'';
     const catHtml=m.cat?`<span class="cat-pill" style="background:${allColors[m.cat]||'#666'}22;color:${allColors[m.cat]||'#999'}">${escapeHtml(m.cat)}</span>`:'';
-    const horasHtml=(m.type==='expense'&&!esTr)?horasVidaPillHtml(gsPen(m.amount,m.currency||'PEN')):'';
+    const horasHtml=(m.type==='expense'&&!esTr)?horasVidaPillHtml(m,gsPen(m.amount,m.currency||'PEN')):'';
     const noteHtml=m.note?`<div class="mov-note">📝 ${escapeHtml(m.note)}</div>`:'';
     const checkbox=movBulkMode?`<input type="checkbox" onclick="event.stopPropagation()" onchange="onMovCheckToggle('${m.id}',this.checked)" ${movBulkSelected.has(m.id)?'checked':''} style="margin-right:8px;flex-shrink:0">`:'';
     const clickHandler=movBulkMode?`onclick="if(this.dataset.blockClick)return;const cb=this.querySelector('input[type=checkbox]');cb.checked=!cb.checked;onMovCheckToggle('${m.id}',cb.checked)"`:`onclick="if(this.dataset.blockClick)return;editMovimiento('${m.id}')"`;
@@ -11490,6 +11532,7 @@ function renderMovimientos(){
       </div>
     </div>`;
   }).join('');
+  horasVidaGuardarSiHizoFalta();
 }
 
 // ── ANUAL TABLE ───────────────────────────────────────
@@ -18883,7 +18926,7 @@ function tcMovTableRow(m, cardCur){
     <td><input type="checkbox" class="tc-check tc-sel-cb" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()"></td>
     <td>${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</td>
     <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtFechaDDMMYYYY(m.fecha)}${m.hora?`<br><span style="color:var(--text3);font-size:10px">${m.hora}</span>`:''}</td>
-    <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}${m.monto>0?horasVidaPillHtml(gsPen(m.monto,mCur)):''}</td>
+    <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}${m.monto>0?horasVidaPillHtml(m,gsPen(m.monto,mCur)):''}</td>
     <td><input type="checkbox" class="tc-paid-check" ${m.pagado?'checked':''} onchange="toggleTCPaid('${m.id}',this.checked,this)" title="Marcar como pagado">${m.metodoPago==='puntos'?'<span title="Pagado con puntos" style="font-size:11px;margin-left:3px">🎁</span>':''}</td>
     <td style="text-align:right;font-family:var(--mono);color:${m.monto<0?'var(--green)':'inherit'}">${m.monto<0?'- ':''}${M(mFmt)}</td>
     <td>
@@ -18895,6 +18938,7 @@ function tcMovTableRow(m, cardCur){
 }
 function buildTCMovTableHtml(movs, cardCur){
   const rows=movs.map(m=>tcMovTableRow(m,cardCur)).join('');
+  horasVidaGuardarSiHizoFalta();
   return `<div style="overflow-x:auto"><table class="tc-mov-table"><thead>${tcMovTableHead()}</thead><tbody id="tc-mov-tbody">${rows}</tbody></table></div>
     <div style="font-size:10px;color:var(--text3);margin-top:4px">💡 Toca el encabezado de una columna para ordenar</div>`;
 }
@@ -18912,7 +18956,7 @@ function tcMovCardHtml(m, cardCur){
         <span>${fmtFechaDDMMYYYY(m.fecha)}${m.hora?' · '+m.hora:''}</span>
         <span class="tc-mov-pill">${m.cat||'Sin categoría'}</span>${ubicPinCatHtml('tc',m.id,m.ubicacion)}
         ${m.pagado?'<span class="tc-mov-pill" style="color:var(--green);border-color:var(--green)">✓ Pagado</span>':''}
-        ${m.metodoPago==='puntos'?'<span title="Pagado con puntos">🎁</span>':''}${m.monto>0?horasVidaPillHtml(gsPen(m.monto,mCur)):''}
+        ${m.metodoPago==='puntos'?'<span title="Pagado con puntos">🎁</span>':''}${m.monto>0?horasVidaPillHtml(m,gsPen(m.monto,mCur)):''}
       </div>
     </div>
     <div class="tc-mov-card-right">
@@ -18927,7 +18971,9 @@ function tcMovCardHtml(m, cardCur){
   </div>`;
 }
 function buildTCMovCardsHtml(movs, cardCur){
-  return `<div class="tc-cards-wrap">${movs.map(m=>tcMovCardHtml(m,cardCur)).join('')}</div>`;
+  const html=`<div class="tc-cards-wrap">${movs.map(m=>tcMovCardHtml(m,cardCur)).join('')}</div>`;
+  horasVidaGuardarSiHizoFalta();
+  return html;
 }
 
 // ── Vista AGRUPADA (Pendientes / Pagados, con subtotal cada una) — usa las
@@ -18950,12 +18996,14 @@ function buildTCMovGroupedHtml(movs, cardCur){
   const pagados=movs.filter(m=>m.pagado);
   const sumP=sumTCByCurrency(pendientes,cardCur);
   const sumG=sumTCByCurrency(pagados,cardCur);
-  return `<div class="tc-grouped-stats">
+  const html=`<div class="tc-grouped-stats">
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Pendiente este mes</div><div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div></div>
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Ya pagado</div><div class="tc-grouped-stat-val" style="color:var(--green)">${M(fmtTCMixed(sumG.pen,sumG.usd))}</div></div>
     </div>
     ${tcGroupBlockHtml('Pendientes', pendientes, cardCur)}
     ${tcGroupBlockHtml('Pagados', pagados, cardCur)}`;
+  horasVidaGuardarSiHizoFalta();
+  return html;
 }
 
 // ── Buscador de Consumos (funciona en las 3 vistas, igual que el orden) ──
@@ -35818,6 +35866,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.77.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "⏱ Horas de tu tiempo: el equivalente en horas de cada gasto ahora se congela la primera vez que se muestra (con la tarifa por hora vigente en ese momento) y queda guardado en el propio gasto. Si después sube tu sueldo o cambias de trabajo, los gastos ya registrados NO se recalculan — se quedan con el equivalente que ya tenían. Los gastos nuevos usan la tarifa más reciente."
+  ]
+ },
  {
   "v": "v2.76.0",
   "fecha": "09/12/26",
