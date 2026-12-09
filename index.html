@@ -4990,9 +4990,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.72.0';
-const APP_VERSION_DATE = '07/12/26 - 18:30'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta ("⚠ Zona de peligro") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible (el cálculo de su alto máximo no coincidía con dónde empezaba realmente). Ahora el alto se calcula en base a la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra.';
+const APP_VERSION = 'v2.73.0';
+const APP_VERSION_DATE = '09/12/26 - 12:09'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '💱 Comparador de Tipo de Cambio: el resumen de "compras en X y vuelves a vender en Y" ahora muestra también cuánto ganarías o perderías, en soles y en porcentaje (verde si ganas, rojo si pierdes). También: nuevo botón "🤖 Registro automático" en 🔔 Aprobaciones para auto-registrar consumos de tarjeta reconocidos por correo bajo un monto tope, sin pasar por aprobación manual (apagado por defecto).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -35675,6 +35675,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.73.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "💱 Comparador de Tipo de Cambio: el resumen de \"compras en X y vuelves a vender en Y\" ahora muestra entre paréntesis cuánto ganarías o perderías con esa vuelta, en soles y en porcentaje — en verde si ganas, en rojo si pierdes.",
+   "🤖 Nuevo botón \"Registro automático\" junto a Correos importantes/Ignorados en 🔔 Aprobaciones: auto-registra un consumo de tarjeta reconocido por correo (sin pasar por aprobación manual) cuando el monto está bajo un tope configurable. Apagado por defecto."
+  ]
+ },
  {
   "v": "v2.72.0",
   "fecha": "07/12/26",
