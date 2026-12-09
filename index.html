@@ -29233,7 +29233,7 @@ function renderTCResumen(rows, empresas){
   const tctDifColor = (tctDif !== null && tctDif >= 0) ? 'var(--green)' : 'var(--red)';
   const tctDifSigno = (tctDif !== null && tctDif > 0) ? '+' : '';
   const tctDifTexto = (tctDif !== null)
-    ? ` (<b style="color:${tctDifColor}">${tctDifSigno}S/ ${fuelFmt(tctDif, 2)}${tctDifPct !== null ? ` · ${tctDifSigno}${fuelFmt(tctDifPct, 2)}%` : ''}</b>)`
+    ? ` (<b style="color:${tctDifColor}">${tctDifSigno}S/ ${fuelFmt(tctDif, 2)}${tctDifPct !== null ? ` o ${tctDifSigno}${fuelFmt(tctDifPct, 2)}%` : ''}</b>)`
     : '';
   const lineaVuelta = (rUltima.mejorCompra && rUltima.mejorVenta && rUltima.mejorVenta.monto)
     ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>${tctDifTexto}.`
