@@ -29225,8 +29225,18 @@ function renderTCResumen(rows, empresas){
   // vender allá") antes vivía en las columnas "MEJOR VENTA → M.MONTO" de la
   // tabla, que se quitaron. Se conserva aquí en el resumen para no perder
   // el dato, en vez de como una columna más que obligaba a deslizar.
+  // Diferencia (monto y %) entre lo que entra y lo que sale de la vuelta compra→venta —
+  // en verde si ganas, en rojo si pierdes (mismas variables --green/--red que ya usa
+  // el resto de la app para ingresos/gastos, ej. .mov-amount.income/.expense).
+  const tctDif = (rUltima.mejorVenta && rUltima.mejorVenta.monto) ? (rUltima.mejorVenta.monto - ahorroActual) : null;
+  const tctDifPct = (tctDif !== null && ahorroActual > 0) ? (tctDif / ahorroActual * 100) : null;
+  const tctDifColor = (tctDif !== null && tctDif >= 0) ? 'var(--green)' : 'var(--red)';
+  const tctDifSigno = (tctDif !== null && tctDif > 0) ? '+' : '';
+  const tctDifTexto = (tctDif !== null)
+    ? ` (<b style="color:${tctDifColor}">${tctDifSigno}S/ ${fuelFmt(tctDif, 2)}${tctDifPct !== null ? ` · ${tctDifSigno}${fuelFmt(tctDifPct, 2)}%` : ''}</b>)`
+    : '';
   const lineaVuelta = (rUltima.mejorCompra && rUltima.mejorVenta && rUltima.mejorVenta.monto)
-    ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>.`
+    ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>${tctDifTexto}.`
     : '';
 
   el.style.display='block';
