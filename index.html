@@ -1549,6 +1549,10 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-chev{display:inline-block;transition:transform .15s;color:var(--text3);margin-right:2px}
 .gs-chev.c{transform:rotate(-90deg)}
 .gs-res{font-size:11px;color:var(--text3)}
+/* Ocultar una sección contraíble vía CLASE (no vía .style.display) — así no
+   se pisa un display:grid/flex propio del elemento que se esté ocultando
+   (ver aplicarSueldoSeccionContraida). */
+.gs-sec-col{display:none!important}
 .gs-res b{font-family:var(--mono);font-size:13px}
 
 #update-banner{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:9990;max-width:min(94vw,460px);width:max-content;background:var(--bg2);color:var(--text);border:1px solid var(--accent);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px;display:none;align-items:center;gap:12px;font-size:13px;}
@@ -5010,9 +5014,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.77.0';
-const APP_VERSION_DATE = '09/12/26 - 18:50'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '⏱ Horas de tu tiempo: el equivalente en horas de CADA gasto ahora queda fijo para siempre la primera vez que lo ves (con tu tarifa de ese momento) — si luego sube tu sueldo o cambias de trabajo, lo que ya se mostró no se recalcula. Solo los gastos nuevos usan tu tarifa más reciente.';
+const APP_VERSION = 'v2.77.1';
+const APP_VERSION_DATE = '09/12/26 - 19:03'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Corregido: al contraer/expandir "Parámetros vigentes" en Análisis de Sueldos, se perdía el formato en columnas (quedaba todo apilado en una sola columna) — el botón de expandir/contraer pisaba el display:grid propio de esa tarjeta.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -32398,7 +32402,7 @@ function aplicarSueldoSeccionContraida(key){
   const ids=SUELDO_SECCIONES_IDS[key]; if(!ids) return;
   const col=sueldoSeccionContraida(key);
   const body=document.getElementById(ids.body), chev=document.getElementById(ids.chev), cab=document.getElementById(ids.cab);
-  if(body) body.style.display=col?'none':'';
+  if(body) body.classList.toggle('gs-sec-col', col);
   if(chev) chev.classList.toggle('c', col);
   if(cab){ cab.setAttribute('aria-expanded', String(!col)); cab.title=col?'Expandir':'Contraer'; }
 }
@@ -35866,6 +35870,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.77.1",
+  "fecha": "09/12/26",
+  "cambios": [
+   "🐛 Corregido: al contraer/expandir \"Parámetros vigentes\" (Análisis de Sueldos), se perdía el formato en columnas y quedaba todo apilado en una sola columna — el toggle pisaba el display:grid propio de esa tarjeta en vez de solo ocultarla."
+  ]
+ },
  {
   "v": "v2.77.0",
   "fecha": "09/12/26",
