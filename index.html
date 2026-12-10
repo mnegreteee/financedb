@@ -3715,6 +3715,11 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <input id="sc-horas-semana" type="number" step="0.5" min="1" placeholder="48">
       <small style="color:var(--text3)">Se usa para calcular tu "ganancia por hora" (aquí, con tu neto del mes) y las horas de tu tiempo que muestra la app junto a tus gastos, consumos de tarjeta y movimientos.</small>
     </div>
+    <div class="field">
+      <label>Ingresos que cuentan para tu tarifa por hora</label>
+      <div id="sc-ingresos-tarifa-list" style="display:flex;flex-direction:column;gap:2px;max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px"></div>
+      <small style="color:var(--text3)">Marca todos los que correspondan a tu sueldo real — por ejemplo, si te lo pagan en dos partes (quincena + fin de mes), marca ambos y se suman. Si no marcas ninguno, se sigue usando automáticamente el primero que diga "sueldo" en el nombre (como hasta ahora).</small>
+    </div>
     <div class="field" style="display:flex;align-items:center;gap:8px;flex-direction:row">
       <input type="checkbox" id="sc-tiene-eps" style="width:auto">
       <label style="margin:0">Tengo EPS <small style="display:block;color:var(--text3);font-weight:400">(si no, se asume EsSalud puro — cambia la bonificación extraordinaria de gratificación: 6.75% con EPS, 9% sin EPS)</small></label>
@@ -5014,9 +5019,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.77.1';
-const APP_VERSION_DATE = '09/12/26 - 19:03'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Corregido: al contraer/expandir "Parámetros vigentes" en Análisis de Sueldos, se perdía el formato en columnas (quedaba todo apilado en una sola columna) — el botón de expandir/contraer pisaba el display:grid propio de esa tarjeta.';
+const APP_VERSION = 'v2.78.0';
+const APP_VERSION_DATE = '10/12/26 - 07:40'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '⏱ Horas de tu tiempo: ahora puedes elegir en ⚙ Configurar sueldo qué Ingresos Frecuentes suman a tu tarifa por hora (antes solo tomaba el primero que dijera "sueldo" en el nombre) — útil si te pagan el sueldo en dos partes (ej. quincena + fin de mes).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -9181,18 +9186,38 @@ function ultimoMontoRegistradoPF(pf, y, m){
 // Horas/semana configurables en 💼 Análisis de Sueldos → ⚙ Configurar
 // (state.sueldoConfig.horasSemana). 48 h/semana si aún no se configuró.
 function sueldoHorasSemana(){ return (state.sueldoConfig&&state.sueldoConfig.horasSemana>0)?state.sueldoConfig.horasSemana:48; }
-function pfSueldo_(){
-  return (state.pagosFrecuentes||[]).find(p=>p.tipo==='ingreso' && !p.oculto && /sueldo/i.test(p.nombre||''));
+// Ingresos Frecuentes que suman a la tarifa por hora. Si el usuario ya marcó
+// checkboxes en ⚙ Configurar (cfg.ingresosTarifaIds), se usan exactamente esos.
+// Si nunca tocó esa sección (array vacío/ausente — apps ya existentes antes de
+// este cambio), se mantiene el comportamiento de siempre: el PRIMER Ingreso
+// Frecuente que diga "sueldo" en el nombre (y solo ese) — así nadie pierde su
+// cálculo por no haber entrado a configurar nada.
+function pfIngresosParaTarifa_(){
+  const cfg=state.sueldoConfig||{};
+  const todos=(state.pagosFrecuentes||[]).filter(p=>p.tipo==='ingreso' && !p.oculto);
+  if(Array.isArray(cfg.ingresosTarifaIds) && cfg.ingresosTarifaIds.length){
+    const set=new Set(cfg.ingresosTarifaIds);
+    return todos.filter(p=>set.has(p.id));
+  }
+  const legacy=todos.find(p=>/sueldo/i.test(p.nombre||''));
+  return legacy?[legacy]:[];
 }
+// Un solo ingreso "representativo" para los pocos lugares que solo necesitan
+// mostrar un nombre (se mantiene por compatibilidad). Para el cálculo real
+// usar pfIngresosParaTarifa_() (puede ser más de uno).
+function pfSueldo_(){ return pfIngresosParaTarifa_()[0]||null; }
 function tarifaPorHoraPEN_(){
-  const pf=pfSueldo_(); if(!pf) return null;
+  const pfs=pfIngresosParaTarifa_(); if(!pfs.length) return null;
   const hoy=new Date();
-  const u=ultimoMontoRegistradoPF(pf,hoy.getFullYear(),hoy.getMonth());
-  const sueldo=u!==null?u:(pf.montoFijo||0);
-  if(!(sueldo>0)) return null;
-  const sueldoPen=gsPen(sueldo,pf.currency||'PEN');
+  let totalPen=0, huboAlguno=false;
+  for(const pf of pfs){
+    const u=ultimoMontoRegistradoPF(pf,hoy.getFullYear(),hoy.getMonth());
+    const monto=u!==null?u:(pf.montoFijo||0);
+    if(monto>0){ totalPen+=gsPen(monto,pf.currency||'PEN'); huboAlguno=true; }
+  }
+  if(!huboAlguno) return null;
   const horasMes=sueldoHorasSemana()*52/12; // promedio de semanas/mes
-  return horasMes>0?sueldoPen/horasMes:null;
+  return horasMes>0?totalPen/horasMes:null;
 }
 function fmtHorasVida_(h){
   if(h<1) return Math.round(h*60)+'min';
@@ -32007,6 +32032,31 @@ function calcularDescuentosPensionMes(ingresoMes){
   return {aporte,prima,comisionFlujo,total:aporte+prima+comisionFlujo};
 }
 
+// Checkboxes de "qué Ingresos Frecuentes cuentan para la tarifa por hora", dentro
+// del modal de Configurar sueldo. Si todavía no se guardó nada en
+// cfg.ingresosTarifaIds (nunca se tocó esta sección), se preseleccionan los que
+// ya se venían usando automáticamente (el/los que digan "sueldo" en el nombre),
+// para que al abrir el modal se vea reflejado lo que realmente está aplicando
+// ahora mismo, no una lista vacía.
+function renderScIngresosTarifa_(){
+  const wrap=document.getElementById('sc-ingresos-tarifa-list'); if(!wrap) return;
+  const cfg=state.sueldoConfig||{};
+  const ingresos=(state.pagosFrecuentes||[]).filter(p=>p.tipo==='ingreso'&&!p.oculto);
+  if(!ingresos.length){
+    wrap.innerHTML='<div style="color:var(--text3);font-size:12px">No tienes ningún Ingreso Frecuente creado todavía (en 💵 Pagos Frecuentes).</div>';
+    return;
+  }
+  const seleccionados=Array.isArray(cfg.ingresosTarifaIds)&&cfg.ingresosTarifaIds.length
+    ? new Set(cfg.ingresosTarifaIds)
+    : new Set(ingresos.filter(p=>/sueldo/i.test(p.nombre||'')).map(p=>p.id));
+  wrap.innerHTML=ingresos.map(p=>{
+    const montoFmt=(p.currency==='USD'?'$ ':'S/ ')+Math.abs(p.montoFijo||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return `<label style="display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;font-size:12.5px">
+      <input type="checkbox" class="sc-ingreso-tarifa-chk" value="${p.id}" style="width:auto" ${seleccionados.has(p.id)?'checked':''}>
+      <span>${escapeHtml(p.nombre)} <small style="color:var(--text3)">(${p.tipoMonto==='fijo'?montoFmt:'variable'})</small></span>
+    </label>`;
+  }).join('');
+}
 function abrirConfigSueldo(){
   const cfg=state.sueldoConfig||{};
   document.getElementById('sc-sistema').value=cfg.sistemaPension||'afp';
@@ -32019,6 +32069,7 @@ function abrirConfigSueldo(){
   document.getElementById('sc-tiene-eps').checked=!!cfg.tieneEPS;
   document.getElementById('sc-ingreso-anterior').value=cfg.ingresoAnterior||'';
   document.getElementById('sc-retencion-anterior').value=cfg.retencionAnterior||'';
+  renderScIngresosTarifa_();
   onSistemaPensionChange();
   onComisionFlujoChange();
   document.getElementById('sueldo-config-overlay').classList.add('open');
@@ -32040,6 +32091,7 @@ function guardarConfigSueldo(){
     tipoSueldo:document.getElementById('sc-tipo-sueldo').value,
     fechaInicio:document.getElementById('sc-fecha-inicio').value||'',
     horasSemana:parseFloat(document.getElementById('sc-horas-semana').value)||48,
+    ingresosTarifaIds:Array.from(document.querySelectorAll('.sc-ingreso-tarifa-chk:checked')).map(el=>el.value),
     tieneEPS:document.getElementById('sc-tiene-eps').checked,
     ingresoAnterior:parseFloat(document.getElementById('sc-ingreso-anterior').value)||0,
     retencionAnterior:parseFloat(document.getElementById('sc-retencion-anterior').value)||0,
@@ -32409,42 +32461,60 @@ function aplicarSueldoSeccionContraida(key){
 function renderHorasTiempoResumen(){
   const cont=document.getElementById('sueldo-horas-tiempo-resumen');
   if(!cont) return;
-  const pf=pfSueldo_();
-  if(!pf){
-    cont.innerHTML=`<div style="color:var(--text3)">No tienes un <b>Ingreso Frecuente</b> con "sueldo" en el nombre, así que esta función no muestra nada junto a tus gastos. Crea uno (o renómbralo) en 💵 Pagos Frecuentes para activarla.</div>`;
+  const pfs=pfIngresosParaTarifa_();
+  if(!pfs.length){
+    cont.innerHTML=`<div style="color:var(--text3)">No tienes ningún <b>Ingreso Frecuente</b> marcado para esta tarifa. Créalo en 💵 Pagos Frecuentes y actívalo arriba en ⚙ Configurar (o nómbralo con "sueldo" para que se use automáticamente).</div>`;
     const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
     aplicarSueldoSeccionContraida('horas');
     return;
   }
   const hoy=new Date();
-  let mesUsado=null, yy=hoy.getFullYear(), mm=hoy.getMonth();
-  for(let i=0;i<12;i++){
-    mm--; if(mm<0){ mm=11; yy--; }
-    const reg=pf.pagosRegistrados&&pf.pagosRegistrados[tcMonthKey(yy,mm)];
-    if(reg&&typeof reg.monto==='number'){ mesUsado={y:yy,m:mm,monto:reg.monto}; break; }
+  const detalle=[];
+  for(const pf of pfs){
+    let mesUsado=null, yy=hoy.getFullYear(), mm=hoy.getMonth();
+    for(let i=0;i<12;i++){
+      mm--; if(mm<0){ mm=11; yy--; }
+      const reg=pf.pagosRegistrados&&pf.pagosRegistrados[tcMonthKey(yy,mm)];
+      if(reg&&typeof reg.monto==='number'){ mesUsado={y:yy,m:mm,monto:reg.monto}; break; }
+    }
+    const monto=mesUsado?mesUsado.monto:(pf.montoFijo||0);
+    if(!(monto>0)) continue;
+    const moneda=pf.currency||'PEN';
+    const montoPen=gsPen(monto,moneda);
+    detalle.push({pf,monto,moneda,montoPen,fuenteTxt:mesUsado?`último registrado en ${MONTHS[mesUsado.m]} ${mesUsado.y}`:'monto fijo configurado (todavía no registraste ninguno a mano)'});
   }
-  const sueldo=mesUsado?mesUsado.monto:(pf.montoFijo||0);
-  if(!(sueldo>0)){
-    cont.innerHTML=`<div style="color:var(--text3)">Tu Ingreso Frecuente "<b>${escapeHtml(pf.nombre)}</b>" todavía no tiene ningún monto registrado ni un monto fijo configurado, así que no se puede calcular tu tarifa por hora.</div>`;
+  if(!detalle.length){
+    const nombres=pfs.map(p=>`"${escapeHtml(p.nombre)}"`).join(', ');
+    cont.innerHTML=`<div style="color:var(--text3)">${pfs.length>1?'Tus Ingresos Frecuentes marcados':'Tu Ingreso Frecuente'} (${nombres}) todavía ${pfs.length>1?'no tienen':'no tiene'} ningún monto registrado ni un monto fijo configurado, así que no se puede calcular tu tarifa por hora.</div>`;
     const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
     aplicarSueldoSeccionContraida('horas');
     return;
   }
-  const moneda=pf.currency||'PEN';
-  const sueldoPen=gsPen(sueldo,moneda);
+  const totalPen=detalle.reduce((s,d)=>s+d.montoPen,0);
   const horasSemana=sueldoHorasSemana();
   const horasMes=horasSemana*52/12;
-  const tarifa=horasMes>0?sueldoPen/horasMes:0;
-  const fuenteTxt=mesUsado?`último registrado en ${MONTHS[mesUsado.m]} ${mesUsado.y}`:'monto fijo configurado (todavía no registraste ninguno a mano)';
-  const sueldoFmt=(moneda==='USD'?'$ ':'S/ ')+Math.abs(sueldo).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const tarifa=horasMes>0?totalPen/horasMes:0;
+  const fmtMoneda=(moneda,monto)=>(moneda==='USD'?'$ ':'S/ ')+Math.abs(monto).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const desglose=detalle.length>1?`<div style="margin-bottom:10px;font-size:12px">
+      ${detalle.map(d=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0">
+        <span style="color:var(--text2)">"${escapeHtml(d.pf.nombre)}" <small style="color:var(--text3)">(${d.fuenteTxt})</small></span>
+        <span class="money" style="font-weight:600">${M(fmtMoneda(d.moneda,d.monto))}${d.moneda==='USD'?' = '+M(fmtS(d.montoPen)):''}</span>
+      </div>`).join('')}
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0 0;margin-top:3px;border-top:1px solid var(--border2);font-weight:700">
+        <span>Suma de ${detalle.length} ingresos</span><span class="money">${M(fmtS(totalPen))}</span>
+      </div>
+    </div>`:'';
+  const celdaSueldo=detalle.length===1
+    ?`<div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M(fmtMoneda(detalle[0].moneda,detalle[0].monto))}</div><small style="color:var(--text3)">${detalle[0].fuenteTxt}<br>"${escapeHtml(detalle[0].pf.nombre)}"</small></div>${detalle[0].moneda==='USD'?`<div><div style="color:var(--text3)">Convertido a soles</div><div class="money" style="font-weight:600">${M(fmtS(detalle[0].montoPen))}</div></div>`:''}`
+    :`<div><div style="color:var(--text3)">Total usado (${detalle.length} ingresos)</div><div class="money" style="font-weight:600">${M(fmtS(totalPen))}</div></div>`;
   cont.innerHTML=`
+    ${desglose}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
-      <div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M(sueldoFmt)}</div><small style="color:var(--text3)">${fuenteTxt}<br>"${escapeHtml(pf.nombre)}"</small></div>
-      ${moneda==='USD'?`<div><div style="color:var(--text3)">Convertido a soles</div><div class="money" style="font-weight:600">${M(fmtS(sueldoPen))}</div></div>`:''}
+      ${celdaSueldo}
       <div><div style="color:var(--text3)">Horas al mes</div><div class="money" style="font-weight:600">${horasMes.toFixed(1)} h</div><small style="color:var(--text3)">${horasSemana} h/semana × 52 ÷ 12</small></div>
       <div><div style="color:var(--text3)">Tarifa por hora</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(tarifa))}/h</div></div>
     </div>
-    <div style="color:var(--text3);font-size:11px">Cada gasto que ves se divide entre esta tarifa para mostrar sus "⏱ horas de tu tiempo". Para cambiarla: ajusta las horas/semana con ⚙ Configurar arriba, o actualiza el monto de tu ingreso frecuente "${escapeHtml(pf.nombre)}".</div>
+    <div style="color:var(--text3);font-size:11px">Cada gasto que ves se divide entre esta tarifa para mostrar sus "⏱ horas de tu tiempo". Para cambiarla: ajusta las horas/semana o qué ingresos cuentan en ⚙ Configurar arriba, o actualiza el monto de ${detalle.length>1?'tus ingresos frecuentes':'tu ingreso frecuente "'+escapeHtml(detalle[0].pf.nombre)+'"'}.</div>
   `;
   const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?(M(fmtS(tarifa))+'/h'):'';
   aplicarSueldoSeccionContraida('horas');
@@ -35870,6 +35940,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.78.0",
+  "fecha": "10/12/26",
+  "cambios": [
+   "⏱ Horas de tu tiempo: en ⚙ Configurar sueldo (Análisis de Sueldos) ahora puedes marcar cuáles de tus Ingresos Frecuentes suman a la tarifa por hora, en vez de que la app tome automáticamente solo el primero que diga \"sueldo\" en el nombre. Pensado para cuando el sueldo se paga en dos partes (ej. quincena + fin de mes): marca ambos y se suman. Si no marcas ninguno, sigue funcionando como antes."
+  ]
+ },
  {
   "v": "v2.77.1",
   "fecha": "09/12/26",
