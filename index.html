@@ -1831,6 +1831,43 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <button class="config-action-btn neutral" onclick="resetChatIAColor()">↺ Restablecer</button>
             </div>
           </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Cursor del mouse<small>Solo se nota en computadoras con mouse — en el celular no hay puntero que cambiar</small></div>
+            <select id="cfg-cursor-tipo" onchange="setCursorTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
+              <option value="normal">Normal (el de siempre)</option>
+              <option value="color">Cambiar color</option>
+              <option value="emoji">Emoji</option>
+              <option value="imagen">Imagen propia</option>
+            </select>
+            <div id="cfg-cursor-color-wrap" style="display:none;align-items:center;gap:6px">
+              <input type="color" id="cfg-cursor-color" value="#5b8def" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setCursorColor(this.value)" title="Color del cursor">
+            </div>
+            <div id="cfg-cursor-emoji-wrap" style="display:none;align-items:center;gap:6px">
+              <input type="text" id="cfg-cursor-emoji" maxlength="4" placeholder="🟢" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setCursorEmoji(this.value)">
+            </div>
+            <div id="cfg-cursor-imagen-wrap" style="display:none;align-items:center;gap:6px">
+              <input type="file" id="cfg-cursor-imagen-input" accept="image/*" style="display:none" onchange="setCursorImagen(this.files[0]); this.value='';">
+              <button class="config-action-btn neutral" onclick="document.getElementById('cfg-cursor-imagen-input').click()">🖼 Elegir imagen</button>
+            </div>
+          </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Ícono al instalar en el teléfono<small>El ícono que queda en tu pantalla de inicio al "Agregar a pantalla de inicio" en Safari</small></div>
+            <select id="cfg-icono-tipo" onchange="setIconoTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
+              <option value="default">Predeterminado (neutral, no se ve como finanzas)</option>
+              <option value="emoji">Emoji</option>
+              <option value="imagen">Imagen propia</option>
+            </select>
+            <div id="cfg-icono-emoji-wrap" style="display:none;align-items:center;gap:6px">
+              <input type="text" id="cfg-icono-emoji" maxlength="4" placeholder="📝" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setIconoEmoji(this.value)">
+              <span style="font-size:11px;color:var(--text3)">Fondo:</span>
+              <input type="color" id="cfg-icono-bg" value="#1a1b23" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setIconoBg(this.value)">
+            </div>
+            <div id="cfg-icono-imagen-wrap" style="display:none;align-items:center;gap:6px">
+              <input type="file" id="cfg-icono-imagen-input" accept="image/*" style="display:none" onchange="setIconoImagen(this.files[0]); this.value='';">
+              <button class="config-action-btn neutral" onclick="document.getElementById('cfg-icono-imagen-input').click()">🖼 Elegir imagen</button>
+            </div>
+            <div style="font-size:11px;color:var(--text3)">⚠️ Si ya "Agregaste a pantalla de inicio" antes, ese ícono NO se actualiza solo — borra el acceso directo de tu pantalla de inicio y vuelve a agregarlo después de cambiar esto.</div>
+          </div>
         </div>
 
         <!-- SECCIÓN: Privacidad -->
@@ -5019,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.78.0';
-const APP_VERSION_DATE = '10/12/26 - 07:40'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '⏱ Horas de tu tiempo: ahora puedes elegir en ⚙ Configurar sueldo qué Ingresos Frecuentes suman a tu tarifa por hora (antes solo tomaba el primero que dijera "sueldo" en el nombre) — útil si te pagan el sueldo en dos partes (ej. quincena + fin de mes).';
+const APP_VERSION = 'v2.79.0';
+const APP_VERSION_DATE = '11/12/26 - 09:51'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🎨 Nuevo en ⚙ Configurar → Apariencia: personaliza el cursor del mouse (color, emoji o imagen propia — solo se nota en computadora) y el ícono que queda en tu pantalla de inicio al "Agregar a pantalla de inicio" en Safari (antes salía un cuadrado con "N" porque Safari no soporta el formato anterior).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7680,6 +7717,185 @@ function resetChatIAColor(){
   try{ localStorage.removeItem('miguel_mf_chatia_color'); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
   aplicarChatIAColor();
   toast('Color restablecido');
+}
+
+// ── Personalización del cursor y del ícono de instalación ───────────────────
+// 100% cosmético y guardado en localStorage (por dispositivo, no se
+// sincroniza por Firestore) — mismo criterio que el ícono/color del chat IA
+// de arriba. Pedido explícito del usuario (11/12/26): poder personalizar
+// ambas cosas desde Configuración, sin tocarlas a mano en el código.
+
+// Recorta una imagen subida a un cuadrado de "size" px y entrega un PNG en
+// base64 por el callback. Reutilizado por el cursor y el ícono de
+// instalación (mismo patrón que setOwnerAvatarImg, con fondo sólido antes de
+// dibujar por si la imagen original tiene transparencia).
+function _recortarImagenCuadrada_(file, size, cb){
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ alert('Elige un archivo de imagen (JPG, PNG, etc.).'); return; }
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const canvas=document.createElement('canvas');
+        canvas.width=size; canvas.height=size;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#1a1b23'; ctx.fillRect(0,0,size,size);
+        const side=Math.min(img.width,img.height);
+        const sx=(img.width-side)/2, sy=(img.height-side)/2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        cb(canvas.toDataURL('image/png'));
+      }catch(err){ alert('No se pudo procesar esa imagen: '+err.message); }
+    };
+    img.onerror=()=>alert('No se pudo leer esa imagen. Prueba con otro archivo.');
+    img.src=e.target.result;
+  };
+  reader.onerror=()=>alert('No se pudo leer el archivo.');
+  reader.readAsDataURL(file);
+}
+function _roundRectPath_(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+// ⚙ Cursor del mouse — solo se nota en computadoras con mouse (en el celular
+// no hay puntero). "normal" deja el de siempre; "color" dibuja una
+// flechita en el color elegido; "emoji"/"imagen" usan eso como puntero.
+function getCursorPrefs(){
+  try{
+    return {
+      tipo: localStorage.getItem('miguel_mf_cursor_tipo')||'normal',
+      color: localStorage.getItem('miguel_mf_cursor_color')||'#5b8def',
+      imagen: localStorage.getItem('miguel_mf_cursor_imagen')||'',
+      emoji: localStorage.getItem('miguel_mf_cursor_emoji')||'🟢',
+    };
+  }catch(e){ return {tipo:'normal',color:'#5b8def',imagen:'',emoji:'🟢'}; }
+}
+function _cursorPunteroColor_(color){
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M2 1 L2 19 L7.5 15 L10.5 21.5 L14 20 L11 13.5 L18 13.5 Z' fill='${color}' stroke='white' stroke-width='1.4' stroke-linejoin='round'/></svg>`;
+  return 'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+function _cursorEmojiPng_(emoji){
+  try{
+    const size=32;
+    const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+    const ctx=canvas.getContext('2d');
+    ctx.font=(size-6)+'px serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(emoji||'🟢', size/2, size/2+1);
+    return canvas.toDataURL('image/png');
+  }catch(e){ return ''; }
+}
+function aplicarCursorPersonalizado(){
+  const p=getCursorPrefs();
+  let css='';
+  if(p.tipo==='color') css=`url("${_cursorPunteroColor_(p.color)}") 2 1, auto`;
+  else if(p.tipo==='imagen' && p.imagen) css=`url("${p.imagen}") 4 4, auto`;
+  else if(p.tipo==='emoji'){ const d=_cursorEmojiPng_(p.emoji); if(d) css=`url("${d}") 16 16, auto`; }
+  document.documentElement.style.cursor = css;
+  const sel=document.getElementById('cfg-cursor-tipo'); if(sel && document.activeElement!==sel) sel.value=p.tipo;
+  const colorInput=document.getElementById('cfg-cursor-color'); if(colorInput && document.activeElement!==colorInput) colorInput.value=p.color;
+  const emojiInput=document.getElementById('cfg-cursor-emoji'); if(emojiInput && document.activeElement!==emojiInput) emojiInput.value=p.emoji;
+  ['color','emoji','imagen'].forEach(k=>{ const w=document.getElementById('cfg-cursor-'+k+'-wrap'); if(w) w.style.display=(p.tipo===k)?'flex':'none'; });
+}
+function setCursorTipo(valor){
+  try{ localStorage.setItem('miguel_mf_cursor_tipo', valor); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarCursorPersonalizado();
+}
+function setCursorColor(hex){
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  try{ localStorage.setItem('miguel_mf_cursor_color', hex); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarCursorPersonalizado();
+  toast('Cursor actualizado');
+}
+function setCursorEmoji(valor){
+  const v=(valor||'').trim(); if(!v) return;
+  try{ localStorage.setItem('miguel_mf_cursor_emoji', v.slice(0,4)); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarCursorPersonalizado();
+  toast('Cursor actualizado');
+}
+function setCursorImagen(file){
+  _recortarImagenCuadrada_(file, 32, (dataUrl)=>{
+    try{ localStorage.setItem('miguel_mf_cursor_imagen', dataUrl); }catch(e){ alert('No se pudo guardar esa imagen (puede ser muy pesada).'); return; }
+    aplicarCursorPersonalizado();
+    toast('Cursor actualizado');
+  });
+}
+
+// ⚙ Ícono al "Agregar a pantalla de inicio" (apple-touch-icon). Importante:
+// Safari/iOS NO soporta SVG para este ícono (solo PNG) — por eso, sin esto,
+// iOS armaba un ícono improvisado con la primera letra del nombre ("Notas" →
+// "N"). aplicarIconoInstalacion() siempre genera un PNG real, aunque no se
+// personalice nada (usa el mismo diseño neutral de siempre, rasterizado).
+function getIconoPrefs(){
+  try{
+    return {
+      tipo: localStorage.getItem('miguel_mf_icono_tipo')||'default',
+      imagen: localStorage.getItem('miguel_mf_icono_imagen')||'',
+      emoji: localStorage.getItem('miguel_mf_icono_emoji')||'📝',
+      bg: localStorage.getItem('miguel_mf_icono_bg')||'#1a1b23',
+    };
+  }catch(e){ return {tipo:'default',imagen:'',emoji:'📝',bg:'#1a1b23'}; }
+}
+function _iconoDefaultPng_(){
+  const size=180;
+  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  _roundRectPath_(ctx,0,0,size,size,size*0.22);
+  ctx.fillStyle='#1a1b23'; ctx.fill();
+  ctx.beginPath(); ctx.arc(size/2,size/2,size*0.16,0,Math.PI*2); ctx.fillStyle='#555766'; ctx.fill();
+  return canvas.toDataURL('image/png');
+}
+function _iconoEmojiPng_(emoji,bg){
+  const size=180;
+  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  _roundRectPath_(ctx,0,0,size,size,size*0.22);
+  ctx.fillStyle=bg||'#1a1b23'; ctx.fill();
+  ctx.font=Math.round(size*0.55)+'px serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(emoji||'📝', size/2, size/2+size*0.04);
+  return canvas.toDataURL('image/png');
+}
+function aplicarIconoInstalacion(){
+  const p=getIconoPrefs();
+  let dataUrl;
+  if(p.tipo==='imagen' && p.imagen) dataUrl=p.imagen;
+  else if(p.tipo==='emoji') dataUrl=_iconoEmojiPng_(p.emoji,p.bg);
+  else dataUrl=_iconoDefaultPng_();
+  document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(el=>el.setAttribute('href', dataUrl));
+  const sel=document.getElementById('cfg-icono-tipo'); if(sel && document.activeElement!==sel) sel.value=p.tipo;
+  const emojiInput=document.getElementById('cfg-icono-emoji'); if(emojiInput && document.activeElement!==emojiInput) emojiInput.value=p.emoji;
+  const bgInput=document.getElementById('cfg-icono-bg'); if(bgInput && document.activeElement!==bgInput) bgInput.value=p.bg;
+  ['emoji','imagen'].forEach(k=>{ const w=document.getElementById('cfg-icono-'+k+'-wrap'); if(w) w.style.display=(p.tipo===k)?'flex':'none'; });
+}
+function setIconoTipo(valor){
+  try{ localStorage.setItem('miguel_mf_icono_tipo', valor); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarIconoInstalacion();
+  toast('Ícono actualizado — si ya la agregaste antes a tu pantalla de inicio, bórrala y vuelve a agregarla para ver el cambio');
+}
+function setIconoEmoji(valor){
+  const v=(valor||'').trim(); if(!v) return;
+  try{ localStorage.setItem('miguel_mf_icono_emoji', v.slice(0,4)); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarIconoInstalacion();
+  toast('Ícono actualizado — recuerda volver a "Agregar a pantalla de inicio" para verlo');
+}
+function setIconoBg(hex){
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  try{ localStorage.setItem('miguel_mf_icono_bg', hex); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarIconoInstalacion();
+}
+function setIconoImagen(file){
+  _recortarImagenCuadrada_(file, 180, (dataUrl)=>{
+    try{ localStorage.setItem('miguel_mf_icono_imagen', dataUrl); }catch(e){ alert('No se pudo guardar esa imagen (puede ser muy pesada).'); return; }
+    aplicarIconoInstalacion();
+    toast('Ícono actualizado — recuerda volver a "Agregar a pantalla de inicio" para verlo');
+  });
 }
 
 function loadAccentColor(){
@@ -35941,6 +36157,13 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.79.0",
+  "fecha": "11/12/26",
+  "cambios": [
+   "🎨 Nuevo en ⚙ Configurar → Apariencia: \"Cursor del mouse\" (color, emoji o imagen propia — solo se nota al usar la app desde una computadora con mouse) e \"Ícono al instalar en el teléfono\" (emoji o imagen propia para el ícono que queda en tu pantalla de inicio al \"Agregar a pantalla de inicio\" en Safari). De paso se corrigió que ese ícono saliera como un cuadrado negro con \"N\": Safari no soporta el formato que se usaba antes (SVG) para ese ícono, solo PNG."
+  ]
+ },
+ {
   "v": "v2.78.0",
   "fecha": "10/12/26",
   "cambios": [
@@ -37708,7 +37931,7 @@ cfgAgrupar();
 (function(){ const _tc=toggleConfig; toggleConfig=function(e){ const r=_tc.apply(this,arguments); cfgResumenes(); return r; }; })();
 
 // ── INIT ─────────────────────────────────────────────
-loadTheme();loadCompact();loadAccentColor();loadFondoPersonalizado();loadHiddenMode();loadModoSimple();wsAplicarTemporada();renderRelojesMundiales();initNavScrollHint();
+loadTheme();loadCompact();loadAccentColor();loadFondoPersonalizado();loadHiddenMode();loadModoSimple();wsAplicarTemporada();renderRelojesMundiales();initNavScrollHint();aplicarCursorPersonalizado();aplicarIconoInstalacion();
 // "Última actividad" del historial de sesiones — cada 5 min mientras la
 // pestaña esté abierta, y también justo antes de que se oculte/cierre (el
 // mejor esfuerzo posible, ya que no existe un evento 100% confiable de
