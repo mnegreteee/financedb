@@ -1833,36 +1833,36 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           </div>
           <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="config-row-label">Cursor del mouse<small>Solo se nota en computadoras con mouse — en el celular no hay puntero que cambiar</small></div>
-            <select id="cfg-cursor-tipo" onchange="setCursorTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
+            <select id="cfg-cursor-tipo" onchange="setCursorTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);width:100%;min-width:0;box-sizing:border-box">
               <option value="normal">Normal (el de siempre)</option>
               <option value="color">Cambiar color</option>
               <option value="emoji">Emoji</option>
               <option value="imagen">Imagen propia</option>
             </select>
-            <div id="cfg-cursor-color-wrap" style="display:none;align-items:center;gap:6px">
+            <div id="cfg-cursor-color-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
               <input type="color" id="cfg-cursor-color" value="#5b8def" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setCursorColor(this.value)" title="Color del cursor">
             </div>
-            <div id="cfg-cursor-emoji-wrap" style="display:none;align-items:center;gap:6px">
+            <div id="cfg-cursor-emoji-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
               <input type="text" id="cfg-cursor-emoji" maxlength="4" placeholder="🟢" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setCursorEmoji(this.value)">
             </div>
-            <div id="cfg-cursor-imagen-wrap" style="display:none;align-items:center;gap:6px">
+            <div id="cfg-cursor-imagen-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
               <input type="file" id="cfg-cursor-imagen-input" accept="image/*" style="display:none" onchange="setCursorImagen(this.files[0]); this.value='';">
               <button class="config-action-btn neutral" onclick="document.getElementById('cfg-cursor-imagen-input').click()">🖼 Elegir imagen</button>
             </div>
           </div>
           <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="config-row-label">Ícono al instalar en el teléfono<small>El ícono que queda en tu pantalla de inicio al "Agregar a pantalla de inicio" en Safari</small></div>
-            <select id="cfg-icono-tipo" onchange="setIconoTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)">
-              <option value="default">Predeterminado (neutral, no se ve como finanzas)</option>
+            <select id="cfg-icono-tipo" onchange="setIconoTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);width:100%;min-width:0;box-sizing:border-box">
+              <option value="default">Predeterminado (neutral)</option>
               <option value="emoji">Emoji</option>
               <option value="imagen">Imagen propia</option>
             </select>
-            <div id="cfg-icono-emoji-wrap" style="display:none;align-items:center;gap:6px">
+            <div id="cfg-icono-emoji-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
               <input type="text" id="cfg-icono-emoji" maxlength="4" placeholder="📝" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setIconoEmoji(this.value)">
               <span style="font-size:11px;color:var(--text3)">Fondo:</span>
               <input type="color" id="cfg-icono-bg" value="#1a1b23" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setIconoBg(this.value)">
             </div>
-            <div id="cfg-icono-imagen-wrap" style="display:none;align-items:center;gap:6px">
+            <div id="cfg-icono-imagen-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
               <input type="file" id="cfg-icono-imagen-input" accept="image/*" style="display:none" onchange="setIconoImagen(this.files[0]); this.value='';">
               <button class="config-action-btn neutral" onclick="document.getElementById('cfg-icono-imagen-input').click()">🖼 Elegir imagen</button>
             </div>
@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.79.0';
-const APP_VERSION_DATE = '11/12/26 - 09:51'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🎨 Nuevo en ⚙ Configurar → Apariencia: personaliza el cursor del mouse (color, emoji o imagen propia — solo se nota en computadora) y el ícono que queda en tu pantalla de inicio al "Agregar a pantalla de inicio" en Safari (antes salía un cuadrado con "N" porque Safari no soporta el formato anterior).';
+const APP_VERSION = 'v2.79.1';
+const APP_VERSION_DATE = '11/12/26 - 10:13'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Arreglado: la sección "Ícono al instalar en el teléfono" se veía cortada/incompleta en el menú de Configurar — el selector forzaba el ancho de toda la fila y empujaba el botón "Elegir imagen" fuera de vista.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -36156,6 +36156,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.79.1",
+  "fecha": "11/12/26",
+  "cambios": [
+   "🐛 Arreglado: en ⚙ Configurar → Apariencia, la fila \"Ícono al instalar en el teléfono\" se veía cortada (el texto de ayuda y el aviso aparecían con palabras a la mitad, y el botón \"Elegir imagen\" quedaba empujado fuera de vista). La causa era que el selector (<select>) no tenía un ancho fijo y su opción más larga forzaba que toda la fila creciera más allá del panel."
+  ]
+ },
  {
   "v": "v2.79.0",
   "fecha": "11/12/26",
