@@ -1503,6 +1503,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-pill.p{background:var(--amber-bg);color:var(--amber)}
 .gs-pill.ok{background:var(--green-bg);color:var(--green)}
 .gs-pill.cu{background:var(--bg4);color:var(--text2)}
+.gs-pill.h{background:var(--bg4);color:var(--text3);font-family:var(--mono)}
 .gs-amt{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--red);text-align:right;white-space:nowrap}
 .gs-amt small{display:block;font-size:10px;color:var(--text3);font-weight:500}
 .gs-bar{height:6px;background:var(--bg4);border-radius:4px;overflow:hidden;margin-top:4px}
@@ -1548,6 +1549,10 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-chev{display:inline-block;transition:transform .15s;color:var(--text3);margin-right:2px}
 .gs-chev.c{transform:rotate(-90deg)}
 .gs-res{font-size:11px;color:var(--text3)}
+/* Ocultar una sección contraíble vía CLASE (no vía .style.display) — así no
+   se pisa un display:grid/flex propio del elemento que se esté ocultando
+   (ver aplicarSueldoSeccionContraida). */
+.gs-sec-col{display:none!important}
 .gs-res b{font-family:var(--mono);font-size:13px}
 
 #update-banner{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:9990;max-width:min(94vw,460px);width:max-content;background:var(--bg2);color:var(--text);border:1px solid var(--accent);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px;display:none;align-items:center;gap:12px;font-size:13px;}
@@ -1825,6 +1830,43 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <input type="color" id="cfg-chatia-color" value="#25d366" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setChatIAColor(this.value)" title="Elegir color del botón de chat">
               <button class="config-action-btn neutral" onclick="resetChatIAColor()">↺ Restablecer</button>
             </div>
+          </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Cursor del mouse<small>Solo se nota en computadoras con mouse — en el celular no hay puntero que cambiar</small></div>
+            <select id="cfg-cursor-tipo" onchange="setCursorTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);width:100%;min-width:0;box-sizing:border-box">
+              <option value="normal">Normal (el de siempre)</option>
+              <option value="color">Cambiar color</option>
+              <option value="emoji">Emoji</option>
+              <option value="imagen">Imagen propia</option>
+            </select>
+            <div id="cfg-cursor-color-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
+              <input type="color" id="cfg-cursor-color" value="#5b8def" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setCursorColor(this.value)" title="Color del cursor">
+            </div>
+            <div id="cfg-cursor-emoji-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
+              <input type="text" id="cfg-cursor-emoji" maxlength="4" placeholder="🟢" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setCursorEmoji(this.value)">
+            </div>
+            <div id="cfg-cursor-imagen-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
+              <input type="file" id="cfg-cursor-imagen-input" accept="image/*" style="display:none" onchange="setCursorImagen(this.files[0]); this.value='';">
+              <button class="config-action-btn neutral" onclick="document.getElementById('cfg-cursor-imagen-input').click()">🖼 Elegir imagen</button>
+            </div>
+          </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Ícono al instalar en el teléfono<small>El ícono que queda en tu pantalla de inicio al "Agregar a pantalla de inicio" en Safari</small></div>
+            <select id="cfg-icono-tipo" onchange="setIconoTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);width:100%;min-width:0;box-sizing:border-box">
+              <option value="default">Predeterminado (neutral)</option>
+              <option value="emoji">Emoji</option>
+              <option value="imagen">Imagen propia</option>
+            </select>
+            <div id="cfg-icono-emoji-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
+              <input type="text" id="cfg-icono-emoji" maxlength="4" placeholder="📝" style="width:52px;height:34px;text-align:center;font-size:18px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setIconoEmoji(this.value)">
+              <span style="font-size:11px;color:var(--text3)">Fondo:</span>
+              <input type="color" id="cfg-icono-bg" value="#1a1b23" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setIconoBg(this.value)">
+            </div>
+            <div id="cfg-icono-imagen-wrap" style="display:none;align-items:center;gap:6px;justify-content:flex-start;min-width:0">
+              <input type="file" id="cfg-icono-imagen-input" accept="image/*" style="display:none" onchange="setIconoImagen(this.files[0]); this.value='';">
+              <button class="config-action-btn neutral" onclick="document.getElementById('cfg-icono-imagen-input').click()">🖼 Elegir imagen</button>
+            </div>
+            <div style="font-size:11px;color:var(--text3)">⚠️ Si ya "Agregaste a pantalla de inicio" antes, ese ícono NO se actualiza solo — borra el acceso directo de tu pantalla de inicio y vuelve a agregarlo después de cambiar esto.</div>
           </div>
         </div>
 
@@ -2616,8 +2658,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="card" style="padding:18px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">Desglose</div></div>
-    <div class="chart-wrap" style="height:180px"><canvas id="cierre-waterfall"></canvas></div>
-    <div id="cierre-desglose-lista" style="margin-top:12px"></div>
+    <div id="cierre-desglose-chips" style="display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;margin-top:2px"></div>
   </div>
 
   <div class="card" style="padding:18px;margin-bottom:14px">
@@ -2630,7 +2671,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="card" style="padding:18px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">Tendencia — últimos 6 meses vs. proyección</div></div>
-    <div class="chart-wrap" style="height:200px"><canvas id="cierre-tendencia"></canvas></div>
+    <div id="cierre-tendencia-chart" style="position:relative;height:150px;margin-top:4px"></div>
+    <div id="cierre-tendencia-ejes" style="display:flex;gap:4px;margin-top:4px"></div>
   </div>
 
   <!-- ══ Separador claro entre los 2 temas — para que no parezcan la misma sección ══ -->
@@ -3054,11 +3096,25 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <button class="btn" style="font-size:11px;margin-left:12px" onclick="sueldoAnioHoy()">Hoy</button>
     </div>
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
-      <div class="section-header" style="margin-bottom:10px">
-        <div class="section-title" style="font-size:13px">Parámetros vigentes <span id="sueldo-anio-parametros"></span> <small style="font-weight:400;color:var(--text3)">— revisar cada enero</small></div>
+      <div class="section-header" style="margin-bottom:0;gap:12px">
+        <div class="gs-cab" id="sueldo-param-cab" role="button" tabindex="0" style="flex:1" onclick="toggleSueldoSeccion('parametros')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSueldoSeccion('parametros')}">
+          <div class="section-title" style="margin:0;font-size:13px"><span class="gs-chev" id="sueldo-param-chev">▾</span> Parámetros vigentes <span id="sueldo-anio-parametros"></span> <small style="font-weight:400;color:var(--text3)">— revisar cada enero</small></div>
+          <div class="gs-res" id="sueldo-param-res"></div>
+        </div>
         <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirParametrosSueldo()">✏ Editar</button>
       </div>
-      <div id="sueldo-parametros-resumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;font-size:12px"></div>
+      <div id="sueldo-parametros-resumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;font-size:12px;margin-top:12px"></div>
+    </div>
+
+    <div class="card" style="padding:16px 20px;margin-bottom:16px">
+      <div class="section-header" style="margin-bottom:0;gap:12px">
+        <div class="gs-cab" id="sueldo-horas-cab" role="button" tabindex="0" style="flex:1" onclick="toggleSueldoSeccion('horas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleSueldoSeccion('horas')}">
+          <div class="section-title" style="margin:0;font-size:13px"><span class="gs-chev" id="sueldo-horas-chev">▾</span> ⏱ Horas de tu tiempo <small style="font-weight:400;color:var(--text3)">— cómo se calcula lo que ves junto a tus gastos</small></div>
+          <div class="gs-res" id="sueldo-horas-res"></div>
+        </div>
+        <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirConfigSueldo()">⚙ Configurar</button>
+      </div>
+      <div id="sueldo-horas-tiempo-resumen" style="font-size:12px;margin-top:12px"></div>
     </div>
 
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
@@ -3428,6 +3484,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div style="display:flex;gap:6px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;flex:1;min-width:0">
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosImportantesModal()">📬 Correos importantes</button>
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosIgnoradosModal()">🚫 Correos ignorados</button>
+      <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirAutoTarjetaModal()">🤖 Registro automático</button>
       <button id="btn-vaciar-pendientes" class="config-action-btn danger" style="font-size:10px;display:none;flex-shrink:0" onclick="vaciarTodosPendientes()">🗑 Vaciar todos</button>
     </div>
   </div>
@@ -3689,6 +3746,16 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <label>Fecha de inicio en tu trabajo actual</label>
       <input id="sc-fecha-inicio" type="date">
       <small style="color:var(--text3)">Si cambias de trabajo, actualiza esta fecha — así se reajusta bien la proyección de renta de 5ta y de tu gratificación/CTS (no se prorratea desde antes de que empezaras).</small>
+    </div>
+    <div class="field">
+      <label>Horas trabajadas por semana</label>
+      <input id="sc-horas-semana" type="number" step="0.5" min="1" placeholder="48">
+      <small style="color:var(--text3)">Se usa para calcular tu "ganancia por hora" (aquí, con tu neto del mes) y las horas de tu tiempo que muestra la app junto a tus gastos, consumos de tarjeta y movimientos.</small>
+    </div>
+    <div class="field">
+      <label>Ingresos que cuentan para tu tarifa por hora</label>
+      <div id="sc-ingresos-tarifa-list" style="display:flex;flex-direction:column;gap:2px;max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px"></div>
+      <small style="color:var(--text3)">Marca todos los que correspondan a tu sueldo real — por ejemplo, si te lo pagan en dos partes (quincena + fin de mes), marca ambos y se suman. Si no marcas ninguno, se sigue usando automáticamente el primero que diga "sueldo" en el nombre (como hasta ahora).</small>
     </div>
     <div class="field" style="display:flex;align-items:center;gap:8px;flex-direction:row">
       <input type="checkbox" id="sc-tiene-eps" style="width:auto">
@@ -4989,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.72.0';
-const APP_VERSION_DATE = '07/12/26 - 18:30'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Ajuste sobre el fix anterior del menú de Config en iPhone: la última tarjeta ("⚠ Zona de peligro") quedaba cortada a la mitad sin importar cuánto hicieras scroll — el panel entero medía más que la pantalla visible (el cálculo de su alto máximo no coincidía con dónde empezaba realmente). Ahora el alto se calcula en base a la pantalla visible real, así que el panel completo (hasta el último botón) siempre entra.';
+const APP_VERSION = 'v2.80.0';
+const APP_VERSION_DATE = '12/12/26 - 09:55'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: rediseño de "Proyección de cierre" — el Desglose ahora son tarjetas conectadas (💰→➕→➖→💳→🏁) en vez de un gráfico de cascada, y la Tendencia es barras + línea con los meses pasados en un gris que SÍ se ve (antes casi invisibles) y el mes proyectado resaltado en azul.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5194,6 +5261,7 @@ let state={
   tcTracker:[],            // [{id,fecha,rates:{empresaId:{compra,venta}}}]
   deudasMayores:[],        // [{id,tipo,nombre,currency,...,cuotas:[]}]
   correosIgnorados:[],     // [{id,remitente,clave,asunto,ts}] correos que NO quiero en Aprobaciones/Telegram
+  autoRegistroTarjeta:{activo:false,montoTope:100}, // registro automático de consumos de tarjeta (ver bankEmailWebhook): {activo, montoTope (misma cifra en S/ y $)}
   lugaresGuardados:[],     // [{id,nombre,lat,lng,dir}] marcadores: casa, trabajo, etc.
   repuestos:[],            // [{id,nombre,codigo,desc,tienda,precio,nota,mantId}] repuestos y códigos del auto
   deudaHistorial:{},       // {'2026-10':{tc,dm,yd,total}} foto mensual de lo que debo (S/)
@@ -7271,6 +7339,7 @@ function migrateState(){
   if(!Array.isArray(state.repuestos))      state.repuestos=[];
   if(!Array.isArray(state.lugaresGuardados)) state.lugaresGuardados=[];
   if(!Array.isArray(state.correosIgnorados)) state.correosIgnorados=[];
+  if(!state.autoRegistroTarjeta||typeof state.autoRegistroTarjeta!=='object') state.autoRegistroTarjeta={activo:false,montoTope:100};
   if(!state.deudaHistorial||typeof state.deudaHistorial!=='object'||Array.isArray(state.deudaHistorial)) state.deudaHistorial={};
   if(!Array.isArray(state.calendarEvents)) state.calendarEvents=[];
   if(!Array.isArray(state.tcEmpresas)||!state.tcEmpresas.length) state.tcEmpresas=[
@@ -7648,6 +7717,185 @@ function resetChatIAColor(){
   try{ localStorage.removeItem('miguel_mf_chatia_color'); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
   aplicarChatIAColor();
   toast('Color restablecido');
+}
+
+// ── Personalización del cursor y del ícono de instalación ───────────────────
+// 100% cosmético y guardado en localStorage (por dispositivo, no se
+// sincroniza por Firestore) — mismo criterio que el ícono/color del chat IA
+// de arriba. Pedido explícito del usuario (11/12/26): poder personalizar
+// ambas cosas desde Configuración, sin tocarlas a mano en el código.
+
+// Recorta una imagen subida a un cuadrado de "size" px y entrega un PNG en
+// base64 por el callback. Reutilizado por el cursor y el ícono de
+// instalación (mismo patrón que setOwnerAvatarImg, con fondo sólido antes de
+// dibujar por si la imagen original tiene transparencia).
+function _recortarImagenCuadrada_(file, size, cb){
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ alert('Elige un archivo de imagen (JPG, PNG, etc.).'); return; }
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const canvas=document.createElement('canvas');
+        canvas.width=size; canvas.height=size;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#1a1b23'; ctx.fillRect(0,0,size,size);
+        const side=Math.min(img.width,img.height);
+        const sx=(img.width-side)/2, sy=(img.height-side)/2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        cb(canvas.toDataURL('image/png'));
+      }catch(err){ alert('No se pudo procesar esa imagen: '+err.message); }
+    };
+    img.onerror=()=>alert('No se pudo leer esa imagen. Prueba con otro archivo.');
+    img.src=e.target.result;
+  };
+  reader.onerror=()=>alert('No se pudo leer el archivo.');
+  reader.readAsDataURL(file);
+}
+function _roundRectPath_(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+// ⚙ Cursor del mouse — solo se nota en computadoras con mouse (en el celular
+// no hay puntero). "normal" deja el de siempre; "color" dibuja una
+// flechita en el color elegido; "emoji"/"imagen" usan eso como puntero.
+function getCursorPrefs(){
+  try{
+    return {
+      tipo: localStorage.getItem('miguel_mf_cursor_tipo')||'normal',
+      color: localStorage.getItem('miguel_mf_cursor_color')||'#5b8def',
+      imagen: localStorage.getItem('miguel_mf_cursor_imagen')||'',
+      emoji: localStorage.getItem('miguel_mf_cursor_emoji')||'🟢',
+    };
+  }catch(e){ return {tipo:'normal',color:'#5b8def',imagen:'',emoji:'🟢'}; }
+}
+function _cursorPunteroColor_(color){
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M2 1 L2 19 L7.5 15 L10.5 21.5 L14 20 L11 13.5 L18 13.5 Z' fill='${color}' stroke='white' stroke-width='1.4' stroke-linejoin='round'/></svg>`;
+  return 'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+function _cursorEmojiPng_(emoji){
+  try{
+    const size=32;
+    const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+    const ctx=canvas.getContext('2d');
+    ctx.font=(size-6)+'px serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(emoji||'🟢', size/2, size/2+1);
+    return canvas.toDataURL('image/png');
+  }catch(e){ return ''; }
+}
+function aplicarCursorPersonalizado(){
+  const p=getCursorPrefs();
+  let css='';
+  if(p.tipo==='color') css=`url("${_cursorPunteroColor_(p.color)}") 2 1, auto`;
+  else if(p.tipo==='imagen' && p.imagen) css=`url("${p.imagen}") 4 4, auto`;
+  else if(p.tipo==='emoji'){ const d=_cursorEmojiPng_(p.emoji); if(d) css=`url("${d}") 16 16, auto`; }
+  document.documentElement.style.cursor = css;
+  const sel=document.getElementById('cfg-cursor-tipo'); if(sel && document.activeElement!==sel) sel.value=p.tipo;
+  const colorInput=document.getElementById('cfg-cursor-color'); if(colorInput && document.activeElement!==colorInput) colorInput.value=p.color;
+  const emojiInput=document.getElementById('cfg-cursor-emoji'); if(emojiInput && document.activeElement!==emojiInput) emojiInput.value=p.emoji;
+  ['color','emoji','imagen'].forEach(k=>{ const w=document.getElementById('cfg-cursor-'+k+'-wrap'); if(w) w.style.display=(p.tipo===k)?'flex':'none'; });
+}
+function setCursorTipo(valor){
+  try{ localStorage.setItem('miguel_mf_cursor_tipo', valor); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarCursorPersonalizado();
+}
+function setCursorColor(hex){
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  try{ localStorage.setItem('miguel_mf_cursor_color', hex); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarCursorPersonalizado();
+  toast('Cursor actualizado');
+}
+function setCursorEmoji(valor){
+  const v=(valor||'').trim(); if(!v) return;
+  try{ localStorage.setItem('miguel_mf_cursor_emoji', v.slice(0,4)); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarCursorPersonalizado();
+  toast('Cursor actualizado');
+}
+function setCursorImagen(file){
+  _recortarImagenCuadrada_(file, 32, (dataUrl)=>{
+    try{ localStorage.setItem('miguel_mf_cursor_imagen', dataUrl); }catch(e){ alert('No se pudo guardar esa imagen (puede ser muy pesada).'); return; }
+    aplicarCursorPersonalizado();
+    toast('Cursor actualizado');
+  });
+}
+
+// ⚙ Ícono al "Agregar a pantalla de inicio" (apple-touch-icon). Importante:
+// Safari/iOS NO soporta SVG para este ícono (solo PNG) — por eso, sin esto,
+// iOS armaba un ícono improvisado con la primera letra del nombre ("Notas" →
+// "N"). aplicarIconoInstalacion() siempre genera un PNG real, aunque no se
+// personalice nada (usa el mismo diseño neutral de siempre, rasterizado).
+function getIconoPrefs(){
+  try{
+    return {
+      tipo: localStorage.getItem('miguel_mf_icono_tipo')||'default',
+      imagen: localStorage.getItem('miguel_mf_icono_imagen')||'',
+      emoji: localStorage.getItem('miguel_mf_icono_emoji')||'📝',
+      bg: localStorage.getItem('miguel_mf_icono_bg')||'#1a1b23',
+    };
+  }catch(e){ return {tipo:'default',imagen:'',emoji:'📝',bg:'#1a1b23'}; }
+}
+function _iconoDefaultPng_(){
+  const size=180;
+  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  _roundRectPath_(ctx,0,0,size,size,size*0.22);
+  ctx.fillStyle='#1a1b23'; ctx.fill();
+  ctx.beginPath(); ctx.arc(size/2,size/2,size*0.16,0,Math.PI*2); ctx.fillStyle='#555766'; ctx.fill();
+  return canvas.toDataURL('image/png');
+}
+function _iconoEmojiPng_(emoji,bg){
+  const size=180;
+  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  _roundRectPath_(ctx,0,0,size,size,size*0.22);
+  ctx.fillStyle=bg||'#1a1b23'; ctx.fill();
+  ctx.font=Math.round(size*0.55)+'px serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(emoji||'📝', size/2, size/2+size*0.04);
+  return canvas.toDataURL('image/png');
+}
+function aplicarIconoInstalacion(){
+  const p=getIconoPrefs();
+  let dataUrl;
+  if(p.tipo==='imagen' && p.imagen) dataUrl=p.imagen;
+  else if(p.tipo==='emoji') dataUrl=_iconoEmojiPng_(p.emoji,p.bg);
+  else dataUrl=_iconoDefaultPng_();
+  document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(el=>el.setAttribute('href', dataUrl));
+  const sel=document.getElementById('cfg-icono-tipo'); if(sel && document.activeElement!==sel) sel.value=p.tipo;
+  const emojiInput=document.getElementById('cfg-icono-emoji'); if(emojiInput && document.activeElement!==emojiInput) emojiInput.value=p.emoji;
+  const bgInput=document.getElementById('cfg-icono-bg'); if(bgInput && document.activeElement!==bgInput) bgInput.value=p.bg;
+  ['emoji','imagen'].forEach(k=>{ const w=document.getElementById('cfg-icono-'+k+'-wrap'); if(w) w.style.display=(p.tipo===k)?'flex':'none'; });
+}
+function setIconoTipo(valor){
+  try{ localStorage.setItem('miguel_mf_icono_tipo', valor); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarIconoInstalacion();
+  toast('Ícono actualizado — si ya la agregaste antes a tu pantalla de inicio, bórrala y vuelve a agregarla para ver el cambio');
+}
+function setIconoEmoji(valor){
+  const v=(valor||'').trim(); if(!v) return;
+  try{ localStorage.setItem('miguel_mf_icono_emoji', v.slice(0,4)); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarIconoInstalacion();
+  toast('Ícono actualizado — recuerda volver a "Agregar a pantalla de inicio" para verlo');
+}
+function setIconoBg(hex){
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  try{ localStorage.setItem('miguel_mf_icono_bg', hex); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  aplicarIconoInstalacion();
+}
+function setIconoImagen(file){
+  _recortarImagenCuadrada_(file, 180, (dataUrl)=>{
+    try{ localStorage.setItem('miguel_mf_icono_imagen', dataUrl); }catch(e){ alert('No se pudo guardar esa imagen (puede ser muy pesada).'); return; }
+    aplicarIconoInstalacion();
+    toast('Ícono actualizado — recuerda volver a "Agregar a pantalla de inicio" para verlo');
+  });
 }
 
 function loadAccentColor(){
@@ -8629,7 +8877,7 @@ function gsRenderLista(items){
         <div class="gs-sub"><span>${i.cat?escapeHtml(i.cat.replace(/^\S+\s/,'')):'Sin categoría'}</span>${ubicPinCatHtml(i.tipo==='tarjeta'?'tc':'mov',i.id,i.ub)}<span>· ${fch}${i.hora?' '+escapeHtml(i.hora):''}</span>
         <span class="gs-pill ${i.tipo==='tarjeta'?'t':'c'}">${i.tipo==='tarjeta'?'💳':'🏦'} ${escapeHtml(i.origen)}</span>
         ${i.cuota?`<span class="gs-pill cu">cuota ${i.cuota}</span>`:''}
-        ${i.tipo==='tarjeta'?`<span class="gs-pill ${i.estado==='Pagado'?'ok':'p'}">${i.estado}</span>`:''}</div></div>
+        ${i.tipo==='tarjeta'?`<span class="gs-pill ${i.estado==='Pagado'?'ok':'p'}">${i.estado}</span>`:''}${horasVidaPillHtml(horasVidaObjetoOriginal_(i),i.pen)}</div></div>
       <div class="gs-amt">-${M(gsFmt(i.amount,i.cur))}</div></div>`;
   };
   const grupos=new Map();
@@ -8646,6 +8894,7 @@ function gsRenderLista(items){
     if(GS.group==='fecha'){ const dd=new Date(k+'T12:00:00'); titulo=dd.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'}); titulo=titulo.charAt(0).toUpperCase()+titulo.slice(1); }
     return `<div class="gs-gh"><span>${titulo} · ${arr.length}</span><span style="font-family:var(--mono)">-${M(gsMix(sg.pen,sg.usd).replace(/ \+ /,' + -'))}</span></div>`+arr.map(row).join('');
   }).join('');
+  horasVidaGuardarSiHizoFalta();
 }
 function gsRenderLaterales(items){
   const eo=document.getElementById('gs-origen'), ec=document.getElementById('gs-cats'); if(!eo||!ec) return;
@@ -9139,6 +9388,111 @@ function ultimoMontoRegistradoPF(pf, y, m){
     if(reg && typeof reg.monto==='number') return reg.monto;
   }
   return null;
+}
+// ══════════════════════════════════════════════════════
+//  HORAS DE TU TIEMPO — cuánto de tu jornada de trabajo cuesta un gasto
+//  (estilo "Tu dinero o tu vida"). tarifa por hora = último sueldo REAL
+//  registrado del Ingreso Frecuente llamado "sueldo" (o su monto fijo
+//  configurado si aún no registraste ninguno) ÷ horas trabajadas al mes
+//  (horas semanales × 52/12). Función permanente: se muestra en Movimientos,
+//  en los consumos de tarjeta de crédito y en la sección de Gastos.
+//  Si no existe un Ingreso Frecuente con "sueldo" en el nombre, o nunca se
+//  configuró/registró un monto, no se muestra nada — no se inventa un número.
+// ══════════════════════════════════════════════════════
+// Horas/semana configurables en 💼 Análisis de Sueldos → ⚙ Configurar
+// (state.sueldoConfig.horasSemana). 48 h/semana si aún no se configuró.
+function sueldoHorasSemana(){ return (state.sueldoConfig&&state.sueldoConfig.horasSemana>0)?state.sueldoConfig.horasSemana:48; }
+// Ingresos Frecuentes que suman a la tarifa por hora. Si el usuario ya marcó
+// checkboxes en ⚙ Configurar (cfg.ingresosTarifaIds), se usan exactamente esos.
+// Si nunca tocó esa sección (array vacío/ausente — apps ya existentes antes de
+// este cambio), se mantiene el comportamiento de siempre: el PRIMER Ingreso
+// Frecuente que diga "sueldo" en el nombre (y solo ese) — así nadie pierde su
+// cálculo por no haber entrado a configurar nada.
+function pfIngresosParaTarifa_(){
+  const cfg=state.sueldoConfig||{};
+  const todos=(state.pagosFrecuentes||[]).filter(p=>p.tipo==='ingreso' && !p.oculto);
+  if(Array.isArray(cfg.ingresosTarifaIds) && cfg.ingresosTarifaIds.length){
+    const set=new Set(cfg.ingresosTarifaIds);
+    return todos.filter(p=>set.has(p.id));
+  }
+  const legacy=todos.find(p=>/sueldo/i.test(p.nombre||''));
+  return legacy?[legacy]:[];
+}
+// Un solo ingreso "representativo" para los pocos lugares que solo necesitan
+// mostrar un nombre (se mantiene por compatibilidad). Para el cálculo real
+// usar pfIngresosParaTarifa_() (puede ser más de uno).
+function pfSueldo_(){ return pfIngresosParaTarifa_()[0]||null; }
+function tarifaPorHoraPEN_(){
+  const pfs=pfIngresosParaTarifa_(); if(!pfs.length) return null;
+  const hoy=new Date();
+  let totalPen=0, huboAlguno=false;
+  for(const pf of pfs){
+    const u=ultimoMontoRegistradoPF(pf,hoy.getFullYear(),hoy.getMonth());
+    const monto=u!==null?u:(pf.montoFijo||0);
+    if(monto>0){ totalPen+=gsPen(monto,pf.currency||'PEN'); huboAlguno=true; }
+  }
+  if(!huboAlguno) return null;
+  const horasMes=sueldoHorasSemana()*52/12; // promedio de semanas/mes
+  return horasMes>0?totalPen/horasMes:null;
+}
+function fmtHorasVida_(h){
+  if(h<1) return Math.round(h*60)+'min';
+  if(h<10) return h.toFixed(1).replace(/\.0$/,'')+'h';
+  return Math.round(h)+'h';
+}
+// ── El equivalente en horas de CADA gasto se CONGELA la primera vez que se
+// calcula (con la tarifa por hora vigente en ese momento) y queda guardado
+// en el propio registro: mv.horasVidaSnap = {tarifa, horas}. Así, si luego
+// cambia tu sueldo (aumento, cambio de trabajo), lo que YA se mostró NO se
+// recalcula ni cambia retroactivamente — solo los gastos nuevos (todavía
+// sin snapshot) usan la tarifa más reciente. Pedido explícito del usuario:
+// "no quiero que se actualicen las equivalencias ya registradas si hay un
+// cambio de sueldo... para los próximos consumos usa el nuevo sueldo".
+let _horasVidaSucio=false;
+// obj: el registro real (movimiento de cuenta, o consumo de tarjeta) — se
+// le escribe horasVidaSnap directo (referencia a state, no una copia), por
+// eso basta con marcar _horasVidaSucio y guardar una sola vez al terminar
+// de renderizar la lista (ver horasVidaGuardarSiHizoFalta). Si obj es null
+// (no se pudo ubicar el registro original) se calcula igual pero sin
+// congelar nada, para no perder el dato en ese caso excepcional.
+function horasVidaSnap_(obj, montoPen){
+  if(!(montoPen>0)) return null;
+  if(obj && obj.horasVidaSnap && obj.horasVidaSnap.tarifa>0) return obj.horasVidaSnap;
+  const tarifa=tarifaPorHoraPEN_(); if(!tarifa) return null;
+  const snap={tarifa, horas:montoPen/tarifa};
+  if(obj){ obj.horasVidaSnap=snap; _horasVidaSucio=true; }
+  return snap;
+}
+// Llamar UNA vez al final de cada función que renderiza una lista de gastos
+// (no por cada item) — así un primer render con muchos gastos sin congelar
+// todavía dispara un solo saveState(), no uno por cada uno.
+function horasVidaGuardarSiHizoFalta(){
+  if(_horasVidaSucio){ _horasVidaSucio=false; saveState(); }
+}
+// Resuelve el registro real (movimiento o consumo de tarjeta) a partir de un
+// item de la vista "Gastos" (gsItems()), que es una copia plana y no trae la
+// referencia directa — necesaria para poder congelar el snapshot en el sitio.
+function horasVidaObjetoOriginal_(i){
+  if(!i) return null;
+  if(i.tipo==='tarjeta'){
+    const t=(state.tarjetas||[]).find(x=>x.id===i.tid);
+    const arr=t&&t.movs&&t.movs[i.mk];
+    return (arr||[]).find(mv=>mv.id===i.id)||null;
+  }
+  return (state.movimientos||[]).find(mv=>mv.id===i.id)||null;
+}
+// obj: el registro real (para congelar); montoPen: el gasto ya convertido a
+// soles (usar gsPen(monto,moneda) si hace falta).
+function horasVidaPillHtml(obj, montoPen){
+  const snap=horasVidaSnap_(obj, montoPen); if(!snap) return '';
+  const h=snap.horas;
+  // onclick (no solo el title, que no se ve al tocar en el celular): toca el
+  // pill para ver de dónde sale el número. El desglose completo vive en
+  // 💼 Análisis de Sueldos (renderHorasTiempoResumen), siempre visible ahí.
+  return ` <span class="gs-pill h" style="cursor:pointer" title="≈ ${h.toFixed(2)} horas de tu sueldo (a S/ ${snap.tarifa.toFixed(2)}/h)" onclick="event.stopPropagation();explicarHorasVida_(${h.toFixed(2)},${snap.tarifa.toFixed(2)})">⏱ ${fmtHorasVida_(h)}</span>`;
+}
+function explicarHorasVida_(h,tarifa){
+  alert('⏱ ¿Cómo se calculó esto?\n\n'+h+' horas ≈ este gasto ÷ la tarifa por hora que tenías en ese momento (S/ '+tarifa+'/h).\n\nEste cálculo queda fijo para este gasto: aunque después cambie tu sueldo, no se recalcula. Los gastos nuevos usan tu tarifa más reciente (la ves en 💼 Análisis de Sueldos).');
 }
 // ¿Esta cuenta es de tipo AHORRO? (la por defecto "Ahorro Soles"/"Ahorro
 // Dólares", o una personalizada marcada como tipo "ahorro"). Se usa para
@@ -11406,6 +11760,7 @@ function renderMovimientos(){
     const dateStr=new Date(m.date+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+(m.hora?' · '+m.hora:'');
     const paisHtml=m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:'';
     const catHtml=m.cat?`<span class="cat-pill" style="background:${allColors[m.cat]||'#666'}22;color:${allColors[m.cat]||'#999'}">${escapeHtml(m.cat)}</span>`:'';
+    const horasHtml=(m.type==='expense'&&!esTr)?horasVidaPillHtml(m,gsPen(m.amount,m.currency||'PEN')):'';
     const noteHtml=m.note?`<div class="mov-note">📝 ${escapeHtml(m.note)}</div>`:'';
     const checkbox=movBulkMode?`<input type="checkbox" onclick="event.stopPropagation()" onchange="onMovCheckToggle('${m.id}',this.checked)" ${movBulkSelected.has(m.id)?'checked':''} style="margin-right:8px;flex-shrink:0">`:'';
     const clickHandler=movBulkMode?`onclick="if(this.dataset.blockClick)return;const cb=this.querySelector('input[type=checkbox]');cb.checked=!cb.checked;onMovCheckToggle('${m.id}',cb.checked)"`:`onclick="if(this.dataset.blockClick)return;editMovimiento('${m.id}')"`;
@@ -11413,7 +11768,7 @@ function renderMovimientos(){
       <div class="swipe-delete-bg" onclick="deleteMovimiento('${m.id}',event)">🗑 Eliminar</div>
       <div class="mov-item ${cls} swipe-target" id="mov-row-${m.id}" ${clickHandler} ontouchstart="swipeStart(event,this)" ontouchmove="swipeMove(event,this)" ontouchend="swipeEnd(event,this,'${m.id}')">
       <div class="mov-left">${checkbox}<div class="mov-dot ${cls}">${ic}</div>
-        <div><div class="mov-name">${escapeHtml(m.desc)}${catHtml}${ubicPinCatHtml('mov',m.id,m.ubicacion)}</div><div class="mov-meta">${dateStr} · ${escapeHtml(m.account)}${paisHtml}${m.mesServicio?` · <span style="color:var(--yellow,#d9a441);font-weight:600">⏩ Adelanto de ${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][parseInt(m.mesServicio.slice(5,7),10)-1]} ${m.mesServicio.slice(0,4)}</span>`:''}</div>${noteHtml}</div>
+        <div><div class="mov-name">${escapeHtml(m.desc)}${catHtml}${ubicPinCatHtml('mov',m.id,m.ubicacion)}</div><div class="mov-meta">${dateStr} · ${escapeHtml(m.account)}${paisHtml}${horasHtml}${m.mesServicio?` · <span style="color:var(--yellow,#d9a441);font-weight:600">⏩ Adelanto de ${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][parseInt(m.mesServicio.slice(5,7),10)-1]} ${m.mesServicio.slice(0,4)}</span>`:''}</div>${noteHtml}</div>
       </div>
       <div style="text-align:right;flex-shrink:0;margin-left:8px">
         <div class="mov-amount ${cls}">${M(amtStr)}</div>
@@ -11422,6 +11777,7 @@ function renderMovimientos(){
       </div>
     </div>`;
   }).join('');
+  horasVidaGuardarSiHizoFalta();
 }
 
 // ── ANUAL TABLE ───────────────────────────────────────
@@ -14354,35 +14710,25 @@ function renderCierreProyeccion(){
     vsEl.style.color=pct>=0?verde:rojo;
   } else { vsEl.textContent=''; }
 
-  // ── Desglose (cascada) ──
+  // ── Desglose (tarjetas de flujo — rediseño en prueba, SOLO BETA) ──
   const acumIng=c.disponibleActual+c.ingPen;
   const acumGasto=acumIng-c.gastoPen;
-  if(cierreWaterfallChart){cierreWaterfallChart.destroy();cierreWaterfallChart=null;}
-  cierreWaterfallChart=new Chart(document.getElementById('cierre-waterfall'),{
-    type:'bar',
-    data:{
-      labels:['Disponible','+ Ingresos','− Gastos','− Tarjetas','= Cierre'],
-      datasets:[{
-        data:[[0,c.disponibleActual],[c.disponibleActual,acumIng],[acumGasto,acumIng],[c.proyeccionPen,acumGasto],[0,c.proyeccionPen]],
-        backgroundColor:[accent,verde,rojo,rojo,c.proyeccionPen>=0?verde:rojo],
-        borderRadius:4,
-      }]
-    },
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const[a,b]=ctx.raw;return 'S/ '+fmtN(Math.abs(b-a));}}}},
-      scales:{
-        y:{ticks:{color:tickColor,callback:v=>'S/ '+(v/1000).toFixed(1)+'k'},grid:{color:gridColor}},
-        x:{ticks:{color:tickColor,font:{size:10}},grid:{display:false}},
-      }
-    }
-  });
-  document.getElementById('cierre-desglose-lista').innerHTML=`
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>💰 Disponible actual</span><span class="money" style="font-weight:600">S/ ${M(fmtN(c.disponibleActual))}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➕ Ingresos pendientes</span><span class="money" style="font-weight:600;color:${verde}">+ S/ ${M(fmtN(c.ingPen))}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➖ Gastos pendientes</span><span class="money" style="font-weight:600;color:${rojo}">− S/ ${M(fmtN(c.gastoPen))}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span>💳 Tarjetas a pagar</span><span class="money" style="font-weight:600;color:${rojo}">− S/ ${M(fmtN(c.tarjetaPen))}</span></div>
-  `;
+  const _cdfVal=v=>'S/ '+M(fmtN(Math.abs(v)));
+  const _cdfChip=(bg,bd,label,color,prefijo,valor)=>`<div style="background:${bg};border:1px solid ${bd};border-radius:12px;padding:10px 12px;flex:1 1 92px;min-width:92px">
+      <div style="font-size:10px;color:var(--text3);white-space:nowrap">${label}</div>
+      <div class="money" style="font-family:var(--mono);font-size:14px;font-weight:700;margin-top:4px;white-space:nowrap;color:${color}">${prefijo}${_cdfVal(valor)}</div>
+    </div>`;
+  const _cdfChev=s=>`<div style="align-self:center;color:var(--text3);font-size:14px;padding:0 2px">${s}</div>`;
+  document.getElementById('cierre-desglose-chips').innerHTML=
+    _cdfChip('var(--bg3)','var(--border2)','💰 Disponible','var(--text2)','',c.disponibleActual)
+    +_cdfChev('›')
+    +_cdfChip('var(--bg3)','var(--border2)','➕ Ingresos',verde,'+',c.ingPen)
+    +_cdfChev('›')
+    +_cdfChip('var(--bg3)','var(--border2)','➖ Gastos',rojo,'−',c.gastoPen)
+    +_cdfChev('›')
+    +_cdfChip('var(--bg3)','var(--border2)','💳 Tarjetas',rojo,'−',c.tarjetaPen)
+    +_cdfChev('=')
+    +_cdfChip('rgba(91,141,239,.1)','var(--accent)','🏁 Cierre',c.proyeccionPen>=0?verde:rojo,c.proyeccionPen<0?'−':'',c.proyeccionPen);
 
   // ── Detalle de lo pendiente (colapsable) ──
   const filas=[...c.detalle.map(d=>({
@@ -14408,19 +14754,48 @@ function renderCierreProyeccion(){
   labelsT.push(MONTHS_SHORT[hoy.getMonth()]+' (proy.)');
   dataT.push(+c.proyeccionPen.toFixed(2));
   coloresT.push(accent);
-  if(cierreTendenciaChart){cierreTendenciaChart.destroy();cierreTendenciaChart=null;}
-  cierreTendenciaChart=new Chart(document.getElementById('cierre-tendencia'),{
-    type:'bar',
-    data:{labels:labelsT,datasets:[{data:dataT,backgroundColor:coloresT,borderRadius:4}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>'S/ '+numFmtSigned(ctx.parsed.y,2)}}},
-      scales:{
-        y:{ticks:{color:tickColor,callback:v=>'S/ '+(v/1000).toFixed(1)+'k'},grid:{color:gridColor}},
-        x:{ticks:{color:tickColor},grid:{display:false}},
+  // ── Tendencia: barras + línea (rediseño en prueba, SOLO BETA) ──
+  {
+    const n=dataT.length;
+    const validos=dataT.filter(v=>v!==null);
+    const max=Math.max(0,...validos), min=Math.min(0,...validos);
+    const rango=(max-min)||1;
+    const yPct=v=>((max-v)/rango)*100;
+    let barsHtml='', lineaPts=[], segmentos=[];
+    for(let i=0;i<n;i++){
+      const v=dataT[i], esProy=i===n-1;
+      const colColor=esProy?accent:'var(--text3)';
+      if(v===null){
+        barsHtml+=`<div style="position:relative;flex:1;height:100%"></div>`;
+        if(lineaPts.length){segmentos.push(lineaPts);lineaPts=[];}
+        continue;
       }
+      const top=yPct(Math.max(v,0)), bottom=yPct(Math.min(v,0));
+      const cx=(i+0.5)/n*100;
+      lineaPts.push([cx,yPct(v)]);
+      barsHtml+=`<div style="position:relative;flex:1;height:100%">
+        <div style="position:absolute;left:22%;right:22%;top:${top}%;bottom:${100-bottom}%;background:${colColor};border-radius:3px 3px 0 0;${esProy?'box-shadow:0 0 0 1px rgba(91,141,239,.5)':''}"></div>
+        ${esProy?`<div style="position:absolute;left:0;right:0;bottom:${100-top}%;margin-bottom:4px;text-align:center;font-family:var(--mono);font-size:10px;font-weight:700;color:${accent}">S/ ${(v/1000).toFixed(1)}k</div>`:''}
+      </div>`;
     }
-  });
+    if(lineaPts.length) segmentos.push(lineaPts);
+    const svgLineas=segmentos.map(seg=>`<polyline points="${seg.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="var(--text3)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
+    const dots=segmentos.flat().map(([x,y],idx,arr)=>{
+      const esUltimo=idx===arr.length-1;
+      return `<div style="position:absolute;left:${x}%;top:${y}%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:${esUltimo?accent:'var(--text3)'};${esUltimo?'box-shadow:0 0 0 2px var(--bg2)':''}"></div>`;
+    }).join('');
+    const zeroPct=yPct(0);
+    document.getElementById('cierre-tendencia-chart').innerHTML=`
+      <div style="position:absolute;left:0;right:0;top:${zeroPct}%;height:1px;background:var(--border)"></div>
+      <div style="position:absolute;left:${(n-1)/n*100}%;top:0;bottom:0;border-left:1px dashed var(--border2)"></div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${svgLineas}</svg>
+      <div style="position:absolute;inset:0;display:flex;align-items:stretch">${barsHtml}</div>
+      ${dots}
+    `;
+    document.getElementById('cierre-tendencia-ejes').innerHTML=labelsT.map((l,i)=>
+      `<div style="flex:1;text-align:center;font-size:10px;color:${i===n-1?'var(--text2)':'var(--text3)'};font-weight:${i===n-1?600:400}">${l}</div>`
+    ).join('');
+  }
 }
 // Meta de ahorro editada a mano: se guarda en state y, al terminar de editar (onchange), en la nube.
 function setProjGoal(guardar){
@@ -18815,7 +19190,7 @@ function tcMovTableRow(m, cardCur){
     <td><input type="checkbox" class="tc-check tc-sel-cb" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()"></td>
     <td>${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</td>
     <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtFechaDDMMYYYY(m.fecha)}${m.hora?`<br><span style="color:var(--text3);font-size:10px">${m.hora}</span>`:''}</td>
-    <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}</td>
+    <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}${m.monto>0?horasVidaPillHtml(m,gsPen(m.monto,mCur)):''}</td>
     <td><input type="checkbox" class="tc-paid-check" ${m.pagado?'checked':''} onchange="toggleTCPaid('${m.id}',this.checked,this)" title="Marcar como pagado">${m.metodoPago==='puntos'?'<span title="Pagado con puntos" style="font-size:11px;margin-left:3px">🎁</span>':''}</td>
     <td style="text-align:right;font-family:var(--mono);color:${m.monto<0?'var(--green)':'inherit'}">${m.monto<0?'- ':''}${M(mFmt)}</td>
     <td>
@@ -18827,6 +19202,7 @@ function tcMovTableRow(m, cardCur){
 }
 function buildTCMovTableHtml(movs, cardCur){
   const rows=movs.map(m=>tcMovTableRow(m,cardCur)).join('');
+  horasVidaGuardarSiHizoFalta();
   return `<div style="overflow-x:auto"><table class="tc-mov-table"><thead>${tcMovTableHead()}</thead><tbody id="tc-mov-tbody">${rows}</tbody></table></div>
     <div style="font-size:10px;color:var(--text3);margin-top:4px">💡 Toca el encabezado de una columna para ordenar</div>`;
 }
@@ -18834,16 +19210,17 @@ function buildTCMovTableHtml(movs, cardCur){
 // ── Vista TARJETAS ──
 function tcMovCardHtml(m, cardCur){
   const mFmt=tcMovAmountFmt(m,cardCur);
+  const mCur=m.currency||cardCur;
   const catColor=tcCatColor(m.cat);
   return `<div class="tc-mov-card ${m.pagado?'paid-row':''}" id="tc-row-${m.id}" style="--catcolor:${catColor}">
-    <input type="checkbox" class="tc-check tc-sel-cb" id="tc-cb-${m.id}" data-id="${m.id}" data-monto="${m.monto}" data-currency="${m.currency||cardCur}" onchange="onTCSelChange()">
+    <input type="checkbox" class="tc-check tc-sel-cb" id="tc-cb-${m.id}" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()">
     <div class="tc-mov-card-body" onclick="document.getElementById('tc-cb-${m.id}').click()">
       <div class="tc-mov-card-desc">${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</div>
       <div class="tc-mov-card-meta">
         <span>${fmtFechaDDMMYYYY(m.fecha)}${m.hora?' · '+m.hora:''}</span>
         <span class="tc-mov-pill">${m.cat||'Sin categoría'}</span>${ubicPinCatHtml('tc',m.id,m.ubicacion)}
         ${m.pagado?'<span class="tc-mov-pill" style="color:var(--green);border-color:var(--green)">✓ Pagado</span>':''}
-        ${m.metodoPago==='puntos'?'<span title="Pagado con puntos">🎁</span>':''}
+        ${m.metodoPago==='puntos'?'<span title="Pagado con puntos">🎁</span>':''}${m.monto>0?horasVidaPillHtml(m,gsPen(m.monto,mCur)):''}
       </div>
     </div>
     <div class="tc-mov-card-right">
@@ -18858,7 +19235,9 @@ function tcMovCardHtml(m, cardCur){
   </div>`;
 }
 function buildTCMovCardsHtml(movs, cardCur){
-  return `<div class="tc-cards-wrap">${movs.map(m=>tcMovCardHtml(m,cardCur)).join('')}</div>`;
+  const html=`<div class="tc-cards-wrap">${movs.map(m=>tcMovCardHtml(m,cardCur)).join('')}</div>`;
+  horasVidaGuardarSiHizoFalta();
+  return html;
 }
 
 // ── Vista AGRUPADA (Pendientes / Pagados, con subtotal cada una) — usa las
@@ -18881,12 +19260,14 @@ function buildTCMovGroupedHtml(movs, cardCur){
   const pagados=movs.filter(m=>m.pagado);
   const sumP=sumTCByCurrency(pendientes,cardCur);
   const sumG=sumTCByCurrency(pagados,cardCur);
-  return `<div class="tc-grouped-stats">
+  const html=`<div class="tc-grouped-stats">
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Pendiente este mes</div><div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div></div>
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Ya pagado</div><div class="tc-grouped-stat-val" style="color:var(--green)">${M(fmtTCMixed(sumG.pen,sumG.usd))}</div></div>
     </div>
     ${tcGroupBlockHtml('Pendientes', pendientes, cardCur)}
     ${tcGroupBlockHtml('Pagados', pagados, cardCur)}`;
+  horasVidaGuardarSiHizoFalta();
+  return html;
 }
 
 // ── Buscador de Consumos (funciona en las 3 vistas, igual que el orden) ──
@@ -29222,8 +29603,18 @@ function renderTCResumen(rows, empresas){
   // vender allá") antes vivía en las columnas "MEJOR VENTA → M.MONTO" de la
   // tabla, que se quitaron. Se conserva aquí en el resumen para no perder
   // el dato, en vez de como una columna más que obligaba a deslizar.
+  // Diferencia (monto y %) entre lo que entra y lo que sale de la vuelta compra→venta —
+  // en verde si ganas, en rojo si pierdes (mismas variables --green/--red que ya usa
+  // el resto de la app para ingresos/gastos, ej. .mov-amount.income/.expense).
+  const tctDif = (rUltima.mejorVenta && rUltima.mejorVenta.monto) ? (rUltima.mejorVenta.monto - ahorroActual) : null;
+  const tctDifPct = (tctDif !== null && ahorroActual > 0) ? (tctDif / ahorroActual * 100) : null;
+  const tctDifColor = (tctDif !== null && tctDif >= 0) ? 'var(--green)' : 'var(--red)';
+  const tctDifSigno = (tctDif !== null && tctDif > 0) ? '+' : '';
+  const tctDifTexto = (tctDif !== null)
+    ? ` (<b style="color:${tctDifColor}">${tctDifSigno}S/ ${fuelFmt(tctDif, 2)}${tctDifPct !== null ? ` o ${tctDifSigno}${fuelFmt(tctDifPct, 2)}%` : ''}</b>)`
+    : '';
   const lineaVuelta = (rUltima.mejorCompra && rUltima.mejorVenta && rUltima.mejorVenta.monto)
-    ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>.`
+    ? `🔁 Si compras en <b style="color:${rUltima.mejorCompra.empresa.color}">${escapeHtml(rUltima.mejorCompra.empresa.nombre)}</b> y vuelves a vender en <b style="color:${rUltima.mejorVenta.empresa.color}">${escapeHtml(rUltima.mejorVenta.empresa.nombre)}</b>, tus ${tctFmtSoles(ahorroActual)} se convertirían en aprox. <b>${tctFmtSoles(rUltima.mejorVenta.monto)}</b>${tctDifTexto}.`
     : '';
 
   el.style.display='block';
@@ -31876,6 +32267,31 @@ function calcularDescuentosPensionMes(ingresoMes){
   return {aporte,prima,comisionFlujo,total:aporte+prima+comisionFlujo};
 }
 
+// Checkboxes de "qué Ingresos Frecuentes cuentan para la tarifa por hora", dentro
+// del modal de Configurar sueldo. Si todavía no se guardó nada en
+// cfg.ingresosTarifaIds (nunca se tocó esta sección), se preseleccionan los que
+// ya se venían usando automáticamente (el/los que digan "sueldo" en el nombre),
+// para que al abrir el modal se vea reflejado lo que realmente está aplicando
+// ahora mismo, no una lista vacía.
+function renderScIngresosTarifa_(){
+  const wrap=document.getElementById('sc-ingresos-tarifa-list'); if(!wrap) return;
+  const cfg=state.sueldoConfig||{};
+  const ingresos=(state.pagosFrecuentes||[]).filter(p=>p.tipo==='ingreso'&&!p.oculto);
+  if(!ingresos.length){
+    wrap.innerHTML='<div style="color:var(--text3);font-size:12px">No tienes ningún Ingreso Frecuente creado todavía (en 💵 Pagos Frecuentes).</div>';
+    return;
+  }
+  const seleccionados=Array.isArray(cfg.ingresosTarifaIds)&&cfg.ingresosTarifaIds.length
+    ? new Set(cfg.ingresosTarifaIds)
+    : new Set(ingresos.filter(p=>/sueldo/i.test(p.nombre||'')).map(p=>p.id));
+  wrap.innerHTML=ingresos.map(p=>{
+    const montoFmt=(p.currency==='USD'?'$ ':'S/ ')+Math.abs(p.montoFijo||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return `<label style="display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;font-size:12.5px">
+      <input type="checkbox" class="sc-ingreso-tarifa-chk" value="${p.id}" style="width:auto" ${seleccionados.has(p.id)?'checked':''}>
+      <span>${escapeHtml(p.nombre)} <small style="color:var(--text3)">(${p.tipoMonto==='fijo'?montoFmt:'variable'})</small></span>
+    </label>`;
+  }).join('');
+}
 function abrirConfigSueldo(){
   const cfg=state.sueldoConfig||{};
   document.getElementById('sc-sistema').value=cfg.sistemaPension||'afp';
@@ -31884,9 +32300,11 @@ function abrirConfigSueldo(){
   document.getElementById('sc-comision-flujo-pct').value=cfg.comisionFlujoPct||'';
   document.getElementById('sc-tipo-sueldo').value=cfg.tipoSueldo||'variable';
   document.getElementById('sc-fecha-inicio').value=cfg.fechaInicio||'';
+  document.getElementById('sc-horas-semana').value=cfg.horasSemana||48;
   document.getElementById('sc-tiene-eps').checked=!!cfg.tieneEPS;
   document.getElementById('sc-ingreso-anterior').value=cfg.ingresoAnterior||'';
   document.getElementById('sc-retencion-anterior').value=cfg.retencionAnterior||'';
+  renderScIngresosTarifa_();
   onSistemaPensionChange();
   onComisionFlujoChange();
   document.getElementById('sueldo-config-overlay').classList.add('open');
@@ -31907,6 +32325,8 @@ function guardarConfigSueldo(){
     comisionFlujoPct:parseFloat(document.getElementById('sc-comision-flujo-pct').value)||0,
     tipoSueldo:document.getElementById('sc-tipo-sueldo').value,
     fechaInicio:document.getElementById('sc-fecha-inicio').value||'',
+    horasSemana:parseFloat(document.getElementById('sc-horas-semana').value)||48,
+    ingresosTarifaIds:Array.from(document.querySelectorAll('.sc-ingreso-tarifa-chk:checked')).map(el=>el.value),
     tieneEPS:document.getElementById('sc-tiene-eps').checked,
     ingresoAnterior:parseFloat(document.getElementById('sc-ingreso-anterior').value)||0,
     retencionAnterior:parseFloat(document.getElementById('sc-retencion-anterior').value)||0,
@@ -32039,6 +32459,8 @@ function renderResultadoMesSueldo(boleta,calc,pension){
   const cont=document.getElementById('sueldo-resultado-mes');
   const ingresoMes=boleta.basica+boleta.bono+boleta.otros+(boleta.utilidades||0);
   const netoEstimado=ingresoMes-pension.total-calc.retencionMes;
+  const horasSemana=sueldoHorasSemana(), horasMes=horasSemana*52/12;
+  const gananciaPorHora=horasMes>0?netoEstimado/horasMes:0;
   let filaComparacion='';
   if(boleta.retencion5taReal!==null&&boleta.retencion5taReal!==undefined){
     const diff=boleta.retencion5taReal-calc.retencionMes;
@@ -32055,6 +32477,7 @@ function renderResultadoMesSueldo(boleta,calc,pension){
       <div><div style="color:var(--text3)">AFP/ONP</div><div class="money" style="font-weight:600">${M(fmtS(pension.total))}</div></div>
       <div><div style="color:var(--text3)">Renta 5ta estimada</div><div class="money" style="font-weight:600">${M(fmtS(calc.retencionMes))}</div></div>
       <div><div style="color:var(--text3)">Neto estimado</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(netoEstimado))}</div></div>
+      <div><div style="color:var(--text3)">Ganancia por hora <small>(${horasSemana}h/sem)</small></div><div class="money" style="font-weight:600">${M(fmtS(gananciaPorHora))}</div></div>
     </div>
     ${filaComparacion}
   </div>`;
@@ -32246,6 +32669,92 @@ function guardarVacAjustes(){
   cerrarVacAjustes(); saveState(); renderVacaciones();
 }
 
+// ⏱ Desglose en vivo de cómo se calcula "horas de tu tiempo" (las que se ven
+// junto a tus gastos en Movimientos, consumos de tarjeta y Gastos) — mismo
+// origen exacto que usan tarifaPorHoraPEN_/pfSueldo_/sueldoHorasSemana, solo
+// que acá se muestra el detalle paso a paso en vez de solo el resultado.
+// Contraer/expandir cada sub-sección de Análisis de Sueldos (se recuerda en
+// este dispositivo) — mismo patrón que "⚡ Consumos Frecuentes" en Tarjetas.
+const SUELDO_SECCIONES_IDS={
+  parametros:{body:'sueldo-parametros-resumen',chev:'sueldo-param-chev',cab:'sueldo-param-cab',res:'sueldo-param-res'},
+  horas:{body:'sueldo-horas-tiempo-resumen',chev:'sueldo-horas-chev',cab:'sueldo-horas-cab',res:'sueldo-horas-res'},
+};
+function sueldoSeccionContraida(key){ try{ const r=JSON.parse(localStorage.getItem('miguel_sueldo_sec_col_v1')||'{}'); return !!r[key]; }catch(e){ return false; } }
+function toggleSueldoSeccion(key){
+  const nv=!sueldoSeccionContraida(key);
+  try{ const r=JSON.parse(localStorage.getItem('miguel_sueldo_sec_col_v1')||'{}'); r[key]=nv; localStorage.setItem('miguel_sueldo_sec_col_v1',JSON.stringify(r)); }catch(e){ console.warn('No se pudo guardar la preferencia:', e&&e.message); }
+  aplicarSueldoSeccionContraida(key);
+}
+function aplicarSueldoSeccionContraida(key){
+  const ids=SUELDO_SECCIONES_IDS[key]; if(!ids) return;
+  const col=sueldoSeccionContraida(key);
+  const body=document.getElementById(ids.body), chev=document.getElementById(ids.chev), cab=document.getElementById(ids.cab);
+  if(body) body.classList.toggle('gs-sec-col', col);
+  if(chev) chev.classList.toggle('c', col);
+  if(cab){ cab.setAttribute('aria-expanded', String(!col)); cab.title=col?'Expandir':'Contraer'; }
+}
+function renderHorasTiempoResumen(){
+  const cont=document.getElementById('sueldo-horas-tiempo-resumen');
+  if(!cont) return;
+  const pfs=pfIngresosParaTarifa_();
+  if(!pfs.length){
+    cont.innerHTML=`<div style="color:var(--text3)">No tienes ningún <b>Ingreso Frecuente</b> marcado para esta tarifa. Créalo en 💵 Pagos Frecuentes y actívalo arriba en ⚙ Configurar (o nómbralo con "sueldo" para que se use automáticamente).</div>`;
+    const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
+    aplicarSueldoSeccionContraida('horas');
+    return;
+  }
+  const hoy=new Date();
+  const detalle=[];
+  for(const pf of pfs){
+    let mesUsado=null, yy=hoy.getFullYear(), mm=hoy.getMonth();
+    for(let i=0;i<12;i++){
+      mm--; if(mm<0){ mm=11; yy--; }
+      const reg=pf.pagosRegistrados&&pf.pagosRegistrados[tcMonthKey(yy,mm)];
+      if(reg&&typeof reg.monto==='number'){ mesUsado={y:yy,m:mm,monto:reg.monto}; break; }
+    }
+    const monto=mesUsado?mesUsado.monto:(pf.montoFijo||0);
+    if(!(monto>0)) continue;
+    const moneda=pf.currency||'PEN';
+    const montoPen=gsPen(monto,moneda);
+    detalle.push({pf,monto,moneda,montoPen,fuenteTxt:mesUsado?`último registrado en ${MONTHS[mesUsado.m]} ${mesUsado.y}`:'monto fijo configurado (todavía no registraste ninguno a mano)'});
+  }
+  if(!detalle.length){
+    const nombres=pfs.map(p=>`"${escapeHtml(p.nombre)}"`).join(', ');
+    cont.innerHTML=`<div style="color:var(--text3)">${pfs.length>1?'Tus Ingresos Frecuentes marcados':'Tu Ingreso Frecuente'} (${nombres}) todavía ${pfs.length>1?'no tienen':'no tiene'} ningún monto registrado ni un monto fijo configurado, así que no se puede calcular tu tarifa por hora.</div>`;
+    const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
+    aplicarSueldoSeccionContraida('horas');
+    return;
+  }
+  const totalPen=detalle.reduce((s,d)=>s+d.montoPen,0);
+  const horasSemana=sueldoHorasSemana();
+  const horasMes=horasSemana*52/12;
+  const tarifa=horasMes>0?totalPen/horasMes:0;
+  const fmtMoneda=(moneda,monto)=>(moneda==='USD'?'$ ':'S/ ')+Math.abs(monto).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const desglose=detalle.length>1?`<div style="margin-bottom:10px;font-size:12px">
+      ${detalle.map(d=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0">
+        <span style="color:var(--text2)">"${escapeHtml(d.pf.nombre)}" <small style="color:var(--text3)">(${d.fuenteTxt})</small></span>
+        <span class="money" style="font-weight:600">${M(fmtMoneda(d.moneda,d.monto))}${d.moneda==='USD'?' = '+M(fmtS(d.montoPen)):''}</span>
+      </div>`).join('')}
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0 0;margin-top:3px;border-top:1px solid var(--border2);font-weight:700">
+        <span>Suma de ${detalle.length} ingresos</span><span class="money">${M(fmtS(totalPen))}</span>
+      </div>
+    </div>`:'';
+  const celdaSueldo=detalle.length===1
+    ?`<div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M(fmtMoneda(detalle[0].moneda,detalle[0].monto))}</div><small style="color:var(--text3)">${detalle[0].fuenteTxt}<br>"${escapeHtml(detalle[0].pf.nombre)}"</small></div>${detalle[0].moneda==='USD'?`<div><div style="color:var(--text3)">Convertido a soles</div><div class="money" style="font-weight:600">${M(fmtS(detalle[0].montoPen))}</div></div>`:''}`
+    :`<div><div style="color:var(--text3)">Total usado (${detalle.length} ingresos)</div><div class="money" style="font-weight:600">${M(fmtS(totalPen))}</div></div>`;
+  cont.innerHTML=`
+    ${desglose}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
+      ${celdaSueldo}
+      <div><div style="color:var(--text3)">Horas al mes</div><div class="money" style="font-weight:600">${horasMes.toFixed(1)} h</div><small style="color:var(--text3)">${horasSemana} h/semana × 52 ÷ 12</small></div>
+      <div><div style="color:var(--text3)">Tarifa por hora</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(tarifa))}/h</div></div>
+    </div>
+    <div style="color:var(--text3);font-size:11px">Cada gasto que ves se divide entre esta tarifa para mostrar sus "⏱ horas de tu tiempo". Para cambiarla: ajusta las horas/semana o qué ingresos cuentan en ⚙ Configurar arriba, o actualiza el monto de ${detalle.length>1?'tus ingresos frecuentes':'tu ingreso frecuente "'+escapeHtml(detalle[0].pf.nombre)+'"'}.</div>
+  `;
+  const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?(M(fmtS(tarifa))+'/h'):'';
+  aplicarSueldoSeccionContraida('horas');
+}
+
 function renderSueldos(){
   const cfg=state.sueldoConfig;
   const sinConfig=document.getElementById('sueldo-sin-config');
@@ -32275,6 +32784,10 @@ function renderSueldos(){
     <div><div style="color:var(--text3)">Tramos 5ta${params.tramos?' ⚠️ editados':''}</div><div style="font-weight:600">${sueldoTramosDe(params).map(t=>parseFloat((t.tasa*100).toFixed(2))+'%').join(' · ')}</div></div>
     <div><div style="color:var(--text3)">Tipo de sueldo</div><div style="font-weight:600">${cfg.tipoSueldo==='fijo'?'Fijo':'Variable'}</div></div>
   `;
+  const paramResEl=document.getElementById('sueldo-param-res');
+  if(paramResEl) paramResEl.textContent=sueldoSeccionContraida('parametros')?((cfg.sistemaPension==='onp'?'ONP':'AFP '+(cfg.afpNombre||''))+' · UIT '+M(fmtS(params.uit))):'';
+  aplicarSueldoSeccionContraida('parametros');
+  renderHorasTiempoResumen();
 
   // Tabla de boletas registradas (año que se está viendo)
   const boletas=getBoletasAnioSueldo(anioActual);
@@ -33956,6 +34469,26 @@ function ignRender(){
   cont.innerHTML=L.map(x=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:9px 12px"><div style="min-width:0;font-size:12px"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">"${escapeHtml(x.asunto||x.clave)}"</div><div style="font-size:11px;color:var(--text3)">${escapeHtml(x.remitente||'cualquier remitente')}</div></div><button class="config-action-btn neutral" style="font-size:10px;white-space:nowrap" onclick="ignQuitar('${x.id}')">✅ Volver a recibir</button></div>`).join('');
 }
 function ignQuitar(id){ state.correosIgnorados=(state.correosIgnorados||[]).filter(x=>x.id!==id); saveState(); ignRender(); toast('✅ Volverás a recibir esos correos'); }
+// ── 🤖 Registro automático de consumos de tarjeta (ver autoRegistrarConsumoTarjetaDesdeCorreo_ en el bot) ──
+function abrirAutoTarjetaModal(){
+  const a=state.autoRegistroTarjeta||{activo:false,montoTope:100};
+  document.getElementById('atc-activo').checked=!!a.activo;
+  document.getElementById('atc-monto').value=a.montoTope||100;
+  document.getElementById('atc-overlay').classList.add('open');
+}
+function cerrarAutoTarjetaModal(){ document.getElementById('atc-overlay').classList.remove('open'); }
+function guardarAutoTarjeta(){
+  const activo=document.getElementById('atc-activo').checked;
+  let montoTope=parseFloat(document.getElementById('atc-monto').value);
+  if(!(montoTope>0)){ alert('Pon un monto tope válido (mayor a 0).'); return; }
+  montoTope=Math.round(montoTope*100)/100;
+  const antes=state.autoRegistroTarjeta;
+  state.autoRegistroTarjeta={activo,montoTope};
+  logActividad('auto_registro_tarjeta_editado', `Registro automático de tarjeta: ${activo?'activado':'desactivado'}, tope S/ y $ ${montoTope}`, {snapshotAntes:antes});
+  saveState();
+  cerrarAutoTarjetaModal();
+  toast(activo?'✅ Registro automático activado':'✅ Guardado (registro automático desactivado)');
+}
 // ── 📬 Correos importantes (no bancarios, ej. boleta de pago) ──────────────
 // La lista vive en state.correosImportantes (se sincroniza como cualquier otra
 // sección, en users/{uid}/secciones/correosImportantes). El bot la entrega al
@@ -35642,6 +36175,79 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.0",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: rediseño de Finanzas → Proyección → \"Desglose\" y \"Tendencia\". El Desglose deja el gráfico de cascada y pasa a tarjetas conectadas (💰 Disponible → ➕ Ingresos → ➖ Gastos → 💳 Tarjetas → 🏁 Cierre), más fácil de leer de un vistazo. La Tendencia sigue siendo barras, pero los 6 meses pasados ahora se ven en un gris con contraste real (antes eran casi invisibles sobre el fondo oscuro), con una línea fina conectando los puntos y un separador punteado antes del mes proyectado (resaltado en azul, con su valor directo encima)."
+  ]
+ },
+ {
+  "v": "v2.79.1",
+  "fecha": "11/12/26",
+  "cambios": [
+   "🐛 Arreglado: en ⚙ Configurar → Apariencia, la fila \"Ícono al instalar en el teléfono\" se veía cortada (el texto de ayuda y el aviso aparecían con palabras a la mitad, y el botón \"Elegir imagen\" quedaba empujado fuera de vista). La causa era que el selector (<select>) no tenía un ancho fijo y su opción más larga forzaba que toda la fila creciera más allá del panel."
+  ]
+ },
+ {
+  "v": "v2.79.0",
+  "fecha": "11/12/26",
+  "cambios": [
+   "🎨 Nuevo en ⚙ Configurar → Apariencia: \"Cursor del mouse\" (color, emoji o imagen propia — solo se nota al usar la app desde una computadora con mouse) e \"Ícono al instalar en el teléfono\" (emoji o imagen propia para el ícono que queda en tu pantalla de inicio al \"Agregar a pantalla de inicio\" en Safari). De paso se corrigió que ese ícono saliera como un cuadrado negro con \"N\": Safari no soporta el formato que se usaba antes (SVG) para ese ícono, solo PNG."
+  ]
+ },
+ {
+  "v": "v2.78.0",
+  "fecha": "10/12/26",
+  "cambios": [
+   "⏱ Horas de tu tiempo: en ⚙ Configurar sueldo (Análisis de Sueldos) ahora puedes marcar cuáles de tus Ingresos Frecuentes suman a la tarifa por hora, en vez de que la app tome automáticamente solo el primero que diga \"sueldo\" en el nombre. Pensado para cuando el sueldo se paga en dos partes (ej. quincena + fin de mes): marca ambos y se suman. Si no marcas ninguno, sigue funcionando como antes."
+  ]
+ },
+ {
+  "v": "v2.77.1",
+  "fecha": "09/12/26",
+  "cambios": [
+   "🐛 Corregido: al contraer/expandir \"Parámetros vigentes\" (Análisis de Sueldos), se perdía el formato en columnas y quedaba todo apilado en una sola columna — el toggle pisaba el display:grid propio de esa tarjeta en vez de solo ocultarla."
+  ]
+ },
+ {
+  "v": "v2.77.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "⏱ Horas de tu tiempo: el equivalente en horas de cada gasto ahora se congela la primera vez que se muestra (con la tarifa por hora vigente en ese momento) y queda guardado en el propio gasto. Si después sube tu sueldo o cambias de trabajo, los gastos ya registrados NO se recalculan — se quedan con el equivalente que ya tenían. Los gastos nuevos usan la tarifa más reciente."
+  ]
+ },
+ {
+  "v": "v2.76.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "💼 Análisis de Sueldos: \"Parámetros vigentes\" y \"⏱ Horas de tu tiempo\" ahora se pueden contraer/expandir tocando su título (se recuerda en cada dispositivo) — mismo patrón que \"Consumos Frecuentes\" en Tarjetas.",
+   "🐛 Corregido: \"Sueldo usado\" mostraba el prefijo de moneda duplicado (\"S/ S/ 1,234.00\")."
+  ]
+ },
+ {
+  "v": "v2.75.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "⏱ Horas de tu tiempo: nueva tarjeta en 💼 Análisis de Sueldos (siempre visible) con el detalle de cómo se calcula tu tarifa por hora — qué sueldo se usó, de qué mes sale, las horas al mes y la tarifa resultante en soles. Además, cualquier pill \"⏱\" junto a un gasto ahora se puede tocar directamente para ver su propio cálculo (antes esa explicación solo estaba en un tooltip, que no se ve al tocar en el celular)."
+  ]
+ },
+ {
+  "v": "v2.74.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "⏱ Nueva función permanente \"Horas de tu tiempo\": cada gasto en Movimientos, cada consumo de tarjeta de crédito y cada item de la sección Gastos ahora muestra, junto al monto, cuántas horas de tu trabajo cuesta — calculado con el último monto real registrado de tu Ingreso Frecuente \"sueldo\" entre las horas que trabajas al mes. Si no tienes un Ingreso Frecuente con \"sueldo\" en el nombre, simplemente no se muestra (no se inventa un número).",
+   "💼 En Análisis de Sueldos → ⚙ Configurar se agregó \"Horas trabajadas por semana\" (48 por defecto) — además de alimentar lo anterior, el resultado de cada boleta que registras ahora incluye \"Ganancia por hora\" (tu neto estimado del mes ÷ horas trabajadas ese mes)."
+  ]
+ },
+ {
+  "v": "v2.73.0",
+  "fecha": "09/12/26",
+  "cambios": [
+   "💱 Comparador de Tipo de Cambio: el resumen de \"compras en X y vuelves a vender en Y\" ahora muestra entre paréntesis cuánto ganarías o perderías con esa vuelta, en soles y en porcentaje — en verde si ganas, en rojo si pierdes.",
+   "🤖 Nuevo botón \"Registro automático\" junto a Correos importantes/Ignorados en 🔔 Aprobaciones: auto-registra un consumo de tarjeta reconocido por correo (sin pasar por aprobación manual) cuando el monto está bajo un tope configurable. Apagado por defecto."
+  ]
+ },
  {
   "v": "v2.72.0",
   "fecha": "07/12/26",
@@ -37358,7 +37964,7 @@ cfgAgrupar();
 (function(){ const _tc=toggleConfig; toggleConfig=function(e){ const r=_tc.apply(this,arguments); cfgResumenes(); return r; }; })();
 
 // ── INIT ─────────────────────────────────────────────
-loadTheme();loadCompact();loadAccentColor();loadFondoPersonalizado();loadHiddenMode();loadModoSimple();wsAplicarTemporada();renderRelojesMundiales();initNavScrollHint();
+loadTheme();loadCompact();loadAccentColor();loadFondoPersonalizado();loadHiddenMode();loadModoSimple();wsAplicarTemporada();renderRelojesMundiales();initNavScrollHint();aplicarCursorPersonalizado();aplicarIconoInstalacion();
 // "Última actividad" del historial de sesiones — cada 5 min mientras la
 // pestaña esté abierta, y también justo antes de que se oculte/cierre (el
 // mejor esfuerzo posible, ya que no existe un evento 100% confiable de
@@ -39564,6 +40170,18 @@ if(state.projGoals){
     <div class="modal-title"><span>🚫 Correos ignorados</span><button class="modal-close" onclick="cerrarCorreosIgnoradosModal()">✕</button></div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.5">Los correos que coinciden con esta lista ya no llegan a Aprobaciones ni te avisa el bot por Telegram. Quita uno para volver a recibirlo.</div>
     <div id="ign-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="atc-overlay" onclick="if(event.target===this)cerrarAutoTarjetaModal()">
+  <div class="modal" style="width:440px;max-width:96vw">
+    <div class="modal-title"><span>🤖 Registro automático de tarjeta</span><button class="modal-close" onclick="cerrarAutoTarjetaModal()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px;line-height:1.5">Cuando llega un correo del banco de un consumo de <b>tarjeta</b>, si se detecta sin ambigüedad a qué tarjeta va, no hay otro consumo igual ya registrado, el monto no supera el tope de abajo, y tu historial tiene una categoría clara para ese comercio (la más frecuente), el bot lo registra solo — sin pasar por 🔔 Aprobaciones — y te avisa por Telegram con botones para cambiar la categoría, editar, agregar ubicación o deshacer. Si algo de esto no se cumple, sigue cayendo a Aprobaciones como siempre.</div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="atc-activo" style="width:auto">Activar registro automático</label>
+    <div class="field"><label>Monto tope <small>(en soles y en dólares — por encima, siempre va a Aprobaciones)</small></label><input id="atc-monto" type="number" step="1" min="1" placeholder="100"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn" onclick="cerrarAutoTarjetaModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAutoTarjeta()">Guardar</button>
+    </div>
   </div>
 </div>
 <div class="modal-overlay" id="pf-registrar-overlay" onclick="if(event.target===this)confirmAndClose(this,'closePFRegistrar')">
