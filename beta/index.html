@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.3';
-const APP_VERSION_DATE = '12/12/26 - 10:23'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧪 SOLO BETA: en Auto → Préstamo, los préstamos ahora se separan en "Préstamos activos" y "Préstamos finalizados" (los activos primero, los finalizados colapsados abajo) en vez de una sola lista mezclada.';
+const APP_VERSION = 'v2.80.4';
+const APP_VERSION_DATE = '12/12/26 - 10:26'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: el mismo agrupado de Auto → Préstamo ("Préstamos activos" primero, "Préstamos finalizados" colapsados abajo) ahora también aplica en Hogar → Préstamo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -23130,12 +23130,23 @@ function hgHtmlPrestamo(){
     <div style="font-size:12px;color:var(--text3);line-height:1.6;max-width:520px;margin:0 auto 14px">Vincula la deuda mayor de tu casa (hipotecario, construcción, etc.). Verás cuánto debes, el cronograma completo y cómo vas con el avance, conectado a su Pago frecuente. No se duplica nada.</div>
     ${libres.length?`<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">${sel}</div>`:`<div style="font-size:12px;color:var(--amber);margin-bottom:10px">No tienes deudas mayores libres. Crea una en Créditos → Deudas y vuelve aquí.</div><button class="btn" onclick="showPage('deudas')">Ir a Deudas</button>`}</div>`;
   let h=dmTotalesHTML(P.map(p=>(state.deudasMayores||[]).find(x=>x.id===p.dmId)).filter(Boolean),'Todos los préstamos del hogar');
-  P.forEach(p=>{
-    const d=(state.deudasMayores||[]).find(x=>x.id===p.dmId);
-    if(!d){ h+=`<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.nombre||'Hogar')}») ya no existe en Deudas mayores. <button class="btn" onclick="hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>`; return; }
-    h+=`<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏡 ${escapeHtml(p.nombre||d.nombre)}</h3>
-      <button class="btn" onclick="hgEditarPrestamo('${p.id}')">✏️ Renombrar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button><button class="btn" onclick="if(confirm('¿Quitar el vínculo? La deuda mayor no se borra.'))hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>${dmDetalleHTML(d,{abierto:P.length<2})}</div>`;
-  });
+  // 🧪 Beta: préstamos activos primero, finalizados agrupados aparte y colapsados por defecto (igual que en Auto)
+  const grupos=P.map(p=>{ const d=(state.deudasMayores||[]).find(x=>x.id===p.dmId); return {p,d,r:d?getDMResumen(d):null}; });
+  const activos=grupos.filter(g=>!g.d||g.r.restantes>0), finalizados=grupos.filter(g=>g.d&&g.r.restantes===0);
+  const pintarPrestamoHg=(g,abierto)=>{
+    const {p,d}=g;
+    if(!d) return `<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.nombre||'Hogar')}») ya no existe en Deudas mayores. <button class="btn" onclick="hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>`;
+    return `<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏡 ${escapeHtml(p.nombre||d.nombre)}</h3>
+      <button class="btn" onclick="hgEditarPrestamo('${p.id}')">✏️ Renombrar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button><button class="btn" onclick="if(confirm('¿Quitar el vínculo? La deuda mayor no se borra.'))hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>${dmDetalleHTML(d,{abierto})}</div>`;
+  };
+  if(activos.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px">🟢 Préstamos activos (${activos.length})</div>`;
+    activos.forEach(g=>{ h+=pintarPrestamoHg(g,activos.length<2); });
+  }
+  if(finalizados.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:20px 0 8px">✅ Préstamos finalizados (${finalizados.length})</div>`;
+    finalizados.forEach(g=>{ h+=pintarPrestamoHg(g,false); });
+  }
   return h+`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${sel}</div>`;
 }
 function hgVincularPrestamo(){
@@ -36200,6 +36211,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.4",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: en Hogar → Préstamo (hipotecario, construcción, etc.) también se separan ahora en \"Préstamos activos\" y \"Préstamos finalizados\", igual que se hizo en Auto → Préstamo. Revisé el cálculo de \"gasto del auto\" que también se arregló esta sesión: en Hogar no aplica, porque el gasto del hogar nunca sumó las cuotas de préstamo (se calcula aparte, por Conceptos/Pagos frecuentes), así que no había nada que corregir ahí."
+  ]
+ },
  {
   "v": "v2.80.3",
   "fecha": "12/12/26",
