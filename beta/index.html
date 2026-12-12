@@ -2289,39 +2289,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
   <div class="dash-widgets-container" id="dash-widgets-container"></div>
 
-
-  <div class="dash-section-title">Accesos rápidos</div>
-  <div class="dash-shortcut-grid">
-    <div class="dash-shortcut" onclick="openModal()">
-      <div class="dash-shortcut-icon">➕</div>
-      <div><div class="dash-shortcut-label">Nuevo movimiento</div><div class="dash-shortcut-sub">Ingreso o gasto</div></div>
-    </div>
-    <div class="dash-shortcut" onclick="showPage('presupuesto')">
-      <div class="dash-shortcut-icon">🎯</div>
-      <div><div class="dash-shortcut-label">Presupuesto</div><div class="dash-shortcut-sub">Límites por categoría</div></div>
-    </div>
-    <div class="dash-shortcut" onclick="showPage('tarjetas')">
-      <div class="dash-shortcut-icon">💳</div>
-      <div><div class="dash-shortcut-label">Tarjetas</div><div class="dash-shortcut-sub">Consumos y pagos</div></div>
-    </div>
-    <div class="dash-shortcut" onclick="showPage('proyeccion')">
-      <div class="dash-shortcut-icon">📈</div>
-      <div><div class="dash-shortcut-label">Proyección</div><div class="dash-shortcut-sub">Meta de ahorro</div></div>
-    </div>
-    <div class="dash-shortcut" onclick="showPage('comparativo')">
-      <div class="dash-shortcut-icon">⚖️</div>
-      <div><div class="dash-shortcut-label">Comparativo</div><div class="dash-shortcut-sub">Mes a mes</div></div>
-    </div>
-    <div class="dash-shortcut" onclick="openTCHistoricoModal()">
-      <div class="dash-shortcut-icon">📂</div>
-      <div><div class="dash-shortcut-label">Cargar histórico TC</div><div class="dash-shortcut-sub">Importar desde Excel</div></div>
-    </div>
-    <div class="dash-shortcut" onclick="openReportesModal()">
-      <div class="dash-shortcut-icon">📄</div>
-      <div><div class="dash-shortcut-label">Reportes</div><div class="dash-shortcut-sub">Resumen mensual/anual en PDF</div></div>
-    </div>
-  </div>
-
 </div>
 </div>
 
@@ -5056,9 +5023,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.5';
-const APP_VERSION_DATE = '12/12/26 - 10:32'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧪 SOLO BETA: en el gasto del auto, "Cuota préstamo" ahora muestra el monto por moneda (ej. "S/ 120.00 + $ 61.90") cuando tienes préstamos en soles y en dólares, en vez de solo el total ya convertido a soles.';
+const APP_VERSION = 'v2.80.6';
+const APP_VERSION_DATE = '12/12/26 - 16:07'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧹 Se quitó del Dashboard la sección fija de "Accesos rápidos" (Nuevo movimiento, Presupuesto, Tarjetas, Proyección, Comparativo, Cargar histórico TC, Reportes) por no usarse. El acceso rápido configurable (⚙️, hasta 4 botones) arriba del Dashboard no se tocó.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -36218,6 +36185,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.6",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧹 Se quitó del Dashboard la sección fija de \"Accesos rápidos\" (Nuevo movimiento, Presupuesto, Tarjetas, Proyección, Comparativo, Cargar histórico TC, Reportes) por no usarse. El acceso rápido configurable (⚙️, hasta 4 botones) que vive arriba del Dashboard no se tocó."
+  ]
+ },
  {
   "v": "v2.80.5",
   "fecha": "12/12/26",
