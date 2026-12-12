@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.1';
-const APP_VERSION_DATE = '12/12/26 - 10:10'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧪 SOLO BETA: en Auto → Resumen, la tarjeta "gasto del auto" ahora tiene flechas ‹ › para ver meses anteriores (y volver hacia adelante) más un botón "Hoy" para regresar de un toque al mes actual.';
+const APP_VERSION = 'v2.80.2';
+const APP_VERSION_DATE = '12/12/26 - 10:16'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Arreglado (también llevado a producción): el "gasto del auto" no sumaba una amortización extra o liquidación total del préstamo, solo la cuota normal del cronograma. 🧪 Lo de BETA sigue siendo solo la navegación de meses ‹ › de la tarjeta.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -24078,7 +24078,12 @@ function autoCuotaMes(d,mk){
 function autoGastoMes(mk,vid){
   const cur=n=>gsPen(n,'PEN');
   let cuotaPag=0, cuotaPend=0;
-  autoEnsure().prestamos.filter(p=>!vid||autoEs(p,vid)).forEach(p=>{ const d=autoDM(p); if(!d) return; const c=autoCuotaMes(d,mk); if(!c) return; const v=gsPen(c.monto,d.currency||'PEN'); if(c.pagada) cuotaPag+=v; else cuotaPend+=v; });
+  autoEnsure().prestamos.filter(p=>!vid||autoEs(p,vid)).forEach(p=>{
+    const d=autoDM(p); if(!d) return;
+    const c=autoCuotaMes(d,mk); if(c){ const v=gsPen(c.monto,d.currency||'PEN'); if(c.pagada) cuotaPag+=v; else cuotaPend+=v; }
+    // Amortizaciones extra y liquidaciones totales son pagos reales hechos ese mes, aparte del cronograma normal de cuotas
+    (d.amortizaciones||[]).forEach(a=>{ if(String(a.fecha||'').slice(0,7)===mk) cuotaPag+=gsPen(a.monto,d.currency||'PEN'); });
+  });
   const comb=autoCombMes(mk,vid), mant=autoMantMes(mk,vid);
   return {comb,mant,cuotaPag,cuotaPend,total:comb+mant+cuotaPag};
 }
@@ -36184,6 +36189,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.2",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🐛 Arreglado (este también ya está en producción, v2.79.2): el total de \"gasto del auto\" del mes solo sumaba la cuota normal del préstamo y no una amortización extra o una liquidación total de la deuda hecha ese mes. Ahora sí se suma, lo cual también corrige \"Costo real anual\"."
+  ]
+ },
  {
   "v": "v2.80.1",
   "fecha": "12/12/26",
