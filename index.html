@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.79.1';
-const APP_VERSION_DATE = '11/12/26 - 10:13'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Arreglado: la sección "Ícono al instalar en el teléfono" se veía cortada/incompleta en el menú de Configurar — el selector forzaba el ancho de toda la fila y empujaba el botón "Elegir imagen" fuera de vista.';
+const APP_VERSION = 'v2.80.0';
+const APP_VERSION_DATE = '12/12/26 - 10:42'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🚗 Promovido desde beta: en Auto → Resumen, navega los meses del "gasto del auto" con ‹ › y un botón "Hoy"; se arregló que una amortización extra o liquidación total del préstamo no se sumaba al gasto del mes; en Auto → Préstamo y Hogar → Préstamo ahora ves primero los préstamos activos y los finalizados agrupados aparte (colapsados); y "Cuota préstamo" muestra el desglose por moneda (ej. "S/ 120.00 + $ 61.90") cuando tienes préstamos en soles y en dólares.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -23111,12 +23111,23 @@ function hgHtmlPrestamo(){
     <div style="font-size:12px;color:var(--text3);line-height:1.6;max-width:520px;margin:0 auto 14px">Vincula la deuda mayor de tu casa (hipotecario, construcción, etc.). Verás cuánto debes, el cronograma completo y cómo vas con el avance, conectado a su Pago frecuente. No se duplica nada.</div>
     ${libres.length?`<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">${sel}</div>`:`<div style="font-size:12px;color:var(--amber);margin-bottom:10px">No tienes deudas mayores libres. Crea una en Créditos → Deudas y vuelve aquí.</div><button class="btn" onclick="showPage('deudas')">Ir a Deudas</button>`}</div>`;
   let h=dmTotalesHTML(P.map(p=>(state.deudasMayores||[]).find(x=>x.id===p.dmId)).filter(Boolean),'Todos los préstamos del hogar');
-  P.forEach(p=>{
-    const d=(state.deudasMayores||[]).find(x=>x.id===p.dmId);
-    if(!d){ h+=`<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.nombre||'Hogar')}») ya no existe en Deudas mayores. <button class="btn" onclick="hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>`; return; }
-    h+=`<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏡 ${escapeHtml(p.nombre||d.nombre)}</h3>
-      <button class="btn" onclick="hgEditarPrestamo('${p.id}')">✏️ Renombrar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button><button class="btn" onclick="if(confirm('¿Quitar el vínculo? La deuda mayor no se borra.'))hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>${dmDetalleHTML(d,{abierto:P.length<2})}</div>`;
-  });
+  // Préstamos activos primero, finalizados agrupados aparte y colapsados por defecto (igual que en Auto)
+  const grupos=P.map(p=>{ const d=(state.deudasMayores||[]).find(x=>x.id===p.dmId); return {p,d,r:d?getDMResumen(d):null}; });
+  const activos=grupos.filter(g=>!g.d||g.r.restantes>0), finalizados=grupos.filter(g=>g.d&&g.r.restantes===0);
+  const pintarPrestamoHg=(g,abierto)=>{
+    const {p,d}=g;
+    if(!d) return `<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.nombre||'Hogar')}») ya no existe en Deudas mayores. <button class="btn" onclick="hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>`;
+    return `<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏡 ${escapeHtml(p.nombre||d.nombre)}</h3>
+      <button class="btn" onclick="hgEditarPrestamo('${p.id}')">✏️ Renombrar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button><button class="btn" onclick="if(confirm('¿Quitar el vínculo? La deuda mayor no se borra.'))hgDesvincularPrestamo('${p.id}')">Quitar vínculo</button></div>${dmDetalleHTML(d,{abierto})}</div>`;
+  };
+  if(activos.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px">🟢 Préstamos activos (${activos.length})</div>`;
+    activos.forEach(g=>{ h+=pintarPrestamoHg(g,activos.length<2); });
+  }
+  if(finalizados.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:20px 0 8px">✅ Préstamos finalizados (${finalizados.length})</div>`;
+    finalizados.forEach(g=>{ h+=pintarPrestamoHg(g,false); });
+  }
   return h+`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${sel}</div>`;
 }
 function hgVincularPrestamo(){
@@ -24059,15 +24070,24 @@ function autoCuotaMes(d,mk){
 function autoGastoMes(mk,vid){
   const cur=n=>gsPen(n,'PEN');
   let cuotaPag=0, cuotaPend=0;
-  autoEnsure().prestamos.filter(p=>!vid||autoEs(p,vid)).forEach(p=>{ const d=autoDM(p); if(!d) return; const c=autoCuotaMes(d,mk); if(!c) return; const v=gsPen(c.monto,d.currency||'PEN'); if(c.pagada) cuotaPag+=v; else cuotaPend+=v; });
+  const cuotaPagPorMoneda={}; // sin convertir, para mostrar "S/ x + $ y" además del total ya convertido
+  autoEnsure().prestamos.filter(p=>!vid||autoEs(p,vid)).forEach(p=>{
+    const d=autoDM(p); if(!d) return;
+    const mo=d.currency||'PEN';
+    const c=autoCuotaMes(d,mk); if(c){ const v=gsPen(c.monto,d.currency||'PEN'); if(c.pagada){ cuotaPag+=v; cuotaPagPorMoneda[mo]=(cuotaPagPorMoneda[mo]||0)+(Number(c.monto)||0); } else cuotaPend+=v; }
+    // Amortizaciones extra y liquidaciones totales son pagos reales hechos ese mes, aparte del cronograma normal de cuotas
+    (d.amortizaciones||[]).forEach(a=>{ if(String(a.fecha||'').slice(0,7)===mk){ cuotaPag+=gsPen(a.monto,d.currency||'PEN'); cuotaPagPorMoneda[mo]=(cuotaPagPorMoneda[mo]||0)+(Number(a.monto)||0); } });
+  });
   const comb=autoCombMes(mk,vid), mant=autoMantMes(mk,vid);
-  return {comb,mant,cuotaPag,cuotaPend,total:comb+mant+cuotaPag};
+  return {comb,mant,cuotaPag,cuotaPend,cuotaPagPorMoneda,total:comb+mant+cuotaPag};
 }
-function autoPromMeses(vid){
-  const mk0=mesActualKey(); let c=0,m=0,q=0,n=0;
+function autoPromMeses(vid,mkBase){
+  const mk0=mkBase||mesActualKey(); let c=0,m=0,q=0,n=0;
   for(let i=1;i<=3;i++){ const g=autoGastoMes(hgAdd(mk0,-i),vid); if(g.total>0){ c+=g.comb; m+=g.mant; q+=g.cuotaPag; n++; } }
   return n?{comb:c/n,mant:m/n,cuota:q/n,total:(c+m+q)/n,n}:null;
 }
+function autoGastoNav(dir){ AUTO.gastoMesOffset=Math.max(0,(AUTO.gastoMesOffset||0)+dir); autoRenderResumen(); }
+function autoGastoHoy(){ AUTO.gastoMesOffset=0; autoRenderResumen(); }
 function autoTab(t){ AUTO.tab=t; autoAplicarTab(); try{ autoSelector(document.getElementById('auto-tabs')); }catch(e){} try{ if(t==='prestamo') autoRenderPrestamo(); }catch(e){} }
 function autoAplicarTab(){
   Object.keys(AUTO_BLOQUES).forEach(k=>AUTO_BLOQUES[k].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.toggle('auto-oculto',k!==AUTO.tab); }));
@@ -24138,6 +24158,8 @@ function autoAlertas(){
   .ar-vars{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ar-var{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;border-radius:8px;padding:4px 9px;white-space:nowrap}.ar-var small{font-weight:400;color:var(--text3)}.ar-var.up{color:var(--amber);background:rgba(245,185,66,.12)}.ar-var.dn{color:var(--green);background:rgba(62,207,142,.12)}.ar-var.eq{color:var(--text2);background:var(--bg3)}
   .ar-seg{display:flex;height:10px;border-radius:9px;overflow:hidden;margin:14px 0 12px;gap:2px;background:var(--bg3)}.ar-seg i{display:block}
   .ar-part{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ar-part>div{background:var(--bg3);border-radius:12px;padding:10px 12px;min-width:0}.ar-part b{display:block;font-size:16px;margin:2px 0;font-family:var(--mono)}.ar-part .p{font-size:12px;font-weight:700}
+  .ar-nav{width:24px;height:24px;border-radius:7px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;font-size:13px;user-select:none}
+  .ar-nav:hover{border-color:var(--accent);color:var(--accent)}
   .ar-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;flex:0 0 auto}
   .av-dot{display:inline-block;width:13px;height:13px;border-radius:50%;flex:0 0 auto;vertical-align:middle;cursor:help}.av-dot.n0{background:var(--green);box-shadow:0 0 0 3px rgba(62,207,142,.2)}.av-dot.n1{background:var(--amber);box-shadow:0 0 0 3px rgba(245,185,66,.22)}.av-dot.n2{background:var(--red);box-shadow:0 0 0 3px rgba(240,92,92,.25)}
   .auto-tab .av-dot{width:9px;height:9px;margin-right:2px}.auto-tab .av-dot.n0{box-shadow:0 0 0 2px rgba(62,207,142,.2)}.auto-tab .av-dot.n1{box-shadow:0 0 0 2px rgba(245,185,66,.22)}.auto-tab .av-dot.n2{box-shadow:0 0 0 2px rgba(240,92,92,.25)}
@@ -24149,8 +24171,8 @@ function autoAlertas(){
   `; document.head.appendChild(st);
 })();
 function autoVistaTodos(){ return autoVehs().length>=2 && AUTO.todos!==false; }
-function autoSelTodos(){ AUTO.todos=true; renderCombustible(); }
-function autoAbrirVeh(id){ AUTO.todos=false; autoSelVeh(id); }
+function autoSelTodos(){ AUTO.todos=true; AUTO.gastoMesOffset=0; renderCombustible(); }
+function autoAbrirVeh(id){ AUTO.todos=false; AUTO.gastoMesOffset=0; autoSelVeh(id); }
 function autoEstadoVeh(v){
   const m=[], cd=(d)=>d<0?'venció hace '+(-d)+' d':d===0?'vence hoy':'vence en '+d+' d';
   const doc=(nom,f)=>{ const d=autoDiasA(f); if(d===null) return; if(d<=5) m.push({n:2,t:nom+': '+cd(d)}); else if(d<=30) m.push({n:1,t:nom+': '+cd(d)}); };
@@ -24172,15 +24194,22 @@ function autoVarHTML(act,ref,etq,sinMonto){
   return `<span class="ar-var ${cls}">${ic} ${sg}${a.toFixed(1)}% <small>${etq}${sinMonto?'':' ('+sg+M(fmtS(Math.abs(dif)))+')'}</small></span>`;
 }
 function autoGastoCardHTML(vid,titulo){
-  const mk=mesActualKey(), g=autoGastoMes(mk,vid), ant=autoGastoMes(hgAdd(mk,-1),vid), pr=autoPromMeses(vid);
+  const off=AUTO.gastoMesOffset||0, mk=hgAdd(mesActualKey(),-off);
+  const g=autoGastoMes(mk,vid), ant=autoGastoMes(hgAdd(mk,-1),vid), pr=autoPromMeses(vid,mk);
   const tot=g.total, pc=x=>tot>0.004?(x/tot*100):0, pf=x=>tot>0.004?pc(x).toFixed(1)+'%':'—';
   const vars=autoVarHTML(tot,ant.total,'vs '+hgMesNombre(hgAdd(mk,-1)).split(' ')[0].toLowerCase().slice(0,3))+autoVarHTML(tot,pr?pr.total:0,'vs prom. '+(pr?pr.n:3)+' mes'+(pr&&pr.n===1?'':'es'));
-  return `<div class="ar-card"><div class="ar-tag">${hgMesNombre(mk)} · ${titulo||'gasto del auto'}</div>
+  // si hay cuotas pagadas en más de una moneda, mostrar "S/ x + $ y" en vez del total ya convertido
+  const cuoMonedas=Object.keys(g.cuotaPagPorMoneda||{});
+  const cuotaValTxt=cuoMonedas.length?cuoMonedas.map(c=>M(dmFmt(g.cuotaPagPorMoneda[c],c))).join(' + '):M(fmtS(g.cuotaPag));
+  const nav=`<div class="ar-nav" onclick="autoGastoNav(1)" title="Mes anterior" role="img" aria-label="Mes anterior">‹</div>`
+    +(off>0?`<div class="ar-nav" onclick="autoGastoNav(-1)" title="Mes siguiente" role="img" aria-label="Mes siguiente">›</div><button class="btn" style="padding:3px 11px;font-size:11px" onclick="autoGastoHoy()">Hoy</button>`
+            :`<div class="ar-nav" style="opacity:.3;cursor:default" aria-hidden="true">›</div>`);
+  return `<div class="ar-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><div class="ar-tag" style="flex:1">${hgMesNombre(mk)} · ${titulo||'gasto del auto'}</div>${nav}</div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="ar-big">${M(fmtS(tot))}</div><div class="ar-vars">${vars||'<span class="ar-var eq"><small>Sin meses anteriores para comparar</small></span>'}</div></div>
     <div class="ar-seg"><i style="width:${pc(g.comb)}%;background:var(--amber)"></i><i style="width:${pc(g.mant)}%;background:#9b7bff"></i><i style="width:${pc(g.cuotaPag)}%;background:var(--accent)"></i></div>
     <div class="ar-part"><div><span class="lbl" style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${pf(g.comb)}</span></div>
     <div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:#9b7bff"></i>Mantenimiento</span><b>${M(fmtS(g.mant))}</b><span class="p" style="color:#9b7bff">${pf(g.mant)}</span></div>
-    <div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuota préstamo</span><b>${M(fmtS(g.cuotaPag))}</b><span class="p" style="color:var(--accent)">${pf(g.cuotaPag)}</span></div></div>
+    <div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuota préstamo</span><b>${cuotaValTxt}</b><span class="p" style="color:var(--accent)">${pf(g.cuotaPag)}</span></div></div>
     ${g.cuotaPend>0.004?`<div style="font-size:12px;color:var(--amber);margin-top:10px">⏳ Cuota pendiente este mes: ${M(fmtS(g.cuotaPend))} (aún no suma al gasto)</div>`:''}</div>`;
 }
 function autoChipsVeh(v){
@@ -24231,11 +24260,13 @@ function autoTodosHTML(){
   const pc=V.map(v=>({v,t:autoGastoMes(mk,v.id).total})), sum=pc.reduce((a,x)=>a+x.t,0)||0, cols=['var(--accent)','#9b7bff','var(--amber)','var(--green)','var(--red)','#5fb7d4'];
   const pf=x=>sum>0.004?(x/sum*100).toFixed(1)+'%':'—', tot=g.total, p0=x=>tot>0.004?Math.round(x/tot*100)+'%':'—';
   const vars=autoVarHTML(tot,ant.total,'vs mes ant.')+autoVarHTML(tot,pr?pr.total:0,'vs prom. '+(pr?pr.n:3)+' mes'+(pr&&pr.n===1?'':'es'));
+  const cuoMonedasT=Object.keys(g.cuotaPagPorMoneda||{});
+  const cuotaValTxtT=cuoMonedasT.length?cuoMonedasT.map(c=>M(dmFmt(g.cuotaPagPorMoneda[c],c))).join(' + '):M(fmtS(g.cuotaPag));
   return `<div class="ar-card" style="padding:22px;margin-bottom:14px"><div class="ar-tag">${hgMesNombre(mk)} · gasto de todos tus autos</div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="ar-big" style="font-size:32px">${M(fmtS(tot))}</div><div class="ar-vars">${vars||'<span class="ar-var eq"><small>Sin meses anteriores para comparar</small></span>'}</div></div>
     <div style="font-size:12px;color:var(--text3);margin-top:10px">Participación por auto</div><div class="ar-share">${pc.map((x,i)=>`<i style="width:${sum>0.004?x.t/sum*100:0}%;background:${cols[i%cols.length]}"></i>`).join('')}</div>
     <div style="display:flex;gap:6px 22px;flex-wrap:wrap;font-size:13px;color:var(--text2)">${pc.map((x,i)=>`<span><i class="ar-dot" style="background:${cols[i%cols.length]}"></i>${escapeHtml(x.v.icono||'🚗')} ${escapeHtml(x.v.nombre||'Auto')} <b style="color:var(--text);font-family:var(--mono)">${M(fmtS(x.t))}</b> · ${pf(x.t)}</span>`).join('')}</div>
-    <div class="ar-part" style="margin-top:16px"><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${p0(g.comb)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:#9b7bff"></i>Mantenimiento</span><b>${M(fmtS(g.mant))}</b><span class="p" style="color:#9b7bff">${p0(g.mant)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuotas de préstamos</span><b>${M(fmtS(g.cuotaPag))}</b><span class="p" style="color:var(--accent)">${p0(g.cuotaPag)}</span></div></div></div>
+    <div class="ar-part" style="margin-top:16px"><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${p0(g.comb)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:#9b7bff"></i>Mantenimiento</span><b>${M(fmtS(g.mant))}</b><span class="p" style="color:#9b7bff">${p0(g.mant)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuotas de préstamos</span><b>${cuotaValTxtT}</b><span class="p" style="color:var(--accent)">${p0(g.cuotaPag)}</span></div></div></div>
     <div style="display:flex;align-items:center;margin:4px 0 10px"><b style="flex:1;font-size:15px">Mis autos</b><button class="btn btn-primary" onclick="autoModalVeh()">+ Agregar auto</button></div><div class="ar-cars">${V.map(autoCarCard).join('')}</div>`;
 }
 function autoRenderResumen(){
@@ -24509,12 +24540,23 @@ function autoRenderPrestamo(){
     return;
   }
   let h=dmTotalesHTML(P.map(autoDM).filter(Boolean),'Todos los préstamos del auto');
-  P.forEach((p,pi)=>{
-    const d=autoDM(p);
-    if(!d){ h+=`<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.vehiculo||'Auto')}») ya no existe en Deudas mayores. <button class="btn" onclick="autoDesvincular('${p.id}')">Quitar vínculo</button></div>`; return; }
-    h+=`<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏦 ${escapeHtml(p.vehiculo||'Mi auto')}</h3>
-      <button class="btn" onclick="autoModalEditar('${p.id}')">✏️ Editar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button></div>${dmDetalleHTML(d,{valor:p.valor,abierto:P.length<2})}</div>`;
-  });
+  // Préstamos activos primero, finalizados agrupados aparte y colapsados por defecto
+  const grupos=P.map(p=>{ const d=autoDM(p); return {p,d,r:d?getDMResumen(d):null}; });
+  const activos=grupos.filter(g=>!g.d||g.r.restantes>0), finalizados=grupos.filter(g=>g.d&&g.r.restantes===0);
+  const pintarPrestamo=(g,abierto)=>{
+    const {p,d}=g;
+    if(!d) return `<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.vehiculo||'Auto')}») ya no existe en Deudas mayores. <button class="btn" onclick="autoDesvincular('${p.id}')">Quitar vínculo</button></div>`;
+    return `<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏦 ${escapeHtml(p.vehiculo||'Mi auto')}</h3>
+      <button class="btn" onclick="autoModalEditar('${p.id}')">✏️ Editar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button></div>${dmDetalleHTML(d,{valor:p.valor,abierto})}</div>`;
+  };
+  if(activos.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px">🟢 Préstamos activos (${activos.length})</div>`;
+    activos.forEach(g=>{ h+=pintarPrestamo(g,activos.length<2); });
+  }
+  if(finalizados.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:20px 0 8px">✅ Préstamos finalizados (${finalizados.length})</div>`;
+    finalizados.forEach(g=>{ h+=pintarPrestamo(g,false); });
+  }
   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${selVincular}${!libres.length?'':''}</div>`;
   el.innerHTML=h;
 }
@@ -36156,6 +36198,16 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.0",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🚗 En Auto → Resumen, la tarjeta de \"gasto del auto\" ahora tiene flechas ‹ › para retroceder o adelantar de mes, y un botón \"Hoy\" para volver al mes actual (no deja ir a meses futuros).",
+   "🐛 Arreglado: el total de \"gasto del auto\" del mes (y por lo tanto también \"Costo real anual\") solo sumaba la cuota normal del cronograma del préstamo — si ese mes hacías una amortización extra o liquidabas toda la deuda de una vez (como un pago único desde Deuda Mayor), ese monto no se contaba para nada. Ahora sí se suma, en el mes en que se registró el pago.",
+   "🏦 En Auto → Préstamo y en Hogar → Préstamo, los préstamos ahora se dividen en \"🟢 Préstamos activos\" (primero) y \"✅ Préstamos finalizados\" (agrupados aparte y colapsados), para encontrar más rápido los que siguen en curso.",
+   "💱 \"Cuota préstamo\" (en el gasto del auto y en la vista \"Todos\") ahora muestra el monto por moneda (por ejemplo \"S/ 120.00 + $ 61.90\") cuando tienes préstamos en soles y en dólares, en vez de solo el total ya convertido a soles."
+  ]
+ },
  {
   "v": "v2.79.1",
   "fecha": "11/12/26",
