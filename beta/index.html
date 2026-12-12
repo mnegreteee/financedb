@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.4';
-const APP_VERSION_DATE = '12/12/26 - 10:26'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧪 SOLO BETA: el mismo agrupado de Auto → Préstamo ("Préstamos activos" primero, "Préstamos finalizados" colapsados abajo) ahora también aplica en Hogar → Préstamo.';
+const APP_VERSION = 'v2.80.5';
+const APP_VERSION_DATE = '12/12/26 - 10:32'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: en el gasto del auto, "Cuota préstamo" ahora muestra el monto por moneda (ej. "S/ 120.00 + $ 61.90") cuando tienes préstamos en soles y en dólares, en vez de solo el total ya convertido a soles.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -24089,14 +24089,16 @@ function autoCuotaMes(d,mk){
 function autoGastoMes(mk,vid){
   const cur=n=>gsPen(n,'PEN');
   let cuotaPag=0, cuotaPend=0;
+  const cuotaPagPorMoneda={}; // 🧪 beta: sin convertir, para mostrar "S/ x + $ y" además del total ya convertido
   autoEnsure().prestamos.filter(p=>!vid||autoEs(p,vid)).forEach(p=>{
     const d=autoDM(p); if(!d) return;
-    const c=autoCuotaMes(d,mk); if(c){ const v=gsPen(c.monto,d.currency||'PEN'); if(c.pagada) cuotaPag+=v; else cuotaPend+=v; }
+    const mo=d.currency||'PEN';
+    const c=autoCuotaMes(d,mk); if(c){ const v=gsPen(c.monto,d.currency||'PEN'); if(c.pagada){ cuotaPag+=v; cuotaPagPorMoneda[mo]=(cuotaPagPorMoneda[mo]||0)+(Number(c.monto)||0); } else cuotaPend+=v; }
     // Amortizaciones extra y liquidaciones totales son pagos reales hechos ese mes, aparte del cronograma normal de cuotas
-    (d.amortizaciones||[]).forEach(a=>{ if(String(a.fecha||'').slice(0,7)===mk) cuotaPag+=gsPen(a.monto,d.currency||'PEN'); });
+    (d.amortizaciones||[]).forEach(a=>{ if(String(a.fecha||'').slice(0,7)===mk){ cuotaPag+=gsPen(a.monto,d.currency||'PEN'); cuotaPagPorMoneda[mo]=(cuotaPagPorMoneda[mo]||0)+(Number(a.monto)||0); } });
   });
   const comb=autoCombMes(mk,vid), mant=autoMantMes(mk,vid);
-  return {comb,mant,cuotaPag,cuotaPend,total:comb+mant+cuotaPag};
+  return {comb,mant,cuotaPag,cuotaPend,cuotaPagPorMoneda,total:comb+mant+cuotaPag};
 }
 function autoPromMeses(vid,mkBase){
   const mk0=mkBase||mesActualKey(); let c=0,m=0,q=0,n=0;
@@ -24216,6 +24218,9 @@ function autoGastoCardHTML(vid,titulo){
   const g=autoGastoMes(mk,vid), ant=autoGastoMes(hgAdd(mk,-1),vid), pr=autoPromMeses(vid,mk);
   const tot=g.total, pc=x=>tot>0.004?(x/tot*100):0, pf=x=>tot>0.004?pc(x).toFixed(1)+'%':'—';
   const vars=autoVarHTML(tot,ant.total,'vs '+hgMesNombre(hgAdd(mk,-1)).split(' ')[0].toLowerCase().slice(0,3))+autoVarHTML(tot,pr?pr.total:0,'vs prom. '+(pr?pr.n:3)+' mes'+(pr&&pr.n===1?'':'es'));
+  // 🧪 beta: si hay cuotas pagadas en más de una moneda, mostrar "S/ x + $ y" en vez del total ya convertido
+  const cuoMonedas=Object.keys(g.cuotaPagPorMoneda||{});
+  const cuotaValTxt=cuoMonedas.length?cuoMonedas.map(c=>M(dmFmt(g.cuotaPagPorMoneda[c],c))).join(' + '):M(fmtS(g.cuotaPag));
   const nav=`<div class="ar-nav" onclick="autoGastoNav(1)" title="Mes anterior" role="img" aria-label="Mes anterior">‹</div>`
     +(off>0?`<div class="ar-nav" onclick="autoGastoNav(-1)" title="Mes siguiente" role="img" aria-label="Mes siguiente">›</div><button class="btn" style="padding:3px 11px;font-size:11px" onclick="autoGastoHoy()">Hoy</button>`
             :`<div class="ar-nav" style="opacity:.3;cursor:default" aria-hidden="true">›</div>`);
@@ -24224,7 +24229,7 @@ function autoGastoCardHTML(vid,titulo){
     <div class="ar-seg"><i style="width:${pc(g.comb)}%;background:var(--amber)"></i><i style="width:${pc(g.mant)}%;background:#9b7bff"></i><i style="width:${pc(g.cuotaPag)}%;background:var(--accent)"></i></div>
     <div class="ar-part"><div><span class="lbl" style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${pf(g.comb)}</span></div>
     <div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:#9b7bff"></i>Mantenimiento</span><b>${M(fmtS(g.mant))}</b><span class="p" style="color:#9b7bff">${pf(g.mant)}</span></div>
-    <div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuota préstamo</span><b>${M(fmtS(g.cuotaPag))}</b><span class="p" style="color:var(--accent)">${pf(g.cuotaPag)}</span></div></div>
+    <div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuota préstamo</span><b>${cuotaValTxt}</b><span class="p" style="color:var(--accent)">${pf(g.cuotaPag)}</span></div></div>
     ${g.cuotaPend>0.004?`<div style="font-size:12px;color:var(--amber);margin-top:10px">⏳ Cuota pendiente este mes: ${M(fmtS(g.cuotaPend))} (aún no suma al gasto)</div>`:''}</div>`;
 }
 function autoChipsVeh(v){
@@ -24275,11 +24280,13 @@ function autoTodosHTML(){
   const pc=V.map(v=>({v,t:autoGastoMes(mk,v.id).total})), sum=pc.reduce((a,x)=>a+x.t,0)||0, cols=['var(--accent)','#9b7bff','var(--amber)','var(--green)','var(--red)','#5fb7d4'];
   const pf=x=>sum>0.004?(x/sum*100).toFixed(1)+'%':'—', tot=g.total, p0=x=>tot>0.004?Math.round(x/tot*100)+'%':'—';
   const vars=autoVarHTML(tot,ant.total,'vs mes ant.')+autoVarHTML(tot,pr?pr.total:0,'vs prom. '+(pr?pr.n:3)+' mes'+(pr&&pr.n===1?'':'es'));
+  const cuoMonedasT=Object.keys(g.cuotaPagPorMoneda||{});
+  const cuotaValTxtT=cuoMonedasT.length?cuoMonedasT.map(c=>M(dmFmt(g.cuotaPagPorMoneda[c],c))).join(' + '):M(fmtS(g.cuotaPag));
   return `<div class="ar-card" style="padding:22px;margin-bottom:14px"><div class="ar-tag">${hgMesNombre(mk)} · gasto de todos tus autos</div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="ar-big" style="font-size:32px">${M(fmtS(tot))}</div><div class="ar-vars">${vars||'<span class="ar-var eq"><small>Sin meses anteriores para comparar</small></span>'}</div></div>
     <div style="font-size:12px;color:var(--text3);margin-top:10px">Participación por auto</div><div class="ar-share">${pc.map((x,i)=>`<i style="width:${sum>0.004?x.t/sum*100:0}%;background:${cols[i%cols.length]}"></i>`).join('')}</div>
     <div style="display:flex;gap:6px 22px;flex-wrap:wrap;font-size:13px;color:var(--text2)">${pc.map((x,i)=>`<span><i class="ar-dot" style="background:${cols[i%cols.length]}"></i>${escapeHtml(x.v.icono||'🚗')} ${escapeHtml(x.v.nombre||'Auto')} <b style="color:var(--text);font-family:var(--mono)">${M(fmtS(x.t))}</b> · ${pf(x.t)}</span>`).join('')}</div>
-    <div class="ar-part" style="margin-top:16px"><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${p0(g.comb)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:#9b7bff"></i>Mantenimiento</span><b>${M(fmtS(g.mant))}</b><span class="p" style="color:#9b7bff">${p0(g.mant)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuotas de préstamos</span><b>${M(fmtS(g.cuotaPag))}</b><span class="p" style="color:var(--accent)">${p0(g.cuotaPag)}</span></div></div></div>
+    <div class="ar-part" style="margin-top:16px"><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${p0(g.comb)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:#9b7bff"></i>Mantenimiento</span><b>${M(fmtS(g.mant))}</b><span class="p" style="color:#9b7bff">${p0(g.mant)}</span></div><div><span style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--accent)"></i>Cuotas de préstamos</span><b>${cuotaValTxtT}</b><span class="p" style="color:var(--accent)">${p0(g.cuotaPag)}</span></div></div></div>
     <div style="display:flex;align-items:center;margin:4px 0 10px"><b style="flex:1;font-size:15px">Mis autos</b><button class="btn btn-primary" onclick="autoModalVeh()">+ Agregar auto</button></div><div class="ar-cars">${V.map(autoCarCard).join('')}</div>`;
 }
 function autoRenderResumen(){
@@ -36211,6 +36218,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.5",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: en Auto → Resumen (tarjeta y vista \"Todos\"), \"Cuota préstamo\" ahora muestra el desglose por moneda (por ejemplo \"S/ 120.00 + $ 61.90\") cuando tienes préstamos en soles y en dólares vinculados al mismo auto, en vez de solo el total ya convertido a soles. El total grande y el % de la barra siguen usando el monto convertido, como antes."
+  ]
+ },
  {
   "v": "v2.80.4",
   "fecha": "12/12/26",
