@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.0';
-const APP_VERSION_DATE = '12/12/26 - 09:55'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧪 SOLO BETA: rediseño de "Proyección de cierre" — el Desglose ahora son tarjetas conectadas (💰→➕→➖→💳→🏁) en vez de un gráfico de cascada, y la Tendencia es barras + línea con los meses pasados en un gris que SÍ se ve (antes casi invisibles) y el mes proyectado resaltado en azul.';
+const APP_VERSION = 'v2.80.1';
+const APP_VERSION_DATE = '12/12/26 - 10:10'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: en Auto → Resumen, la tarjeta "gasto del auto" ahora tiene flechas ‹ › para ver meses anteriores (y volver hacia adelante) más un botón "Hoy" para regresar de un toque al mes actual.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -24082,11 +24082,14 @@ function autoGastoMes(mk,vid){
   const comb=autoCombMes(mk,vid), mant=autoMantMes(mk,vid);
   return {comb,mant,cuotaPag,cuotaPend,total:comb+mant+cuotaPag};
 }
-function autoPromMeses(vid){
-  const mk0=mesActualKey(); let c=0,m=0,q=0,n=0;
+function autoPromMeses(vid,mkBase){
+  const mk0=mkBase||mesActualKey(); let c=0,m=0,q=0,n=0;
   for(let i=1;i<=3;i++){ const g=autoGastoMes(hgAdd(mk0,-i),vid); if(g.total>0){ c+=g.comb; m+=g.mant; q+=g.cuotaPag; n++; } }
   return n?{comb:c/n,mant:m/n,cuota:q/n,total:(c+m+q)/n,n}:null;
 }
+// ── Navegación de meses en la tarjeta «gasto del auto» (🧪 solo beta) ──
+function autoGastoNav(dir){ AUTO.gastoMesOffset=Math.max(0,(AUTO.gastoMesOffset||0)+dir); autoRenderResumen(); }
+function autoGastoHoy(){ AUTO.gastoMesOffset=0; autoRenderResumen(); }
 function autoTab(t){ AUTO.tab=t; autoAplicarTab(); try{ autoSelector(document.getElementById('auto-tabs')); }catch(e){} try{ if(t==='prestamo') autoRenderPrestamo(); }catch(e){} }
 function autoAplicarTab(){
   Object.keys(AUTO_BLOQUES).forEach(k=>AUTO_BLOQUES[k].forEach(id=>{ const e=document.getElementById(id); if(e) e.classList.toggle('auto-oculto',k!==AUTO.tab); }));
@@ -24150,6 +24153,8 @@ function autoAlertas(){
   .ar-km{font-size:44px;font-weight:700;letter-spacing:-.02em;margin:16px 0 2px;font-family:var(--mono)}.ar-km small{font-size:16px;color:var(--text3);font-weight:500;font-family:inherit}
   .ar-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ar-chip{font-size:12px;font-weight:700;border-radius:999px;padding:4px 11px;border:1px solid var(--border);background:var(--bg3);color:var(--text3);cursor:default}
   .ar-chip.ok{color:var(--green);border-color:rgba(62,207,142,.4);background:rgba(62,207,142,.1)}.ar-chip.warn{color:var(--amber);border-color:rgba(245,185,66,.45);background:rgba(245,185,66,.12)}.ar-chip.red{color:var(--red);border-color:rgba(240,92,92,.45);background:rgba(240,92,92,.12)}.ar-chip.ac{color:var(--accent);border-color:rgba(91,141,238,.4);background:rgba(91,141,238,.12)}.ar-chip.btn{cursor:pointer}
+  .ar-nav{width:24px;height:24px;border-radius:7px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;font-size:13px;user-select:none}
+  .ar-nav:hover{border-color:var(--accent);color:var(--accent)}
   .ar-why{margin-top:10px;font-size:12px;color:var(--text2);line-height:1.6}
   .ar-grid{display:grid;grid-template-columns:1fr 2fr;gap:14px}.ar-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:18px;min-width:0}
   .ar-tag{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3)}.ar-big{font-size:26px;font-weight:700;margin:6px 0 2px;font-family:var(--mono)}
@@ -24168,8 +24173,8 @@ function autoAlertas(){
   `; document.head.appendChild(st);
 })();
 function autoVistaTodos(){ return autoVehs().length>=2 && AUTO.todos!==false; }
-function autoSelTodos(){ AUTO.todos=true; renderCombustible(); }
-function autoAbrirVeh(id){ AUTO.todos=false; autoSelVeh(id); }
+function autoSelTodos(){ AUTO.todos=true; AUTO.gastoMesOffset=0; renderCombustible(); }
+function autoAbrirVeh(id){ AUTO.todos=false; AUTO.gastoMesOffset=0; autoSelVeh(id); }
 function autoEstadoVeh(v){
   const m=[], cd=(d)=>d<0?'venció hace '+(-d)+' d':d===0?'vence hoy':'vence en '+d+' d';
   const doc=(nom,f)=>{ const d=autoDiasA(f); if(d===null) return; if(d<=5) m.push({n:2,t:nom+': '+cd(d)}); else if(d<=30) m.push({n:1,t:nom+': '+cd(d)}); };
@@ -24191,10 +24196,14 @@ function autoVarHTML(act,ref,etq,sinMonto){
   return `<span class="ar-var ${cls}">${ic} ${sg}${a.toFixed(1)}% <small>${etq}${sinMonto?'':' ('+sg+M(fmtS(Math.abs(dif)))+')'}</small></span>`;
 }
 function autoGastoCardHTML(vid,titulo){
-  const mk=mesActualKey(), g=autoGastoMes(mk,vid), ant=autoGastoMes(hgAdd(mk,-1),vid), pr=autoPromMeses(vid);
+  const off=AUTO.gastoMesOffset||0, mk=hgAdd(mesActualKey(),-off);
+  const g=autoGastoMes(mk,vid), ant=autoGastoMes(hgAdd(mk,-1),vid), pr=autoPromMeses(vid,mk);
   const tot=g.total, pc=x=>tot>0.004?(x/tot*100):0, pf=x=>tot>0.004?pc(x).toFixed(1)+'%':'—';
   const vars=autoVarHTML(tot,ant.total,'vs '+hgMesNombre(hgAdd(mk,-1)).split(' ')[0].toLowerCase().slice(0,3))+autoVarHTML(tot,pr?pr.total:0,'vs prom. '+(pr?pr.n:3)+' mes'+(pr&&pr.n===1?'':'es'));
-  return `<div class="ar-card"><div class="ar-tag">${hgMesNombre(mk)} · ${titulo||'gasto del auto'}</div>
+  const nav=`<div class="ar-nav" onclick="autoGastoNav(1)" title="Mes anterior" role="img" aria-label="Mes anterior">‹</div>`
+    +(off>0?`<div class="ar-nav" onclick="autoGastoNav(-1)" title="Mes siguiente" role="img" aria-label="Mes siguiente">›</div><button class="btn" style="padding:3px 11px;font-size:11px" onclick="autoGastoHoy()">Hoy</button>`
+            :`<div class="ar-nav" style="opacity:.3;cursor:default" aria-hidden="true">›</div>`);
+  return `<div class="ar-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><div class="ar-tag" style="flex:1">${hgMesNombre(mk)} · ${titulo||'gasto del auto'}</div>${nav}</div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="ar-big">${M(fmtS(tot))}</div><div class="ar-vars">${vars||'<span class="ar-var eq"><small>Sin meses anteriores para comparar</small></span>'}</div></div>
     <div class="ar-seg"><i style="width:${pc(g.comb)}%;background:var(--amber)"></i><i style="width:${pc(g.mant)}%;background:#9b7bff"></i><i style="width:${pc(g.cuotaPag)}%;background:var(--accent)"></i></div>
     <div class="ar-part"><div><span class="lbl" style="font-size:12px;color:var(--text3)"><i class="ar-dot" style="background:var(--amber)"></i>Combustible</span><b>${M(fmtS(g.comb))}</b><span class="p" style="color:var(--amber)">${pf(g.comb)}</span></div>
@@ -36175,6 +36184,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.1",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: en Auto → Resumen, la tarjeta de gasto del auto (\"Diciembre 2026 · gasto del auto\") ahora tiene flechas ‹ › junto al mes para ir retrocediendo mes a mes (y volver hacia adelante), con los montos, el desglose por categoría y las comparaciones (vs mes anterior / vs promedio 3 meses) recalculados para el mes que estés viendo. Al moverte a un mes anterior aparece un botón \"Hoy\" para regresar de un toque al mes actual."
+  ]
+ },
  {
   "v": "v2.80.0",
   "fecha": "12/12/26",
