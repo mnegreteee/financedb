@@ -5056,9 +5056,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.2';
-const APP_VERSION_DATE = '12/12/26 - 10:16'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Arreglado (también llevado a producción): el "gasto del auto" no sumaba una amortización extra o liquidación total del préstamo, solo la cuota normal del cronograma. 🧪 Lo de BETA sigue siendo solo la navegación de meses ‹ › de la tarjeta.';
+const APP_VERSION = 'v2.80.3';
+const APP_VERSION_DATE = '12/12/26 - 10:23'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: en Auto → Préstamo, los préstamos ahora se separan en "Préstamos activos" y "Préstamos finalizados" (los activos primero, los finalizados colapsados abajo) en vez de una sola lista mezclada.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -24542,12 +24542,23 @@ function autoRenderPrestamo(){
     return;
   }
   let h=dmTotalesHTML(P.map(autoDM).filter(Boolean),'Todos los préstamos del auto');
-  P.forEach((p,pi)=>{
-    const d=autoDM(p);
-    if(!d){ h+=`<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.vehiculo||'Auto')}») ya no existe en Deudas mayores. <button class="btn" onclick="autoDesvincular('${p.id}')">Quitar vínculo</button></div>`; return; }
-    h+=`<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏦 ${escapeHtml(p.vehiculo||'Mi auto')}</h3>
-      <button class="btn" onclick="autoModalEditar('${p.id}')">✏️ Editar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button></div>${dmDetalleHTML(d,{valor:p.valor,abierto:P.length<2})}</div>`;
-  });
+  // 🧪 Beta: préstamos activos primero, finalizados agrupados aparte y colapsados por defecto
+  const grupos=P.map(p=>{ const d=autoDM(p); return {p,d,r:d?getDMResumen(d):null}; });
+  const activos=grupos.filter(g=>!g.d||g.r.restantes>0), finalizados=grupos.filter(g=>g.d&&g.r.restantes===0);
+  const pintarPrestamo=(g,abierto)=>{
+    const {p,d}=g;
+    if(!d) return `<div class="hg-alert">El préstamo vinculado («${escapeHtml(p.vehiculo||'Auto')}») ya no existe en Deudas mayores. <button class="btn" onclick="autoDesvincular('${p.id}')">Quitar vínculo</button></div>`;
+    return `<div class="auto-box"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1 1 auto">🏦 ${escapeHtml(p.vehiculo||'Mi auto')}</h3>
+      <button class="btn" onclick="autoModalEditar('${p.id}')">✏️ Editar</button><button class="btn" onclick="autoAbrirDeuda('${d.id}')">Abrir en Deudas →</button></div>${dmDetalleHTML(d,{valor:p.valor,abierto})}</div>`;
+  };
+  if(activos.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px">🟢 Préstamos activos (${activos.length})</div>`;
+    activos.forEach(g=>{ h+=pintarPrestamo(g,activos.length<2); });
+  }
+  if(finalizados.length){
+    h+=`<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:20px 0 8px">✅ Préstamos finalizados (${finalizados.length})</div>`;
+    finalizados.forEach(g=>{ h+=pintarPrestamo(g,false); });
+  }
   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${selVincular}${!libres.length?'':''}</div>`;
   el.innerHTML=h;
 }
@@ -36190,10 +36201,17 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.80.3",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: en Auto → Préstamo, ahora se muestran primero los \"Préstamos activos\" y, aparte y colapsados, los \"Préstamos finalizados\" — antes todos aparecían juntos en una sola lista, mezclando por ejemplo un préstamo ya pagado al 100% con los que siguen activos."
+  ]
+ },
+ {
   "v": "v2.80.2",
   "fecha": "12/12/26",
   "cambios": [
-   "🐛 Arreglado (este también ya está en producción, v2.79.2): el total de \"gasto del auto\" del mes solo sumaba la cuota normal del préstamo y no una amortización extra o una liquidación total de la deuda hecha ese mes. Ahora sí se suma, lo cual también corrige \"Costo real anual\"."
+   "🐛 Arreglado (pendiente de subir también a producción): el total de \"gasto del auto\" del mes solo sumaba la cuota normal del préstamo y no una amortización extra o una liquidación total de la deuda hecha ese mes. Ahora sí se suma, lo cual también corrige \"Costo real anual\"."
   ]
  },
  {
