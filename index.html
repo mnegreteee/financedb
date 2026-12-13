@@ -5106,8 +5106,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.91.0';
-const APP_VERSION_DATE = '13/12/26 - 14:15'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.92.0';
+const APP_VERSION_DATE = '13/12/26 - 15:34'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -22396,10 +22396,10 @@ const DASHBOARD_WIDGET_DEFS = {
       <div class="dash-kpi-sub" id="kpi-deuda-tc-sub">pendiente de pago</div>
       <div class="dash-kpi-sub" id="kpi-deuda-tc-atrasado" style="display:none;color:var(--red);font-weight:600"></div>
     </div>`},
-  'kpi-pagar-mes': {label:'📅 A pagar próximo mes', size:'small', shell:()=>`
+  'kpi-pagar-mes': {label:'📅 A pagar este + próx. mes', size:'small', shell:()=>`
     <div class="dash-kpi kpi-amber" style="cursor:pointer" onclick="showPage('tarjetas')" title="Ver Tarjetas">
       <div class="dash-kpi-icon">📅</div>
-      <div class="dash-kpi-label" id="kpi-pagar-mes-label">A pagar próximo mes</div>
+      <div class="dash-kpi-label" id="kpi-pagar-mes-label">A pagar</div>
       <div class="dash-kpi-val money" id="kpi-pagar-mes">—</div>
       <div class="dash-kpi-sub" id="kpi-pagar-mes-sub">período actual tarjetas</div>
     </div>`},
@@ -22843,7 +22843,7 @@ function renderDashboard(){
   const rate = state.tc?.venta || 3.45;
   let deudaTCTotal = 0, pagarEsteMes = 0, deudaAtrasada = 0;
   let deudaTCPen = 0, deudaTCUsd = 0, pagarPen = 0, pagarUsd = 0;
-  let deudaDosMeses = 0, deudaDosMesesPen = 0, deudaDosMesesUsd = 0;
+  let deudaDosMeses = 0, deudaDosMesesPen = 0, deudaDosMesesUsd = 0, pendienteMesActual = 0;
   const siguienteMes = getSiguienteMesCalendario();
   const hoyDash = new Date();
   tarjetas.forEach(t => {
@@ -22864,27 +22864,34 @@ function renderDashboard(){
       if(hoyDash <= fechaPago) return; // todavía no vence, no cuenta como atrasado
       (movs||[]).filter(m=>!m.pagado).forEach(m=>{ deudaAtrasada += toS(m); });
     });
-    // A pagar próximo mes: consumos del período (mes calendario siguiente) no pagados
+    // A pagar este + próximo mes (widget del Dashboard, y mismo criterio que
+    // usa el toggle "Este + próx. mes" del Patrimonio Neto): todo lo
+    // pendiente que cae en el mes calendario ACTUAL + el calendario
+    // SIGUIENTE (ej. si hoy es diciembre: diciembre + enero) — criterio
+    // simple de mes calendario, sin fijarse en el día de inicio/cierre de
+    // cada tarjeta, para que sea consistente entre todas. No incluye cuotas
+    // más lejanas (ej. una cuota 5/12 que recién se cobra en abril no entra
+    // aquí, aunque sí entre en "Deuda total"). Antes "A pagar próximo mes"
+    // solo miraba el mes siguiente; ahora también suma lo de este mes que
+    // aún no vence, para que no se "pierda" entre las dos tarjetas del
+    // Dashboard.
     const mk = tcMonthKey(siguienteMes.pagoAnio, siguienteMes.pagoMes);
-    ((t.movs&&t.movs[mk])||[]).filter(m=>!m.pagado).forEach(m=>{
-      pagarEsteMes += toS(m);
-      if((m.currency||t.currency)==='USD') pagarUsd += m.monto; else pagarPen += m.monto;
-    });
-    // Deuda "Este + próx. mes" (para el toggle del Patrimonio Neto): solo lo
-    // que cae en el mes calendario ACTUAL + el calendario SIGUIENTE (ej. si
-    // hoy es noviembre: noviembre + diciembre) — mismo criterio simple de
-    // mes calendario que ya usa "A pagar próximo mes" arriba, sin fijarse en
-    // el día de inicio/cierre de cada tarjeta, para que sea consistente
-    // entre todas. No incluye cuotas más lejanas (ej. una cuota 5/12 que
-    // recién se cobra en abril no entra aquí, aunque sí entre en "Deuda total").
     const mkMesActual = tcMonthKey(hoyDash.getFullYear(), hoyDash.getMonth());
     [mkMesActual, mk].forEach(mkPeriodo=>{
       ((t.movs&&t.movs[mkPeriodo])||[]).filter(m=>!m.pagado).forEach(m=>{
         deudaDosMeses += toS(m);
         if((m.currency||t.currency)==='USD') deudaDosMesesUsd += m.monto; else deudaDosMesesPen += m.monto;
+        // Para decidir el título del widget: si no hay nada pendiente de ESTE
+        // mes, se muestra "A pagar próximo mes (Ene)" como antes, en vez de
+        // "A pagar (Dic-Ene)" — no tiene sentido mencionar un mes en 0.
+        if(mkPeriodo===mkMesActual) pendienteMesActual += toS(m);
       });
     });
   });
+  // El widget "A pagar este + próx. mes" reusa el mismo total de dos meses
+  // calendario que ya calculaba el toggle del Patrimonio Neto — antes solo
+  // miraba el mes siguiente.
+  pagarEsteMes = deudaDosMeses; pagarPen = deudaDosMesesPen; pagarUsd = deudaDosMesesUsd;
 
   // ── Inversiones ───────────────────────────────────
   // Usa la última valorización registrada como aproximación (no hay histórico
@@ -23023,7 +23030,9 @@ function renderDashboard(){
     else { atrasadoEl.style.display='none'; }
   }
   const labelEl=document.getElementById('kpi-pagar-mes-label');
-  if(labelEl) labelEl.textContent='A pagar próximo mes ('+siguienteMes.label+')';
+  if(labelEl) labelEl.textContent = pendienteMesActual>0.004
+    ? 'A pagar ('+MONTHS_SHORT[hoyDash.getMonth()]+'-'+MONTHS_SHORT[siguienteMes.pagoMes]+')'
+    : 'A pagar próximo mes ('+MONTHS_SHORT[siguienteMes.pagoMes]+')';
   setKpi('kpi-pagar-mes', pagarEsteMes>0?fmtTCMixed(pagarPen,pagarUsd):'S/ 0.00', pagarEsteMes>0?'pendiente de pago':'al día 🎉', pagarEsteMes>0?'var(--amber)':'var(--green)');
   setKpi('kpi-inversiones', (invValorPEN>0||invValorUSDNativo>0)?fmtTCMixed(invValorPEN,invValorUSDNativo):'$ 0.00', invResumenFull.ultimaFecha?('al '+fmtFechaCorta(invResumenFull.ultimaFecha)):'sin valorizar', (invValorPEN>0||invValorUSDNativo>0)?'var(--teal)':'var(--text3)');
   setKpi('kpi-afp', afpSerieDash.length?fmtS(afpSaldoDash):'S/ 0.00', afpSerieDash.length?('actualizado '+afpSerieDash[afpSerieDash.length-1].fecha):'sin registros', afpSerieDash.length?'var(--purple)':'var(--text3)');
@@ -36640,6 +36649,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.92.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Dashboard → el widget \"A pagar próximo mes\" ahora también suma lo pendiente de este mes que aún no vence (antes solo miraba el mes siguiente). El título se adapta solo: \"A pagar (Dic-Ene)\" si hay pendiente de ambos meses, o \"A pagar próximo mes (Ene)\" si este mes ya está en S/ 0."
+  ]
+ },
  {
   "v": "v2.91.0",
   "fecha": "13/12/26",
