@@ -5104,8 +5104,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.22';
-const APP_VERSION_DATE = '13/12/26 - 15:18'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.23';
+const APP_VERSION_DATE = '13/12/26 - 15:24'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -22396,7 +22396,7 @@ const DASHBOARD_WIDGET_DEFS = {
   'kpi-pagar-mes': {label:'📅 A pagar este + próx. mes', size:'small', shell:()=>`
     <div class="dash-kpi kpi-amber" style="cursor:pointer" onclick="showPage('tarjetas')" title="Ver Tarjetas">
       <div class="dash-kpi-icon">📅</div>
-      <div class="dash-kpi-label" id="kpi-pagar-mes-label">A pagar este + próximo mes</div>
+      <div class="dash-kpi-label" id="kpi-pagar-mes-label">A pagar</div>
       <div class="dash-kpi-val money" id="kpi-pagar-mes">—</div>
       <div class="dash-kpi-sub" id="kpi-pagar-mes-sub">período actual tarjetas</div>
     </div>`},
@@ -23023,7 +23023,7 @@ function renderDashboard(){
     else { atrasadoEl.style.display='none'; }
   }
   const labelEl=document.getElementById('kpi-pagar-mes-label');
-  if(labelEl) labelEl.textContent='A pagar este + próximo mes ('+MONTHS_SHORT[hoyDash.getMonth()]+'-'+MONTHS_SHORT[siguienteMes.pagoMes]+')';
+  if(labelEl) labelEl.textContent='A pagar ('+MONTHS_SHORT[hoyDash.getMonth()]+'-'+MONTHS_SHORT[siguienteMes.pagoMes]+')';
   setKpi('kpi-pagar-mes', pagarEsteMes>0?fmtTCMixed(pagarPen,pagarUsd):'S/ 0.00', pagarEsteMes>0?'pendiente de pago':'al día 🎉', pagarEsteMes>0?'var(--amber)':'var(--green)');
   setKpi('kpi-inversiones', (invValorPEN>0||invValorUSDNativo>0)?fmtTCMixed(invValorPEN,invValorUSDNativo):'$ 0.00', invResumenFull.ultimaFecha?('al '+fmtFechaCorta(invResumenFull.ultimaFecha)):'sin valorizar', (invValorPEN>0||invValorUSDNativo>0)?'var(--teal)':'var(--text3)');
   setKpi('kpi-afp', afpSerieDash.length?fmtS(afpSaldoDash):'S/ 0.00', afpSerieDash.length?('actualizado '+afpSerieDash[afpSerieDash.length-1].fecha):'sin registros', afpSerieDash.length?'var(--purple)':'var(--text3)');
@@ -36641,6 +36641,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.23",
+  "fecha": "13/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: Dashboard → el título del widget se acorta a \"A pagar (Dic-Ene)\" — sigue sumando lo pendiente de este mes + el próximo, solo cambia el nombre. En revisión antes de pasar a producción y a la app de Nathy."
+  ]
+ },
  {
   "v": "v2.80.22",
   "fecha": "13/12/26",
