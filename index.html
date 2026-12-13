@@ -693,6 +693,17 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .tc-grouped-stat{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
 .tc-grouped-stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
 .tc-grouped-stat-val{font-family:var(--mono);font-size:15px;font-weight:700;}
+/* Resumen "Movimientos del mes" (cuántos / pagados / pendientes) */
+.tc-mov-combo{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px;}
+.tc-mov-combo-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.tc-mov-combo-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;}
+.tc-mov-combo-total{font-family:var(--mono);font-size:13px;color:var(--text2);}
+.tc-mov-combo-bar{height:7px;border-radius:5px;background:var(--amber);overflow:hidden;display:flex;}
+.tc-mov-combo-seg-pagado{background:var(--green);height:100%;}
+.tc-mov-combo-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;}
+.tc-mov-leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);}
+.tc-mov-leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block;}
+.tc-mov-leg-item b{font-family:var(--mono);color:var(--text);margin-left:2px;}
 .tc-group-block{margin-bottom:14px;}
 .tc-group-head{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border);margin-bottom:4px;}
 .tc-group-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
@@ -4649,6 +4660,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <button class="btn" id="tc-selall-btn" style="font-size:11px" onclick="selectAllTCMov()">Selec. todos</button>
         </div>
       </div>
+      <!-- Resumen "Movimientos del mes" — persistente, se ve igual en Tabla,
+           Tarjetas y Agrupado (no depende de la vista elegida). -->
+      <div id="tc-mov-stats-box"></div>
       <div id="tc-mov-view-container"></div>
 
       <!-- Selection total sticky bar -->
@@ -5079,8 +5093,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.87.1';
-const APP_VERSION_DATE = '13/12/26 - 12:32'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.88.0';
+const APP_VERSION_DATE = '13/12/26 - 13:45'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -19395,6 +19409,25 @@ function buildTCMovGroupedHtml(movs, cardCur){
   horasVidaGuardarSiHizoFalta();
   return html;
 }
+// Resumen "Movimientos del mes" — cuántos consumos hay este mes, cuántos ya
+// están pagados y cuántos faltan, con una barra proporcional. Vive en su
+// propio contenedor persistente (#tc-mov-stats-box), fuera del que cambia
+// según la vista elegida, para que se vea igual en Tabla, Tarjetas y
+// Agrupado.
+function buildTCMovStatsHtml(movs){
+  const total=movs.length;
+  const pagados=movs.filter(m=>m.pagado).length;
+  const pendientes=total-pagados;
+  const pct=total>0?(pagados/total*100):0;
+  return `<div class="tc-mov-combo">
+      <div class="tc-mov-combo-top"><div class="tc-mov-combo-label">Movimientos del mes</div><div class="tc-mov-combo-total">${total} en total</div></div>
+      <div class="tc-mov-combo-bar"><div class="tc-mov-combo-seg-pagado" style="width:${pct}%"></div></div>
+      <div class="tc-mov-combo-legend">
+        <div class="tc-mov-leg-item"><span class="tc-mov-leg-dot" style="background:var(--green)"></span>Pagados <b>${pagados}</b></div>
+        <div class="tc-mov-leg-item"><span class="tc-mov-leg-dot" style="background:var(--amber)"></span>Pendientes <b>${pendientes}</b></div>
+      </div>
+    </div>`;
+}
 
 // ── Buscador de Consumos (funciona en las 3 vistas, igual que el orden) ──
 // Un solo campo para monto O descripción, para no obligar a pensar cuál usar:
@@ -19492,6 +19525,11 @@ function renderTCDetail(){
   const filteredMovs=filterTCMovs(movs, tcSearchQuery);
   const tituloConteo = tcSearchQuery ? ` (${filteredMovs.length} de ${movs.length})` : '';
   document.getElementById('tc-mov-title').textContent='Consumos — '+tcMesesLong()[parseInt(parts[1])-1]+' '+parts[0]+tituloConteo;
+
+  // "Movimientos del mes" — contenedor persistente, se actualiza antes de
+  // decidir qué vista mostrar para que se vea igual en las 3.
+  const movStatsBoxEl=document.getElementById('tc-mov-stats-box');
+  if(movStatsBoxEl) movStatsBoxEl.innerHTML=buildTCMovStatsHtml(filteredMovs);
 
   // ── Selector de vista: tabla (clasica) / tarjetas / agrupado por estado.
   // Se guarda en state.tcConsumosView para que quede igual la proxima vez
@@ -36487,6 +36525,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.88.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Consumos → nuevo recuadro \"Movimientos del mes\": cuántos consumos hay este mes, cuántos ya están pagados y cuántos faltan, con una barra proporcional. Se ve igual en Tabla, Tarjetas y Agrupado."
+  ]
+ },
  {
   "v": "v2.87.1",
   "fecha": "13/12/26",
