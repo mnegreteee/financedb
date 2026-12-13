@@ -693,6 +693,9 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .tc-grouped-stat{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
 .tc-grouped-stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
 .tc-grouped-stat-val{font-family:var(--mono);font-size:15px;font-weight:700;}
+.tc-grouped-stat-breakdown{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px;}
+.tc-grouped-stat-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--text2);}
+.tc-grouped-stat-sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .tc-group-block{margin-bottom:14px;}
 .tc-group-head{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border);margin-bottom:4px;}
 .tc-group-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
@@ -5023,9 +5026,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.6';
-const APP_VERSION_DATE = '12/12/26 - 16:07'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧹 Se quitó del Dashboard la sección fija de "Accesos rápidos" (Nuevo movimiento, Presupuesto, Tarjetas, Proyección, Comparativo, Cargar histórico TC, Reportes) por no usarse. El acceso rápido configurable (⚙️, hasta 4 botones) arriba del Dashboard no se tocó.';
+const APP_VERSION = 'v2.80.7';
+const APP_VERSION_DATE = '12/12/26 - 23:07'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: en la vista "Agrupado" de Consumos de una tarjeta, el recuadro "Pendiente este mes" ahora muestra debajo un desglose con "👤 Asume [persona]" (la suma de las cuotas pendientes de compras vinculadas vía "¿Alguien te repone esto?") y "✅ Tu parte" (el resto). Solo aparece cuando hay algo vinculado en ese mes/tarjeta.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -19222,13 +19225,40 @@ function tcGroupBlockHtml(label, movs, cardCur){
     <div class="tc-cards-wrap">${items}</div>
   </div>`;
 }
+// Separa los consumos PENDIENTES de este mes entre "lo que asume otra
+// persona" (cuotas de compras vinculadas vía "¿Alguien te repone esto?" —
+// ver cuotasRepoDe) y "lo mío" (el resto). Se cuenta como "asume" apenas la
+// compra está vinculada, haya o no esa persona registrado todavía el pago de
+// este mes en particular (eso es un estado mensual aparte — ver
+// cuotaFueRepuesta/tcCuotaRepoBadgeHtml — pero la responsabilidad de fondo ya
+// es de esa persona desde que se creó el vínculo).
+function tcMovGroupedAsignacion(pendientes, cardCur){
+  const asume={pen:0,usd:0}, mio={pen:0,usd:0};
+  const personas=new Set();
+  pendientes.forEach(m=>{
+    const repo=m.grupoCuotaId?cuotasRepoDe(m.grupoCuotaId):null;
+    const cur=m.currency||cardCur||'PEN';
+    const bucket=repo?asume:mio;
+    if(cur==='USD') bucket.usd+=m.monto; else bucket.pen+=m.monto;
+    if(repo) personas.add(repo.persona);
+  });
+  return {asume,mio,personas:[...personas]};
+}
 function buildTCMovGroupedHtml(movs, cardCur){
   const pendientes=movs.filter(m=>!m.pagado);
   const pagados=movs.filter(m=>m.pagado);
   const sumP=sumTCByCurrency(pendientes,cardCur);
   const sumG=sumTCByCurrency(pagados,cardCur);
+  const asig=tcMovGroupedAsignacion(pendientes,cardCur);
+  const hayAsumido=asig.personas.length>0 && (asig.asume.pen!==0 || asig.asume.usd!==0);
+  const personaLabel=asig.personas.length===1?escapeHtml(asig.personas[0]):(asig.personas.length>1?'varias personas':'');
+  const desgloseHtml=hayAsumido?`
+      <div class="tc-grouped-stat-breakdown">
+        <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">👤 Asume ${personaLabel}</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--purple)">${M(fmtTCMixed(asig.asume.pen,asig.asume.usd))}</span></div>
+        <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">✅ Tu parte</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--text2)">${M(fmtTCMixed(asig.mio.pen,asig.mio.usd))}</span></div>
+      </div>`:'';
   const html=`<div class="tc-grouped-stats">
-      <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Pendiente este mes</div><div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div></div>
+      <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Pendiente este mes</div><div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div>${desgloseHtml}</div>
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Ya pagado</div><div class="tc-grouped-stat-val" style="color:var(--green)">${M(fmtTCMixed(sumG.pen,sumG.usd))}</div></div>
     </div>
     ${tcGroupBlockHtml('Pendientes', pendientes, cardCur)}
@@ -36185,6 +36215,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.7",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: en Consumos (vista \"Agrupado\" dentro del detalle de una tarjeta), el recuadro \"Pendiente este mes\" ahora muestra un desglose debajo del total: \"👤 Asume [persona]\" (suma de las cuotas pendientes de compras vinculadas a alguien vía \"¿Alguien te repone esto?\", aunque esa persona todavía no haya registrado el pago de este mes en particular) y \"✅ Tu parte\" (el resto, es decir el total menos lo asumido). El recuadro \"Ya pagado\" no cambió. Si no hay nada vinculado ese mes, no se muestra el desglose."
+  ]
+ },
  {
   "v": "v2.80.6",
   "fecha": "12/12/26",
