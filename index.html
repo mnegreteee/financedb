@@ -5055,9 +5055,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.84.0';
-const APP_VERSION_DATE = '13/12/26 - 01:03'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📅 "Resumen Global" de tarjetas: nuevo periodo "Meses con pendiente de pago" en el filtro — muestra solo los meses donde quedó algo sin pagar. 🔴 3 fixes de signo en el Dashboard: Proyección de cierre, Resumen del Año y Patrimonio en modo oculto no mostraban el "-" cuando el valor era negativo.';
+const APP_VERSION = 'v2.85.0';
+const APP_VERSION_DATE = '13/12/26 - 01:16'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔴 Auditoría de signos en TODOS los lugares donde se muestra Disponible/Ahorro: 6 fixes más — "Proyección de cierre" de Finanzas (no tenía signo NI color), "Resumen Anual" (columnas Ahorro Soles/Dólares sin signo ni color), "Total Ahorros" de Finanzas, "Ahorro total" de Salud Financiera, el widget "Ahorro total" del Dashboard (el color no cambiaba a rojo) y el widget de Fondo de Emergencia/Aguante financiero.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -10888,10 +10888,12 @@ function renderSummaryCards(){
   if(projCard){
     if(esMesActualReal){
       const proj=calcularProyeccionCierre();
-      projCard.textContent=M(fmtS(proj.proyeccionPen));
+      projCard.textContent=M(fmtSS(proj.proyeccionPen));
+      projCard.style.color=proj.proyeccionPen>=0?'var(--accent)':'var(--red)';
       if(projSub) projSub.textContent='Ver detalle →';
     } else {
-      projCard.textContent=M(fmtS(dc));
+      projCard.textContent=M(fmtSS(dc));
+      projCard.style.color=dc>=0?'var(--accent)':'var(--red)';
       if(projSub) projSub.textContent='Mes cerrado — es el disponible real';
     }
   }
@@ -10948,14 +10950,14 @@ function renderSummaryCards(){
   if(ahorroMoneda==='PEN'){
     // Total = Total Soles + (Ahorro Dólares × TC compra)
     const t=totalSoles+(aD*state.tc.compra);
-    document.getElementById('sum-total-ahorro').textContent=M(fmtS(t));
-    document.getElementById('sum-total-ahorro').style.color='var(--teal)';
+    document.getElementById('sum-total-ahorro').textContent=M(fmtSS(t));
+    document.getElementById('sum-total-ahorro').style.color=t>=0?'var(--teal)':'var(--red)';
     document.getElementById('sub-total-ahorro').textContent='TC compra '+state.tc.compra.toFixed(4);
   } else {
     // Total = Ahorro Dólares + (Total Soles ÷ TC venta)
     const t=aD+(totalSoles/state.tc.venta);
-    document.getElementById('sum-total-ahorro').textContent=M(fmtD(t));
-    document.getElementById('sum-total-ahorro').style.color='var(--amber)';
+    document.getElementById('sum-total-ahorro').textContent=M(fmtDS(t));
+    document.getElementById('sum-total-ahorro').style.color=t>=0?'var(--amber)':'var(--red)';
     document.getElementById('sub-total-ahorro').textContent='TC venta '+state.tc.venta.toFixed(4);
   }
 }
@@ -11835,13 +11837,15 @@ function renderAnualTable(){
     if(aD!==null)   totAD=aD;
 
     const dispCol=disp!==null?(disp>=0?'var(--teal)':'var(--red)'):'var(--text3)';
+    const aSCol=aS!==null?(aS>=0?'var(--purple)':'var(--red)'):'var(--text3)';
+    const aDCol=aD!==null?(aD>=0?'var(--amber)':'var(--red)'):'var(--text3)';
     h+=`<tr style="${isCur?'background:rgba(91,141,239,.06)':''}">
       <td style="font-weight:${isCur?600:400}">${MONTHS[i]}${isCur?' ←':''}</td>
-      <td style="color:${dispCol}">${disp!==null?M(fmtS(disp)):'—'}</td>
+      <td style="color:${dispCol}">${disp!==null?M(fmtSS(disp)):'—'}</td>
       ${cambioCelda(disp,prev.disp,'S')}
-      <td style="color:var(--purple)">${aS!==null?M(fmtS(aS)):'—'}</td>
+      <td style="color:${aSCol}">${aS!==null?M(fmtSS(aS)):'—'}</td>
       ${cambioCelda(aS,prev.aS,'S')}
-      <td style="color:var(--amber)">${aD!==null?M(fmtD(aD)):'—'}</td>
+      <td style="color:${aDCol}">${aD!==null?M(fmtDS(aD)):'—'}</td>
       ${cambioCelda(aD,prev.aD,'D')}
     </tr>`;
   }
@@ -19847,7 +19851,7 @@ function abrirSaludFinancieraDetalle(){
         <div style="font-size:10px;color:var(--text3);margin-top:2px">Ideal: menos del 30%. Usar más del 70% puede afectar tu score crediticio real.</div>
       </div>
       <div style="background:var(--bg3);border-radius:8px;padding:10px 12px">
-        <div style="display:flex;justify-content:space-between;font-size:12px"><span>Ahorro total</span><span style="font-weight:600">${M(fmtS(sf.ahorroTotalPEN))}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span>Ahorro total</span><span style="font-weight:600;color:${sf.ahorroTotalPEN>=0?'inherit':'var(--red)'}">${M(fmtSS(sf.ahorroTotalPEN))}</span></div>
         <div style="font-size:10px;color:var(--text3);margin-top:2px">Tener algo guardado, aunque sea poco, ayuda a cubrir imprevistos.</div>
       </div>
     </div>`;
@@ -22700,7 +22704,7 @@ function renderDashboard(){
     return s+(d.currency==='USD'?d.monto*r:d.monto);
   },0);
   setKpi('kpi-disponible', fmtDispDual(dispCur,getDisponible(curY,curM,'USD')||0), 'operativas · ' + MONTHS[curM], dispCur>=0?'var(--accent)':'var(--red)');
-  setKpi('kpi-ahorro', fmtTCMixed(aS, aD), 'cuentas de ahorro', 'var(--purple)');
+  setKpi('kpi-ahorro', fmtTCMixed(aS, aD), 'cuentas de ahorro', (aS<0||aD<0)?'var(--red)':'var(--purple)');
   // Sparklines de los últimos 6 meses — mismo patrón que la Proyección de
   // Cierre usa para su gráfico de tendencia (getDisponible por mes), pero
   // dibujado a mano con SVG en vez de Chart.js, para que quepa dentro de
@@ -23585,7 +23589,7 @@ function hgHtmlProyeccion(){
   const cabecera=`<div class="hg-box">
     <div style="font-size:11px;letter-spacing:.05em;color:var(--text3);text-transform:uppercase">Tus ahorros podrían cubrir (todos tus gastos)</div>
     <div style="font-family:var(--mono);font-size:40px;font-weight:700;color:${col(A.gen.meses)};margin:4px 0">${hgFmtMeses(A.gen.meses)}</div>
-    <div style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5">${A.gen.meses===null?'Aún no hay gastos de meses completos para calcular el promedio.':M(fmtS(A.gen.ahorro))+' de las cuentas elegidas ÷ '+M(fmtS(A.gen.gasto))+' de gasto mensual promedio (últimos '+A.gen.nMeses+' mes'+(A.gen.nMeses===1?'':'es')+' completos, con tarjetas)'}</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5">${A.gen.meses===null?'Aún no hay gastos de meses completos para calcular el promedio.':M(fmtSS(A.gen.ahorro))+' de las cuentas elegidas ÷ '+M(fmtS(A.gen.gasto))+' de gasto mensual promedio (últimos '+A.gen.nMeses+' mes'+(A.gen.nMeses===1?'':'es')+' completos, con tarjetas)'}</div>
     ${fila('Todos tus gastos',A.gen,M(fmtS(A.gen.gasto))+' al mes')}
     ${fila('Solo gastos esenciales',A.esen,M(fmtS(A.esen.gasto))+' al mes')}
     ${fila('Solo Hogar',A.hog,M(fmtS(A.hog.gasto))+' al mes (equivalente) · con las cuentas de “Solo Hogar”')}
@@ -25009,7 +25013,7 @@ function hrRenderFondo(){
   let ritmo=''; if(falta>0){ ritmo=neto>0?`A tu ritmo de ahorro (${M(fmtS(neto))}/mes) llegas en <b>${Math.ceil(falta/neto)} meses</b>.`:'Aún no registras ahorro mensual para estimar cuándo llegas.'; } else ritmo='🎉 Ya cubres tu meta.';
   el.innerHTML=`<div style="font-size:26px;font-weight:800;color:${col}">${meses.toFixed(1)} <span style="font-size:13px;font-weight:600;color:var(--text2)">meses de gastos cubiertos</span></div>
   <div style="margin:8px 0">${wxBarra(meses/meta*100,col)}</div>
-  ${wxFila('Ahorro total (dólares al TC de compra)',M(fmtS(ahorro)),'var(--text)')}${wxFila('Gasto mensual promedio (últimos 3 meses)',M(fmtS(gasto)),'var(--text)')}${wxFila('Meta ('+meta+' meses)',M(fmtS(objetivo)),'var(--text)')}${wxFila('Te falta',M(fmtS(falta)),falta>0?'var(--red)':'var(--green)')}
+  ${wxFila('Ahorro total (dólares al TC de compra)',M(fmtSS(ahorro)),ahorro>=0?'var(--text)':'var(--red)')}${wxFila('Gasto mensual promedio (últimos 3 meses)',M(fmtS(gasto)),'var(--text)')}${wxFila('Meta ('+meta+' meses)',M(fmtS(objetivo)),'var(--text)')}${wxFila('Te falta',M(fmtS(falta)),falta>0?'var(--red)':'var(--green)')}
   <div style="font-size:12px;color:var(--text2);margin-top:8px">${ritmo}</div>`;
 }
 function hrFondoMeta(v){ state.fondoEmergenciaMeses=Number(v)||6; saveState(); hrRenderFondo(); }
@@ -36340,6 +36344,18 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.85.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "🔴 \"Proyección de cierre\" (Finanzas): no tenía NI signo NI color — ahora muestra \"-\" y se pinta en rojo si es negativa.",
+   "🔴 \"Resumen Anual\": las columnas Ahorro Soles y Ahorro Dólares no tenían signo ni color (Disponible ya tenía color pero le faltaba el signo). Las 3 columnas ya respetan el \"-\" y se pintan en rojo si son negativas.",
+   "🔴 \"Total Ahorros\" (Finanzas): el color quedaba fijo (verde azulado/ámbar) sin importar el signo — ya cambia a rojo si es negativo.",
+   "🔴 \"Ahorro total\" en Salud Financiera: no tenía signo ni color.",
+   "🔴 Widget \"Ahorro total\" del Dashboard: ya mostraba el signo en el texto, pero el color quedaba morado fijo — ya cambia a rojo si alguna de las monedas es negativa.",
+   "🔴 Widget de Fondo de Emergencia / Aguante financiero: la cifra de \"Ahorro total\" en la descripción no tenía signo."
+  ]
+ },
  {
   "v": "v2.84.0",
   "fecha": "13/12/26",
