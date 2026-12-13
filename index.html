@@ -2625,8 +2625,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="card" style="padding:18px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">Desglose</div></div>
-    <div class="chart-wrap" style="height:180px"><canvas id="cierre-waterfall"></canvas></div>
-    <div id="cierre-desglose-lista" style="margin-top:12px"></div>
+    <div id="cierre-desglose-chips" style="display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;margin-top:2px"></div>
   </div>
 
   <div class="card" style="padding:18px;margin-bottom:14px">
@@ -2639,7 +2638,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="card" style="padding:18px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">Tendencia — últimos 6 meses vs. proyección</div></div>
-    <div class="chart-wrap" style="height:200px"><canvas id="cierre-tendencia"></canvas></div>
+    <div id="cierre-tendencia-chart" style="position:relative;height:150px;margin-top:4px"></div>
+    <div id="cierre-tendencia-ejes" style="display:flex;gap:4px;margin-top:4px"></div>
   </div>
 
   <!-- ══ Separador claro entre los 2 temas — para que no parezcan la misma sección ══ -->
@@ -5023,9 +5023,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.1';
-const APP_VERSION_DATE = '12/12/26 - 16:07'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧹 Se quitó del Dashboard la sección fija de "Accesos rápidos" (Nuevo movimiento, Presupuesto, Tarjetas, Proyección, Comparativo, Cargar histórico TC, Reportes) por no usarse. El acceso rápido configurable (⚙️, hasta 4 botones) arriba del Dashboard no se tocó.';
+const APP_VERSION = 'v2.81.0';
+const APP_VERSION_DATE = '12/12/26 - 19:46'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📈 Promovido desde beta: en Proyección → Proyección de cierre, "Desglose" ahora son tarjetas de flujo (Disponible › Ingresos › Gastos › Tarjetas = Cierre) en vez de un gráfico de cascada, y "Tendencia" es un gráfico de barras con línea de tendencia en vez de Chart.js — se ve igual en claro/oscuro y es más liviano.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -14677,35 +14677,25 @@ function renderCierreProyeccion(){
     vsEl.style.color=pct>=0?verde:rojo;
   } else { vsEl.textContent=''; }
 
-  // ── Desglose (cascada) ──
+  // ── Desglose (tarjetas de flujo) ──
   const acumIng=c.disponibleActual+c.ingPen;
   const acumGasto=acumIng-c.gastoPen;
-  if(cierreWaterfallChart){cierreWaterfallChart.destroy();cierreWaterfallChart=null;}
-  cierreWaterfallChart=new Chart(document.getElementById('cierre-waterfall'),{
-    type:'bar',
-    data:{
-      labels:['Disponible','+ Ingresos','− Gastos','− Tarjetas','= Cierre'],
-      datasets:[{
-        data:[[0,c.disponibleActual],[c.disponibleActual,acumIng],[acumGasto,acumIng],[c.proyeccionPen,acumGasto],[0,c.proyeccionPen]],
-        backgroundColor:[accent,verde,rojo,rojo,c.proyeccionPen>=0?verde:rojo],
-        borderRadius:4,
-      }]
-    },
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const[a,b]=ctx.raw;return 'S/ '+fmtN(Math.abs(b-a));}}}},
-      scales:{
-        y:{ticks:{color:tickColor,callback:v=>'S/ '+(v/1000).toFixed(1)+'k'},grid:{color:gridColor}},
-        x:{ticks:{color:tickColor,font:{size:10}},grid:{display:false}},
-      }
-    }
-  });
-  document.getElementById('cierre-desglose-lista').innerHTML=`
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>💰 Disponible actual</span><span class="money" style="font-weight:600">S/ ${M(fmtN(c.disponibleActual))}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➕ Ingresos pendientes</span><span class="money" style="font-weight:600;color:${verde}">+ S/ ${M(fmtN(c.ingPen))}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>➖ Gastos pendientes</span><span class="money" style="font-weight:600;color:${rojo}">− S/ ${M(fmtN(c.gastoPen))}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span>💳 Tarjetas a pagar</span><span class="money" style="font-weight:600;color:${rojo}">− S/ ${M(fmtN(c.tarjetaPen))}</span></div>
-  `;
+  const _cdfVal=v=>'S/ '+M(fmtN(Math.abs(v)));
+  const _cdfChip=(bg,bd,label,color,prefijo,valor)=>`<div style="background:${bg};border:1px solid ${bd};border-radius:12px;padding:10px 12px;flex:1 1 92px;min-width:92px">
+      <div style="font-size:10px;color:var(--text3);white-space:nowrap">${label}</div>
+      <div class="money" style="font-family:var(--mono);font-size:14px;font-weight:700;margin-top:4px;white-space:nowrap;color:${color}">${prefijo}${_cdfVal(valor)}</div>
+    </div>`;
+  const _cdfChev=s=>`<div style="align-self:center;color:var(--text3);font-size:14px;padding:0 2px">${s}</div>`;
+  document.getElementById('cierre-desglose-chips').innerHTML=
+    _cdfChip('var(--bg3)','var(--border2)','💰 Disponible','var(--text2)','',c.disponibleActual)
+    +_cdfChev('›')
+    +_cdfChip('var(--bg3)','var(--border2)','➕ Ingresos',verde,'+',c.ingPen)
+    +_cdfChev('›')
+    +_cdfChip('var(--bg3)','var(--border2)','➖ Gastos',rojo,'−',c.gastoPen)
+    +_cdfChev('›')
+    +_cdfChip('var(--bg3)','var(--border2)','💳 Tarjetas',rojo,'−',c.tarjetaPen)
+    +_cdfChev('=')
+    +_cdfChip('rgba(91,141,239,.1)','var(--accent)','🏁 Cierre',c.proyeccionPen>=0?verde:rojo,c.proyeccionPen<0?'−':'',c.proyeccionPen);
 
   // ── Detalle de lo pendiente (colapsable) ──
   const filas=[...c.detalle.map(d=>({
@@ -14731,19 +14721,48 @@ function renderCierreProyeccion(){
   labelsT.push(MONTHS_SHORT[hoy.getMonth()]+' (proy.)');
   dataT.push(+c.proyeccionPen.toFixed(2));
   coloresT.push(accent);
-  if(cierreTendenciaChart){cierreTendenciaChart.destroy();cierreTendenciaChart=null;}
-  cierreTendenciaChart=new Chart(document.getElementById('cierre-tendencia'),{
-    type:'bar',
-    data:{labels:labelsT,datasets:[{data:dataT,backgroundColor:coloresT,borderRadius:4}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>'S/ '+numFmtSigned(ctx.parsed.y,2)}}},
-      scales:{
-        y:{ticks:{color:tickColor,callback:v=>'S/ '+(v/1000).toFixed(1)+'k'},grid:{color:gridColor}},
-        x:{ticks:{color:tickColor},grid:{display:false}},
+  // ── Tendencia: barras + línea ──
+  {
+    const n=dataT.length;
+    const validos=dataT.filter(v=>v!==null);
+    const max=Math.max(0,...validos), min=Math.min(0,...validos);
+    const rango=(max-min)||1;
+    const yPct=v=>((max-v)/rango)*100;
+    let barsHtml='', lineaPts=[], segmentos=[];
+    for(let i=0;i<n;i++){
+      const v=dataT[i], esProy=i===n-1;
+      const colColor=esProy?accent:'var(--text3)';
+      if(v===null){
+        barsHtml+=`<div style="position:relative;flex:1;height:100%"></div>`;
+        if(lineaPts.length){segmentos.push(lineaPts);lineaPts=[];}
+        continue;
       }
+      const top=yPct(Math.max(v,0)), bottom=yPct(Math.min(v,0));
+      const cx=(i+0.5)/n*100;
+      lineaPts.push([cx,yPct(v)]);
+      barsHtml+=`<div style="position:relative;flex:1;height:100%">
+        <div style="position:absolute;left:22%;right:22%;top:${top}%;bottom:${100-bottom}%;background:${colColor};border-radius:3px 3px 0 0;${esProy?'box-shadow:0 0 0 1px rgba(91,141,239,.5)':''}"></div>
+        ${esProy?`<div style="position:absolute;left:0;right:0;bottom:${100-top}%;margin-bottom:4px;text-align:center;font-family:var(--mono);font-size:10px;font-weight:700;color:${accent}">S/ ${(v/1000).toFixed(1)}k</div>`:''}
+      </div>`;
     }
-  });
+    if(lineaPts.length) segmentos.push(lineaPts);
+    const svgLineas=segmentos.map(seg=>`<polyline points="${seg.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="var(--text3)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
+    const dots=segmentos.flat().map(([x,y],idx,arr)=>{
+      const esUltimo=idx===arr.length-1;
+      return `<div style="position:absolute;left:${x}%;top:${y}%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:${esUltimo?accent:'var(--text3)'};${esUltimo?'box-shadow:0 0 0 2px var(--bg2)':''}"></div>`;
+    }).join('');
+    const zeroPct=yPct(0);
+    document.getElementById('cierre-tendencia-chart').innerHTML=`
+      <div style="position:absolute;left:0;right:0;top:${zeroPct}%;height:1px;background:var(--border)"></div>
+      <div style="position:absolute;left:${(n-1)/n*100}%;top:0;bottom:0;border-left:1px dashed var(--border2)"></div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${svgLineas}</svg>
+      <div style="position:absolute;inset:0;display:flex;align-items:stretch">${barsHtml}</div>
+      ${dots}
+    `;
+    document.getElementById('cierre-tendencia-ejes').innerHTML=labelsT.map((l,i)=>
+      `<div style="flex:1;text-align:center;font-size:10px;color:${i===n-1?'var(--text2)':'var(--text3)'};font-weight:${i===n-1?600:400}">${l}</div>`
+    ).join('');
+  }
 }
 // Meta de ahorro editada a mano: se guarda en state y, al terminar de editar (onchange), en la nube.
 function setProjGoal(guardar){
@@ -36165,6 +36184,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.81.0",
+  "fecha": "12/12/26",
+  "cambios": [
+   "📈 En Proyección → Proyección de cierre: \"Desglose\" cambió de un gráfico de cascada (Chart.js) a tarjetas de flujo conectadas con ›  (Disponible › Ingresos › Gastos › Tarjetas = Cierre), y \"Tendencia — últimos 6 meses vs. proyección\" cambió de un gráfico de barras (Chart.js) a barras con línea de tendencia hechas en HTML/CSS, con el valor proyectado destacado sobre la última barra."
+  ]
+ },
  {
   "v": "v2.80.1",
   "fecha": "12/12/26",
