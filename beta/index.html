@@ -5104,8 +5104,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.20';
-const APP_VERSION_DATE = '13/12/26 - 13:58'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.21';
+const APP_VERSION_DATE = '13/12/26 - 14:15'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -21573,7 +21573,14 @@ function tcGlobalToggle(id){
 // mes» de Gastos (GS_MX_OPC), para que la tabla no crezca sin límite con el
 // paso de los años. Por defecto "todo" (el comportamiento de siempre) hasta
 // que se elija acotarlo; la elección se recuerda entre sesiones.
-const TC_GLOBAL_RANGO_OPC=[['anio','Este año'],['12','Últimos 12 meses'],['6','Últimos 6 meses'],['3','Últimos 3 meses'],['pasado','Año pasado'],['todo','Todo el historial'],['pendiente','Con pago pendiente']];
+// "Año pasado" fijo se reemplaza por una opción propia por cada año anterior
+// con datos (2025, 2024...) — así, cuando termine 2026, aparece un "2026"
+// propio en el selector en vez de depender de qué año sea "hoy".
+function tcGlobalRangoOpciones(aniosConDatos){
+  const anioActual=new Date().getFullYear();
+  const opcAnios=[...new Set(aniosConDatos||[])].filter(a=>a<anioActual).sort((a,b)=>b-a).map(a=>[`y${a}`,String(a)]);
+  return [['anio','Este año'],['12','Últimos 12 meses'],['6','Últimos 6 meses'],['3','Últimos 3 meses'],...opcAnios,['todo','Todo el historial'],['pendiente','Con pago pendiente']];
+}
 let tcGlobalRango='todo';
 try{ const v=localStorage.getItem('tc_global_rango_v1'); if(v) tcGlobalRango=v; }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
 function tcGlobalRangoSet(v){ tcGlobalRango=v; try{ localStorage.setItem('tc_global_rango_v1',v); }catch(e){} renderTCGlobal(); }
@@ -21602,7 +21609,8 @@ function tcGlobalMesEnRango(mk){
   const hoy=new Date(), y=hoy.getFullYear(), m=hoy.getMonth();
   const [my,mo]=mk.split('-').map(Number); // mo viene 1-indexado en la key
   if(tcGlobalRango==='anio') return my===y;
-  if(tcGlobalRango==='pasado') return my===y-1;
+  if(tcGlobalRango==='pasado') return my===y-1; // valor antiguo guardado en localStorage; ya no aparece en el selector
+  if(tcGlobalRango[0]==='y') return my===+tcGlobalRango.slice(1);
   if(tcGlobalRango==='12'||tcGlobalRango==='6'||tcGlobalRango==='3'){
     const n=+tcGlobalRango;
     const dif=(y-my)*12+(m-(mo-1));
@@ -21610,7 +21618,7 @@ function tcGlobalMesEnRango(mk){
   }
   return true;
 }
-function tcGlobalRenderFiltro(todas){
+function tcGlobalRenderFiltro(todas, aniosConDatos){
   const box=document.getElementById('tc-global-filtro');
   if(!box) return;
   tcGlobalSel=new Set([...tcGlobalSel].filter(id=>todas.some(t=>t.id===id)));
@@ -21621,14 +21629,17 @@ function tcGlobalRenderFiltro(todas){
   const hayRepos=(state.cuotasReposicion||[]).length>0;
   const vistaChip=(act,label,v)=>`<button type="button" onclick="tcGlobalVistaSet('${v}')" style="display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:11px;cursor:pointer;font-family:inherit;border:1px solid ${act?'var(--accent)':'var(--border)'};background:${act?'rgba(128,128,160,.18)':'transparent'};color:${act?'var(--text)':'var(--text3)'}">${label}</button>`;
   const vistaHtml=!hayRepos?'':('<span style="font-size:11px;color:var(--text3)">Ver:</span>'+vistaChip(tcGlobalVista==='total','Total','total')+vistaChip(tcGlobalVista==='mio','Mi deuda','mio')+vistaChip(tcGlobalVista==='reponen','A reponer','reponen'));
-  const rangoOpts=TC_GLOBAL_RANGO_OPC.map(([v,l])=>`<option value="${v}"${tcGlobalRango===v?' selected':''}>${l}</option>`).join('');
+  const rangoOpts=tcGlobalRangoOpciones(aniosConDatos).map(([v,l])=>`<option value="${v}"${tcGlobalRango===v?' selected':''}>${l}</option>`).join('');
   box.innerHTML=chipsHtml+`<span style="flex:1"></span>`+vistaHtml+`<span style="font-size:11px;color:var(--text3)">Periodo:</span><select id="tc-global-rango-sel" onchange="tcGlobalRangoSet(this.value)" aria-label="Periodo">${rangoOpts}</select>`;
 }
 function renderTCGlobal(){
   const tbody=document.getElementById('tc-global-tbody');
   if(!tbody) return;
   const todasTarjetas=state.tarjetas||[];
-  tcGlobalRenderFiltro(todasTarjetas);
+  // Años con datos (de todas las tarjetas, sin importar el filtro de chips) —
+  // alimenta las opciones de año específico del selector de Periodo.
+  const aniosConDatos=[...new Set(todasTarjetas.flatMap(t=>Object.keys(t.movs||{}).map(k=>+k.split('-')[0])))];
+  tcGlobalRenderFiltro(todasTarjetas, aniosConDatos);
   const tarjetas=tcGlobalSel.size?todasTarjetas.filter(t=>tcGlobalSel.has(t.id)):todasTarjetas;
   const _tt=document.getElementById('tc-global-title');
   const vistaSufijo=tcGlobalVista==='mio'?' (mi deuda)':(tcGlobalVista==='reponen'?' (a reponer)':'');
@@ -36627,6 +36638,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.21",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Resumen Global de Tarjetas → el filtro de \"Periodo\" ahora muestra un año específico (2025, 2024...) por cada año anterior con datos, en vez de un \"Año pasado\" fijo. Cuando termine el año en curso, aparecerá su propio año como opción."
+  ]
+ },
  {
   "v": "v2.80.20",
   "fecha": "13/12/26",
