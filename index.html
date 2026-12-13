@@ -5023,9 +5023,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.81.0';
-const APP_VERSION_DATE = '12/12/26 - 19:46'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📈 Promovido desde beta: en Proyección → Proyección de cierre, "Desglose" ahora son tarjetas de flujo (Disponible › Ingresos › Gastos › Tarjetas = Cierre) en vez de un gráfico de cascada, y "Tendencia" es un gráfico de barras con línea de tendencia en vez de Chart.js — se ve igual en claro/oscuro y es más liviano.';
+const APP_VERSION = 'v2.82.0';
+const APP_VERSION_DATE = '12/12/26 - 22:31'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Fix en "Mis Cuotas Activas": cuando vinculas "¿Alguien te repone esto?" a mitad de una compra (ej. ya vas en la cuota 9 de 36), el contador de reposición ahora muestra como máximo las cuotas que el vínculo realmente puede cubrir (ej. 0/27, no 0/36) — antes mostraba el total de la compra completa, lo que hacía parecer que el contador nunca iba a poder completarse.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -20224,8 +20224,15 @@ function renderMisCuotasActivas(){
     const pfRepo=repo?cuotasRepoPF(repo):null;
     let repoHtml;
     if(pfRepo){
+      // El vínculo puede crearse a mitad de la compra (ej. ya vas en la cuota
+      // 9/36) — en ese caso solo cubre las cuotas desde pfRepo.mesInicio en
+      // adelante, así que el máximo real de "repuestas" son esas, no el total
+      // de la compra (nunca va a llegar a cubrir las que ya pagaste antes de
+      // vincular). Se cuenta por fecha calendario real de cada cuota, igual
+      // que cuotaFueRepuesta, para que ambos conteos queden consistentes.
+      const elegibles=(g.cuotas||[]).filter(c=>c.fecha && (!pfRepo.mesInicio || c.fecha.slice(0,7)>=pfRepo.mesInicio)).length || g.totalCuotas;
       const repuestas=(g.cuotas||[]).filter(c=>cuotaFueRepuesta(c,pfRepo)).length;
-      repoHtml=`<span style="font-size:11px;color:var(--text2)">👤 ${escapeHtml(repo.persona)} repone · ${repuestas}/${g.totalCuotas} cuota(s)</span>
+      repoHtml=`<span style="font-size:11px;color:var(--text2)">👤 ${escapeHtml(repo.persona)} repone · ${repuestas}/${elegibles} cuota(s)</span>
         <button class="config-action-btn neutral" style="font-size:10.5px;padding:4px 10px" onclick="cuotasQuitarRepo('${g.grupoCuotaId}')">Quitar vínculo</button>`;
     } else {
       repoHtml=`<button class="config-action-btn neutral" style="font-size:10.5px;padding:4px 10px" onclick="cuotasCrearPFReposicion('${g.grupoCuotaId}')">💰 ¿Alguien te repone esto?</button>`;
@@ -36184,6 +36191,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.82.0",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🐛 Fix en \"Mis Cuotas Activas\": el contador \"X/Y cuota(s)\" de una reposición vinculada a mitad de la compra ahora usa como máximo las cuotas que el vínculo realmente cubre (desde el mes en que lo creaste en adelante), en vez del total de cuotas de la compra completa."
+  ]
+ },
  {
   "v": "v2.81.0",
   "fecha": "12/12/26",
