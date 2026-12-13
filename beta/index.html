@@ -693,8 +693,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .tc-grouped-stat{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
 .tc-grouped-stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
 .tc-grouped-stat-val{font-family:var(--mono);font-size:15px;font-weight:700;}
-.tc-grouped-stat-toggle{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);cursor:pointer;user-select:none;border-radius:6px;}
-.tc-grouped-stat-breakdown{margin-top:6px;display:flex;flex-direction:column;gap:4px;}
+.tc-grouped-stat-breakdown{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);flex-direction:column;gap:4px;}
 .tc-grouped-stat-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--text2);}
 .tc-grouped-stat-sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .tc-group-block{margin-bottom:14px;}
@@ -5077,9 +5076,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.10';
-const APP_VERSION_DATE = '12/12/26 - 23:23'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📊 Portado a beta: el resumen de 4 recuadros (Por cobrar, Por pagar, Pendientes, Vencidos) arriba de Pagos y Ingresos Frecuentes, en Deudas y Préstamos — ya estaba en producción (v2.83.0), beta no lo tenía.';
+const APP_VERSION = 'v2.80.11';
+const APP_VERSION_DATE = '12/12/26 - 23:25'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: el ▾ para expandir "Asume [persona] / Tu parte" ahora vive en el propio título "Pendiente este mes" (ya no es una fila aparte debajo del monto) — así, colapsado, ese recuadro queda exactamente del mismo alto que "Ya pagado", sin ninguna línea de más.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -19401,16 +19400,19 @@ function buildTCMovGroupedHtml(movs, cardCur){
   // recuadro no se vea desbalanceado contra "Ya pagado" cuando el usuario no
   // necesita ver el desglose en ese momento — se expande con un toque.
   const abierto=tcGroupedBreakdownAbierto();
+  // El toggle vive en el propio label "Pendiente este mes" (no en una fila
+  // aparte debajo del monto) — así, colapsado, el recuadro queda exactamente
+  // del mismo alto que "Ya pagado", sin ninguna línea extra.
+  const labelPendiente=hayAsumido
+    ? `<div class="tc-grouped-stat-label" id="tc-grouped-breakdown-cab" role="button" tabindex="0" aria-expanded="${abierto}" title="${abierto?'Contraer desglose':'Ver desglose: Asume '+personaLabel+' / Tu parte'}" onclick="toggleTCGroupedBreakdown()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTCGroupedBreakdown()}" style="cursor:pointer;user-select:none;display:flex;align-items:center;gap:4px">Pendiente este mes <span class="gs-chev${abierto?'':' c'}" id="tc-grouped-breakdown-chev" style="font-size:9px">▾</span></div>`
+    : `<div class="tc-grouped-stat-label">Pendiente este mes</div>`;
   const desgloseHtml=hayAsumido?`
-      <div class="tc-grouped-stat-toggle" id="tc-grouped-breakdown-cab" role="button" tabindex="0" aria-expanded="${abierto}" title="${abierto?'Contraer':'Expandir'}" onclick="toggleTCGroupedBreakdown()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTCGroupedBreakdown()}">
-        <span class="gs-chev${abierto?'':' c'}" id="tc-grouped-breakdown-chev">▾</span> ${personaLabel?`Asume ${personaLabel} / Tu parte`:'Desglose'}
-      </div>
       <div class="tc-grouped-stat-breakdown" id="tc-grouped-breakdown-body" style="display:${abierto?'flex':'none'}">
         <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">👤 Asume ${personaLabel}</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--purple)">${M(fmtTCMixed(asig.asume.pen,asig.asume.usd))}</span></div>
         <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">✅ Tu parte</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--text2)">${M(fmtTCMixed(asig.mio.pen,asig.mio.usd))}</span></div>
       </div>`:'';
   const html=`<div class="tc-grouped-stats">
-      <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Pendiente este mes</div><div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div>${desgloseHtml}</div>
+      <div class="tc-grouped-stat">${labelPendiente}<div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div>${desgloseHtml}</div>
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Ya pagado</div><div class="tc-grouped-stat-val" style="color:var(--green)">${M(fmtTCMixed(sumG.pen,sumG.usd))}</div></div>
     </div>
     ${tcGroupBlockHtml('Pendientes', pendientes, cardCur)}
@@ -36474,6 +36476,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.11",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: el ▾ para expandir el desglose \"Asume [persona] / Tu parte\" (Consumos → Agrupado) se movió al propio título \"Pendiente este mes\" — antes era una fila aparte con su propia línea separadora debajo del monto, lo que hacía que el recuadro se viera más alto que \"Ya pagado\" incluso colapsado. Ahora, colapsado, no hay ninguna fila ni línea de más: el recuadro queda del mismo alto que antes de que existiera este desglose."
+  ]
+ },
  {
   "v": "v2.80.10",
   "fecha": "12/12/26",
