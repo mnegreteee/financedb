@@ -5079,9 +5079,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.86.0';
-const APP_VERSION_DATE = '13/12/26 - 08:01'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✅ Nuevo en Tarjetas → Consumos: cada consumo vinculado (👤 reposición, ➖ descuento de pago frecuente, 🤝 cargo a deuda) ahora se pinta con un color distinto en las 3 vistas, igual que ya pasaba en la app de Nathy. Cada uno de los 3 colores se puede cambiar o apagar en Configuración → Apariencia.';
+const APP_VERSION = 'v2.87.0';
+const APP_VERSION_DATE = '13/12/26 - 12:10'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -21438,6 +21438,22 @@ const TC_GLOBAL_RANGO_OPC=[['anio','Este año'],['12','Últimos 12 meses'],['6',
 let tcGlobalRango='todo';
 try{ const v=localStorage.getItem('tc_global_rango_v1'); if(v) tcGlobalRango=v; }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
 function tcGlobalRangoSet(v){ tcGlobalRango=v; try{ localStorage.setItem('tc_global_rango_v1',v); }catch(e){} renderTCGlobal(); }
+// "Ver" del Resumen Global: Total (todo, como siempre) / Mi deuda (sin lo que
+// alguien te repone) / A reponer (solo lo que te reponen) — mismo criterio
+// binario por cuota que ya usa el desglose de reposición de Tarjetas
+// (cuotasRepoDe por grupoCuotaId): una cuota es toda tuya o toda repuesta,
+// nunca una mezcla de las dos.
+let tcGlobalVista='total';
+try{ const v=localStorage.getItem('tc_global_vista_v1'); if(v) tcGlobalVista=v; }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+function tcGlobalVistaSet(v){ tcGlobalVista=v; try{ localStorage.setItem('tc_global_vista_v1',v); }catch(e){} renderTCGlobal(); }
+function tcGlobalMovEsRepo(m){ return !!(m.grupoCuotaId && cuotasRepoDe(m.grupoCuotaId)); }
+// Aplica el "Ver" elegido a una lista de movs — la usan tanto el filtro de
+// mes "pendiente" como el cálculo por tarjeta, para que ambos coincidan
+// siempre (si no, "Meses con pendiente de pago" podía mostrar un mes en 0
+// cuando lo único pendiente era de la otra vista).
+function tcGlobalFiltrarVista(movs){
+  return tcGlobalVista==='total'?movs:movs.filter(m=>tcGlobalVista==='reponen'?tcGlobalMovEsRepo(m):!tcGlobalMovEsRepo(m));
+}
 // Decide si una clave de mes "yyyy-mm" entra en el periodo elegido. Los meses
 // futuros (cuotas ya programadas) solo quedan afuera con "Últimos N meses"
 // (que es estrictamente hacia atrás); con "Este año" / "Todo el historial"
@@ -21461,8 +21477,13 @@ function tcGlobalRenderFiltro(todas){
   tcGlobalSel=new Set([...tcGlobalSel].filter(id=>todas.some(t=>t.id===id)));
   const chip=(act,color,label,id)=>`<button type="button" onclick="tcGlobalToggle('${id}')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11px;cursor:pointer;font-family:inherit;border:1px solid ${act?(color||'var(--accent)'):'var(--border)'};background:${act?'rgba(128,128,160,.18)':'transparent'};color:${act?'var(--text)':'var(--text3)'}">${color?`<span style="width:8px;height:8px;border-radius:2px;background:${color};display:inline-block"></span>`:''}${label}</button>`;
   const chipsHtml=todas.length<2?'':('<span style="font-size:11px;color:var(--text3)">Filtrar:</span>'+chip(tcGlobalSel.size===0,'','Todas','__all__')+todas.map(t=>chip(tcGlobalSel.has(t.id),t.color||'#5b8def',escapeHtml(tcxTarjetaLabel(t)),t.id)).join(''));
+  // Solo se muestra si alguna vez se usó "¿Alguien te repone esto?" — si
+  // nunca hay nada que separar, no tiene sentido mostrar el selector.
+  const hayRepos=(state.cuotasReposicion||[]).length>0;
+  const vistaChip=(act,label,v)=>`<button type="button" onclick="tcGlobalVistaSet('${v}')" style="display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:11px;cursor:pointer;font-family:inherit;border:1px solid ${act?'var(--accent)':'var(--border)'};background:${act?'rgba(128,128,160,.18)':'transparent'};color:${act?'var(--text)':'var(--text3)'}">${label}</button>`;
+  const vistaHtml=!hayRepos?'':('<span style="font-size:11px;color:var(--text3)">Ver:</span>'+vistaChip(tcGlobalVista==='total','Total','total')+vistaChip(tcGlobalVista==='mio','Mi deuda','mio')+vistaChip(tcGlobalVista==='reponen','A reponer','reponen'));
   const rangoOpts=TC_GLOBAL_RANGO_OPC.map(([v,l])=>`<option value="${v}"${tcGlobalRango===v?' selected':''}>${l}</option>`).join('');
-  box.innerHTML=chipsHtml+`<span style="flex:1"></span><span style="font-size:11px;color:var(--text3)">Periodo:</span><select id="tc-global-rango-sel" onchange="tcGlobalRangoSet(this.value)" aria-label="Periodo">${rangoOpts}</select>`;
+  box.innerHTML=chipsHtml+`<span style="flex:1"></span>`+vistaHtml+`<span style="font-size:11px;color:var(--text3)">Periodo:</span><select id="tc-global-rango-sel" onchange="tcGlobalRangoSet(this.value)" aria-label="Periodo">${rangoOpts}</select>`;
 }
 function renderTCGlobal(){
   const tbody=document.getElementById('tc-global-tbody');
@@ -21471,7 +21492,8 @@ function renderTCGlobal(){
   tcGlobalRenderFiltro(todasTarjetas);
   const tarjetas=tcGlobalSel.size?todasTarjetas.filter(t=>tcGlobalSel.has(t.id)):todasTarjetas;
   const _tt=document.getElementById('tc-global-title');
-  if(_tt) _tt.textContent=tcGlobalSel.size?('Resumen — '+tarjetas.map(tcxTarjetaLabel).join(' + ')):'Resumen Global — Todas las Tarjetas';
+  const vistaSufijo=tcGlobalVista==='mio'?' (mi deuda)':(tcGlobalVista==='reponen'?' (a reponer)':'');
+  if(_tt) _tt.textContent=(tcGlobalSel.size?('Resumen — '+tarjetas.map(tcxTarjetaLabel).join(' + ')):'Resumen Global — Todas las Tarjetas')+vistaSufijo;
   if(!tarjetas.length){
     tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:16px;font-size:12px">Sin tarjetas registradas.</td></tr>';
     renderTCEvolutionChart([],[]);
@@ -21495,7 +21517,7 @@ function renderTCGlobal(){
   // "¿quedó algo sin pagar en este mes?" (incluye meses futuros con cuotas
   // ya programadas que aún no se pagan).
   const sortedMonths = tcGlobalRango==='pendiente'
-    ? allMonths.filter(mk=>tarjetas.some(t=>((t.movs&&t.movs[mk])||[]).some(m=>!m.pagado)))
+    ? allMonths.filter(mk=>tarjetas.some(t=>tcGlobalFiltrarVista((t.movs&&t.movs[mk])||[]).some(m=>!m.pagado)))
     : allMonths.filter(tcGlobalMesEnRango);
 
   if(!sortedMonths.length){
@@ -21519,7 +21541,9 @@ function renderTCGlobal(){
     const pcts=[];
     const porTarjeta={};
     tarjetas.forEach(t=>{
-      const movs=(t.movs&&t.movs[mk])||[];
+      // "Ver" elegido arriba de la tabla: Total (todo) / Mi deuda (sin lo que
+      // alguien te repone) / A reponer (solo eso) — ver tcGlobalFiltrarVista.
+      const movs=tcGlobalFiltrarVista((t.movs&&t.movs[mk])||[]);
       let dCard=0; // deuda de ESTA tarjeta convertida a soles, solo para el % de la barra
       movs.forEach(m=>{
         const cur=m.currency||t.currency||'PEN';
@@ -36463,6 +36487,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.87.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Resumen Global de Tarjetas: nuevo filtro \"Ver\" con 3 opciones — Total (como siempre), Mi deuda (sin contar lo que alguien te repone) y A reponer (solo esa parte) — junto al filtro de tarjeta y el de periodo. Solo aparece si alguna vez usaste \"¿Alguien te repone esto?\" en alguna cuota.",
+   "✅ El filtro de periodo \"Meses con pendiente de pago\" ahora respeta el \"Ver\" elegido, para no listar meses en S/ 0.00 cuando lo único pendiente ese mes pertenecía a la otra vista."
+  ]
+ },
  {
   "v": "v2.86.0",
   "fecha": "13/12/26",
