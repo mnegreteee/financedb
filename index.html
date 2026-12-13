@@ -1841,6 +1841,30 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
             </div>
           </div>
           <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Color: cuotas que te reponen <span style="font-size:13px">👤</span><small>Pinta todo el consumo cuando vinculaste "¿Alguien te repone esto?" en Mis Cuotas Activas</small></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <input type="color" id="cfg-tc-tint-repo" value="#a78bfa" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setTCTintColor('repo',this.value)" title="Elegir color">
+              <button class="config-action-btn neutral" onclick="resetTCTintColor('repo')">↺ Restablecer</button>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);margin-left:4px;cursor:pointer"><input type="checkbox" id="cfg-tc-tint-on-repo" checked style="width:auto" onchange="setTCTintEnabled('repo',this.checked)"> Pintar este tipo</label>
+            </div>
+          </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Color: descuento de pago frecuente <span style="font-size:13px">➖</span><small>Pinta todo el consumo cuando lo vinculaste a "¿Descontar este gasto de un pago frecuente?"</small></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <input type="color" id="cfg-tc-tint-pf" value="#2dd4bf" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setTCTintColor('pf',this.value)" title="Elegir color">
+              <button class="config-action-btn neutral" onclick="resetTCTintColor('pf')">↺ Restablecer</button>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);margin-left:4px;cursor:pointer"><input type="checkbox" id="cfg-tc-tint-on-pf" checked style="width:auto" onchange="setTCTintEnabled('pf',this.checked)"> Pintar este tipo</label>
+            </div>
+          </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div class="config-row-label">Color: cargo a deuda de una persona <span style="font-size:13px">🤝</span><small>Pinta todo el consumo cuando lo vinculaste a "¿Cargar a la deuda de una persona?"</small></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <input type="color" id="cfg-tc-tint-deuda" value="#f472b6" style="width:34px;height:30px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer" onchange="setTCTintColor('deuda',this.value)" title="Elegir color">
+              <button class="config-action-btn neutral" onclick="resetTCTintColor('deuda')">↺ Restablecer</button>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);margin-left:4px;cursor:pointer"><input type="checkbox" id="cfg-tc-tint-on-deuda" checked style="width:auto" onchange="setTCTintEnabled('deuda',this.checked)"> Pintar este tipo</label>
+            </div>
+          </div>
+          <div class="config-row" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="config-row-label">Cursor del mouse<small>Solo se nota en computadoras con mouse — en el celular no hay puntero que cambiar</small></div>
             <select id="cfg-cursor-tipo" onchange="setCursorTipo(this.value)" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);width:100%;min-width:0;box-sizing:border-box">
               <option value="normal">Normal (el de siempre)</option>
@@ -5055,9 +5079,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.85.0';
-const APP_VERSION_DATE = '13/12/26 - 01:16'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔴 Auditoría de signos en TODOS los lugares donde se muestra Disponible/Ahorro: 6 fixes más — "Proyección de cierre" de Finanzas (no tenía signo NI color), "Resumen Anual" (columnas Ahorro Soles/Dólares sin signo ni color), "Total Ahorros" de Finanzas, "Ahorro total" de Salud Financiera, el widget "Ahorro total" del Dashboard (el color no cambiaba a rojo) y el widget de Fondo de Emergencia/Aguante financiero.';
+const APP_VERSION = 'v2.86.0';
+const APP_VERSION_DATE = '13/12/26 - 08:01'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✅ Nuevo en Tarjetas → Consumos: cada consumo vinculado (👤 reposición, ➖ descuento de pago frecuente, 🤝 cargo a deuda) ahora se pinta con un color distinto en las 3 vistas, igual que ya pasaba en la app de Nathy. Cada uno de los 3 colores se puede cambiar o apagar en Configuración → Apariencia.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7716,6 +7740,97 @@ function resetChatIAColor(){
   try{ localStorage.removeItem('miguel_mf_chatia_color'); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
   aplicarChatIAColor();
   toast('Color restablecido');
+}
+
+// ── Colores de "consumo vinculado" en Tarjetas (Config → Apariencia) ──
+// Tres mecanismos de vínculo totalmente independientes entre sí, cada uno con
+// su propio color configurable: (1) "repo" = cuotasReposicion, es decir
+// "¿Alguien te repone esto?" en Mis Cuotas Activas; (2) "pf" = descuento de un
+// Pago Frecuente ("¿Descontar este gasto de un pago frecuente?"); (3) "deuda"
+// = cargo a la deuda de una persona ("¿Cargar a la deuda de una persona?").
+const TC_TINT_DEFAULTS={repo:'#a78bfa', pf:'#2dd4bf', deuda:'#f472b6'};
+function getTCTintColor(tipo){
+  try{ return localStorage.getItem('miguel_mf_tc_tint_'+tipo) || TC_TINT_DEFAULTS[tipo]; }catch(e){ return TC_TINT_DEFAULTS[tipo]; }
+}
+function setTCTintColor(tipo, hex){
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  try{ localStorage.setItem('miguel_mf_tc_tint_'+tipo, hex); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  if(document.getElementById('page-tarjetas').classList.contains('active') && currentTCId) renderTCDetail();
+  toast('Color actualizado');
+}
+function resetTCTintColor(tipo){
+  try{ localStorage.removeItem('miguel_mf_tc_tint_'+tipo); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  const picker=document.getElementById('cfg-tc-tint-'+tipo);
+  if(picker) picker.value=TC_TINT_DEFAULTS[tipo];
+  if(document.getElementById('page-tarjetas').classList.contains('active') && currentTCId) renderTCDetail();
+  toast('Color restablecido');
+}
+// Activado por defecto (ausencia de la llave = sí pintar) — permite apagar el
+// pintado de cualquiera de los 3 tipos por separado, sin perder el color
+// elegido (queda guardado, listo para cuando se vuelva a activar).
+function getTCTintEnabled(tipo){
+  try{ return localStorage.getItem('miguel_mf_tc_tint_on_'+tipo)!=='0'; }catch(e){ return true; }
+}
+function setTCTintEnabled(tipo, on){
+  try{ localStorage.setItem('miguel_mf_tc_tint_on_'+tipo, on?'1':'0'); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  if(document.getElementById('page-tarjetas').classList.contains('active') && currentTCId) renderTCDetail();
+  toast(on?'Pintado activado':'Pintado desactivado');
+}
+function aplicarTCTintColors(){
+  ['repo','pf','deuda'].forEach(tipo=>{
+    const picker=document.getElementById('cfg-tc-tint-'+tipo);
+    if(picker) picker.value=getTCTintColor(tipo);
+    const onCb=document.getElementById('cfg-tc-tint-on-'+tipo);
+    if(onCb) onCb.checked=getTCTintEnabled(tipo);
+  });
+}
+// Dentro de una compra a cuotas, el vínculo con un Pago Frecuente o con una
+// deuda se guarda SOLO en la cuota 1 (ver aplicarDescuentoPF/saveTCMov), pero
+// cubre la compra completa — así que para pintar cualquier cuota de esa
+// compra hay que encontrar el id de su cuota 1, en cualquier mes de la
+// tarjeta (no solo el mes que se está mirando).
+function grupoCuotaPrimerCuotaId(tarjeta, grupoCuotaId){
+  if(!tarjeta || !tarjeta.movs || !grupoCuotaId) return null;
+  for(const mk in tarjeta.movs){
+    const hit=(tarjeta.movs[mk]||[]).find(mv=>mv.grupoCuotaId===grupoCuotaId && mv.cuotaNumero===1);
+    if(hit) return hit.id;
+  }
+  return null;
+}
+// Determina si un consumo de tarjeta está vinculado por alguno de los 3
+// mecanismos y con qué color/nombre pintarlo. Prioridad si coincide más de
+// uno (son independientes, nada impide tener dos a la vez): reposición >
+// deuda > descuento de PF.
+function tcMovVinculoTint(m){
+  if(m.grupoCuotaId){
+    const repo=cuotasRepoDe(m.grupoCuotaId);
+    if(repo && getTCTintEnabled('repo')) return {tipo:'repo', color:getTCTintColor('repo'), nombre:repo.persona};
+  }
+  const tarjeta=getTarjeta(currentTCId);
+  const origenId=m.grupoCuotaId?(grupoCuotaPrimerCuotaId(tarjeta, m.grupoCuotaId)||m.id):m.id;
+  const vinc=vinculosPorOrigenWeb(origenId);
+  if(vinc.deudaId && getTCTintEnabled('deuda')){
+    const d=(state.deudas||[]).find(x=>x.id===vinc.deudaId);
+    return {tipo:'deuda', color:getTCTintColor('deuda'), nombre:d?d.nombre:''};
+  }
+  if(vinc.pfId && getTCTintEnabled('pf')){
+    const pf=(state.pagosFrecuentes||[]).find(p=>p.id===vinc.pfId);
+    return {tipo:'pf', color:getTCTintColor('pf'), nombre:pf?pf.nombre:''};
+  }
+  return null;
+}
+function tcVinculoTintBg(vinc){
+  if(!vinc) return '';
+  const rgb=hexToRgb(vinc.color);
+  return `rgba(${rgb.r},${rgb.g},${rgb.b},0.16)`;
+}
+// El badge de 👤 (reposición) ya existe — ver tcCuotaRepoBadgeHtml. Este es
+// solo para los otros dos tipos, que antes no tenían ningún indicador visual.
+function tcVinculoBadgeHtml(vinc){
+  if(!vinc || vinc.tipo==='repo') return '';
+  if(vinc.tipo==='deuda') return ` <span title="Cargado a la deuda de ${escapeHtml(vinc.nombre||'alguien')}" style="font-size:11px;cursor:help">🤝</span>`;
+  if(vinc.tipo==='pf') return ` <span title="Descontando de: ${escapeHtml(vinc.nombre||'un pago frecuente')}" style="font-size:11px;cursor:help">➖</span>`;
+  return '';
 }
 
 // ── Personalización del cursor y del ícono de instalación ───────────────────
@@ -10387,6 +10502,7 @@ function render(){
   try{ actualizarNavScrollHint(); }catch(e){ console.warn('Aviso de scroll del menú omitido:', e&&e.message); }
   aplicarChatIAIcono(); // sincroniza el ícono del botón flotante del chat con lo elegido en Config → Apariencia
   aplicarChatIAColor(); // sincroniza el color del botón flotante del chat con lo elegido en Config → Apariencia
+  try{ aplicarTCTintColors(); }catch(e){ console.warn('Colores de vínculo (Tarjetas) omitidos:', e&&e.message); }
   // Las siguientes son específicas de la página Finanzas — evita recalcularlas
   // (incl. la tabla anual, que reconstruye saldos de los 12 meses) cuando el
   // usuario está viendo otra página, donde ese trabajo sería invisible.
@@ -19193,9 +19309,10 @@ function tcCuotaRepoBadgeHtml(m){
 function tcMovTableRow(m, cardCur){
   const mCur=m.currency||cardCur;
   const mFmt=tcMovAmountFmt(m,cardCur);
-  return `<tr class="${m.pagado?'paid-row':''}" id="tc-row-${m.id}">
+  const vinc=tcMovVinculoTint(m);
+  return `<tr class="${m.pagado?'paid-row':''}" id="tc-row-${m.id}"${vinc?` style="background:${tcVinculoTintBg(vinc)}"`:''}>
     <td><input type="checkbox" class="tc-check tc-sel-cb" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()"></td>
-    <td>${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</td>
+    <td>${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}${tcVinculoBadgeHtml(vinc)}</td>
     <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${fmtFechaDDMMYYYY(m.fecha)}${m.hora?`<br><span style="color:var(--text3);font-size:10px">${m.hora}</span>`:''}</td>
     <td style="font-size:11px;color:${m.cat?'var(--text2)':'var(--text3)'}">${m.cat||'Sin categoría'}${ubicPinCatHtml('tc',m.id,m.ubicacion)}${m.monto>0?horasVidaPillHtml(m,gsPen(m.monto,mCur)):''}</td>
     <td><input type="checkbox" class="tc-paid-check" ${m.pagado?'checked':''} onchange="toggleTCPaid('${m.id}',this.checked,this)" title="Marcar como pagado">${m.metodoPago==='puntos'?'<span title="Pagado con puntos" style="font-size:11px;margin-left:3px">🎁</span>':''}</td>
@@ -19219,10 +19336,12 @@ function tcMovCardHtml(m, cardCur){
   const mFmt=tcMovAmountFmt(m,cardCur);
   const mCur=m.currency||cardCur;
   const catColor=tcCatColor(m.cat);
-  return `<div class="tc-mov-card ${m.pagado?'paid-row':''}" id="tc-row-${m.id}" style="--catcolor:${catColor}">
+  const vinc=tcMovVinculoTint(m);
+  const tintStyle=vinc?`;background:${tcVinculoTintBg(vinc)}`:'';
+  return `<div class="tc-mov-card ${m.pagado?'paid-row':''}" id="tc-row-${m.id}" style="--catcolor:${catColor}${tintStyle}">
     <input type="checkbox" class="tc-check tc-sel-cb" id="tc-cb-${m.id}" data-id="${m.id}" data-monto="${m.monto}" data-currency="${mCur}" onchange="onTCSelChange()">
     <div class="tc-mov-card-body" onclick="document.getElementById('tc-cb-${m.id}').click()">
-      <div class="tc-mov-card-desc">${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}</div>
+      <div class="tc-mov-card-desc">${escapeHtml(m.desc)}${m.note?` <span title="${escapeHtml(m.note)}" style="font-size:11px;cursor:help">📝</span>`:''}${m.paisCode?` <span title="${escapeHtml(m.pais||'')}">${codigoPaisAEmoji(m.paisCode)}</span>`:''}${tcCuotaRepoBadgeHtml(m)}${tcVinculoBadgeHtml(vinc)}</div>
       <div class="tc-mov-card-meta">
         <span>${fmtFechaDDMMYYYY(m.fecha)}${m.hora?' · '+m.hora:''}</span>
         <span class="tc-mov-pill">${m.cat||'Sin categoría'}</span>${ubicPinCatHtml('tc',m.id,m.ubicacion)}
@@ -36344,6 +36463,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.86.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Tarjetas → Consumos: un consumo vinculado por \"¿Alguien te repone esto?\" (👤), \"¿Descontar este gasto de un pago frecuente?\" (➖) o \"¿Cargar a la deuda de una persona?\" (🤝) ahora se pinta de un color distinto en las 3 vistas (Tabla, Tarjetas y Agrupado), para verlo de un vistazo sin entrar a revisar cada consumo — esta función ya existía en la app de Nathy.",
+   "✅ Cada uno de los 3 colores se puede personalizar o restablecer en Configuración → Apariencia, y además apagar individualmente con la casilla \"Pintar este tipo\" sin perder el color elegido."
+  ]
+ },
  {
   "v": "v2.85.0",
   "fecha": "13/12/26",
