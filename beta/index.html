@@ -1077,6 +1077,12 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .deuda-sum-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:4px;}
 .deuda-sum-val{font-family:var(--mono);font-size:20px;font-weight:500;}
 @media(max-width:600px){.deuda-grid{grid-template-columns:1fr;}.deuda-summary{grid-template-columns:1fr 1fr;}}
+.pf-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+.pf-sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;border-top:2px solid var(--border2);}
+.pf-sum-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:4px;}
+.pf-sum-val{font-family:var(--mono);font-size:19px;font-weight:500;line-height:1.2;}
+.pf-sum-sub{font-size:10.5px;color:var(--text3);margin-top:4px;}
+@media(max-width:700px){.pf-summary{grid-template-columns:1fr 1fr;}}
 
 
 /* ══ COMBUSTIBLE ══ */
@@ -4272,6 +4278,29 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <div class="card" style="padding:16px;margin-bottom:18px" id="ins-deudas"></div>
+  <!-- Resumen de Pagos y Ingresos Frecuentes -->
+  <div class="pf-summary" id="pf-resumen-cards">
+    <div class="pf-sum-card" style="border-top-color:var(--green)">
+      <div class="pf-sum-label">💰 Por cobrar</div>
+      <div class="pf-sum-val" id="pf-sum-cobrar-val" style="color:var(--green)">S/ 0.00</div>
+      <div class="pf-sum-sub" id="pf-sum-cobrar-sub">Sin ingresos pendientes</div>
+    </div>
+    <div class="pf-sum-card" style="border-top-color:var(--red)">
+      <div class="pf-sum-label">💸 Por pagar</div>
+      <div class="pf-sum-val" id="pf-sum-pagar-val" style="color:var(--red)">S/ 0.00</div>
+      <div class="pf-sum-sub" id="pf-sum-pagar-sub">Sin gastos pendientes</div>
+    </div>
+    <div class="pf-sum-card" style="border-top-color:var(--amber)">
+      <div class="pf-sum-label">⏳ Pendientes</div>
+      <div class="pf-sum-val" id="pf-sum-pend-val" style="color:var(--amber)">0</div>
+      <div class="pf-sum-sub" id="pf-sum-pend-sub">de 0 movimientos de este mes</div>
+    </div>
+    <div class="pf-sum-card" style="border-top-color:var(--red)">
+      <div class="pf-sum-label">🔴 Vencidos</div>
+      <div class="pf-sum-val" id="pf-sum-venc-val" style="color:var(--red)">0</div>
+      <div class="pf-sum-sub" id="pf-sum-venc-sub">Ninguno vencido</div>
+    </div>
+  </div>
   <!-- Pagos Frecuentes -->
   <div class="card" style="padding:18px;margin-bottom:22px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -5048,9 +5077,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.9';
-const APP_VERSION_DATE = '12/12/26 - 23:20'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🧪 SOLO BETA: en Consumos → Agrupado, el desglose "Asume [persona] / Tu parte" dentro de "Pendiente este mes" ahora se puede contraer/expandir con un toque (empieza contraído, para que ese recuadro no se vea desbalanceado frente a "Ya pagado" cuando no lo necesitas ver). Se recuerda tu preferencia para la próxima vez.';
+const APP_VERSION = 'v2.80.10';
+const APP_VERSION_DATE = '12/12/26 - 23:23'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📊 Portado a beta: el resumen de 4 recuadros (Por cobrar, Por pagar, Pendientes, Vencidos) arriba de Pagos y Ingresos Frecuentes, en Deudas y Préstamos — ya estaba en producción (v2.83.0), beta no lo tenía.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -26404,6 +26433,113 @@ function renderPagosFrecuentes(){
       ${descuentosDetalle}
     </div>`;
   }).join('');
+  try{ renderPFResumenCards(); }catch(e){ console.warn('Resumen de Pagos Frecuentes omitido:', e&&e.message); }
+}
+// ── Resumen de Pagos y Ingresos Frecuentes (recuadros arriba de la lista) ──
+// Independiente de si estás viendo "Ocultos" o no: siempre resume los pagos
+// e ingresos ACTIVOS (no ocultos). Re-deriva el mismo estado por pago que ya
+// calcula renderPagosFrecuentes (periodo correspondiente, si ya se registró,
+// si terminó con huecos, si venció su fecha/día límite) en una pasada aparte
+// — así este resumen no depende de tocar esa función ni de qué vista esté
+// mostrando ahora mismo la lista principal.
+function renderPFResumenCards(){
+  const elCobrarVal=document.getElementById('pf-sum-cobrar-val'), elCobrarSub=document.getElementById('pf-sum-cobrar-sub');
+  const elPagarVal=document.getElementById('pf-sum-pagar-val'), elPagarSub=document.getElementById('pf-sum-pagar-sub');
+  const elPendVal=document.getElementById('pf-sum-pend-val'), elPendSub=document.getElementById('pf-sum-pend-sub');
+  const elVencVal=document.getElementById('pf-sum-venc-val'), elVencSub=document.getElementById('pf-sum-venc-sub');
+  if(!elCobrarVal) return; // esta sección no está en esta página (no debería pasar, pero por las dudas)
+
+  const activos=(state.pagosFrecuentes||[]).filter(p=>!p.oculto);
+  const mk=mesActualKey();
+  const hoyPF=new Date();
+
+  let totalActivos=0, totalPendientes=0, totalVencidos=0;
+  let porCobrar={PEN:0,USD:0}, nIngConMonto=0, nIngVariable=0;
+  let porPagar={PEN:0,USD:0}, nGasConMonto=0, nGasVariable=0;
+  let vencidoEjemplo=null;
+
+  activos.forEach(pf=>{
+    const esIngreso=pf.tipo==='ingreso';
+    const esAnual=pf.frecuencia==='anual';
+    const esSemestral=pf.frecuencia==='semestral';
+    let periodoKey, proximaFecha=null;
+    if(esAnual){ proximaFecha=getPFProximaFechaAnual(pf); periodoKey=proximaFecha?String(proximaFecha.getFullYear()):null; }
+    else if(esSemestral){ const ps=getPFProximoPeriodoSemestral(pf); periodoKey=ps?ps.mk:null; }
+    else { periodoKey=mk; }
+    const yaPagado=periodoKey && pf.pagosRegistrados && pf.pagosRegistrados[periodoKey];
+    const finalizado=!pfActivoEnMes(pf, hoyPF.getFullYear(), hoyPF.getMonth());
+    const vencidoPorHuecos=finalizado && pfMesesSinRegistrar(pf).length>0;
+
+    totalActivos++;
+
+    // ¿Corresponde registrar algo de este pago/ingreso AHORA (este mes/ciclo)?
+    let pendiente=false;
+    if(finalizado){ pendiente=false; }
+    else if(esSemestral){
+      const mesNumS=parseInt(mk.split('-')[1],10);
+      pendiente=(pf.meses||[]).includes(mesNumS) && !yaPagado;
+    } else {
+      pendiente=!yaPagado;
+    }
+    if(!pendiente && !vencidoPorHuecos) return; // ya registrado, no corresponde, o no activo todavía
+
+    totalPendientes++;
+
+    // ¿Ya venció la fecha/día límite sin registrarse? (no aplica a semestral:
+    // si está "pendiente" es porque el mes corresponde, no hay fecha límite propia)
+    let vencido=vencidoPorHuecos;
+    if(!vencido && esAnual && proximaFecha){
+      const hoy0=new Date(); hoy0.setHours(0,0,0,0);
+      if(Math.round((proximaFecha-hoy0)/(1000*60*60*24))<0) vencido=true;
+    } else if(!vencido && !esAnual && !esSemestral && pf.diaPago){
+      const hoyDp=new Date(); hoyDp.setHours(0,0,0,0);
+      const diasEnMes=new Date(hoyDp.getFullYear(),hoyDp.getMonth()+1,0).getDate();
+      const fechaLimite=new Date(hoyDp.getFullYear(),hoyDp.getMonth(),pfDiaLimite(pf.diaPago,diasEnMes));
+      if(Math.round((fechaLimite-hoyDp)/(1000*60*60*24))<0) vencido=true;
+    }
+    if(vencido){ totalVencidos++; if(!vencidoEjemplo) vencidoEjemplo=pf.nombre; }
+
+    // Monto: solo suma si es determinable (fijo, o base+descuentos ya con el
+    // descuento aplicado) — un monto "Variable" (ej. Sueldo) no tiene un
+    // número hasta que lo registras, así que no se suma, solo se cuenta.
+    let montoNum=null;
+    if(pf.tipoMonto==='fijo') montoNum=Number(pf.montoFijo)||0;
+    else if(pf.tipoMonto==='base_descuentos'){
+      const pend=(pf.descuentosPendientes||[]).reduce((s,d)=>s+d.monto,0);
+      montoNum=Math.max(0,(Number(pf.montoFijo)||0)-pend);
+    }
+    const cur=pf.currency==='USD'?'USD':'PEN';
+    if(esIngreso){
+      if(montoNum!==null){ porCobrar[cur]+=montoNum; nIngConMonto++; } else nIngVariable++;
+    } else {
+      if(montoNum!==null){ porPagar[cur]+=montoNum; nGasConMonto++; } else nGasVariable++;
+    }
+  });
+
+  const fmtMix=(obj)=>{
+    const partes=[];
+    if(obj.PEN>0.005 || (obj.USD<=0.005)) partes.push('S/ '+numFmtSigned(obj.PEN,2));
+    if(obj.USD>0.005) partes.push('$ '+numFmtSigned(obj.USD,2));
+    return partes.join(' + ');
+  };
+
+  elCobrarVal.innerHTML=fmtMix(porCobrar);
+  elCobrarSub.textContent = nIngConMonto===0 && nIngVariable===0
+    ? 'Sin ingresos pendientes'
+    : (nIngConMonto+' ingreso'+(nIngConMonto===1?'':'s')+' pendiente'+(nIngConMonto===1?'':'s')+(nIngVariable>0?' · '+nIngVariable+' variable'+(nIngVariable===1?'':'s')+' sin monto fijo':''));
+
+  elPagarVal.innerHTML=fmtMix(porPagar);
+  elPagarSub.textContent = nGasConMonto===0 && nGasVariable===0
+    ? 'Sin gastos pendientes'
+    : (nGasConMonto+' gasto'+(nGasConMonto===1?'':'s')+' pendiente'+(nGasConMonto===1?'':'s')+(nGasVariable>0?' · '+nGasVariable+' variable'+(nGasVariable===1?'':'s')+' sin monto fijo':''));
+
+  elPendVal.textContent=totalPendientes;
+  elPendSub.textContent='de '+totalActivos+' movimiento'+(totalActivos===1?'':'s')+' de este mes';
+
+  elVencVal.textContent=totalVencidos;
+  elVencSub.textContent = totalVencidos===0
+    ? 'Ninguno vencido'
+    : (totalVencidos===1 ? vencidoEjemplo : totalVencidos+' vencidos, el más antiguo: '+vencidoEjemplo);
 }
 
 // Acción principal: registrar el pago/ingreso de este mes. Si el monto es
@@ -36338,6 +36474,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.10",
+  "fecha": "12/12/26",
+  "cambios": [
+   "📊 Portado a beta desde producción: resumen de 4 recuadros (💰 Por cobrar, 💸 Por pagar, ⏳ Pendientes, 🔴 Vencidos) arriba de \"Pagos y Ingresos Frecuentes\" en Deudas y Préstamos. Este ya estaba en producción (v2.83.0) pero no se había portado a beta todavía. Los montos \"Variable\" se cuentan como pendientes pero no se suman al total (se aclara en el texto chico de cada recuadro)."
+  ]
+ },
  {
   "v": "v2.80.9",
   "fecha": "12/12/26",
