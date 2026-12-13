@@ -5055,9 +5055,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.83.0';
-const APP_VERSION_DATE = '12/12/26 - 22:53'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📊 Nuevo resumen arriba de "Pagos y Ingresos Frecuentes": 4 recuadros con cuánto te deben (Por cobrar), cuánto debes (Por pagar), cuántos movimientos faltan por registrar este mes (Pendientes) y cuántos ya vencieron sin registrarse (Vencidos). Los montos "Variable" (Sueldo, Gratificación, etc.) se cuentan como pendientes pero no se suman al total, ya que no tienen un número fijo hasta que los registras.';
+const APP_VERSION = 'v2.84.0';
+const APP_VERSION_DATE = '13/12/26 - 01:03'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📅 "Resumen Global" de tarjetas: nuevo periodo "Meses con pendiente de pago" en el filtro — muestra solo los meses donde quedó algo sin pagar. 🔴 3 fixes de signo en el Dashboard: Proyección de cierre, Resumen del Año y Patrimonio en modo oculto no mostraban el "-" cuando el valor era negativo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -21311,7 +21311,7 @@ function tcGlobalToggle(id){
 // mes» de Gastos (GS_MX_OPC), para que la tabla no crezca sin límite con el
 // paso de los años. Por defecto "todo" (el comportamiento de siempre) hasta
 // que se elija acotarlo; la elección se recuerda entre sesiones.
-const TC_GLOBAL_RANGO_OPC=[['anio','Este año'],['12','Últimos 12 meses'],['6','Últimos 6 meses'],['3','Últimos 3 meses'],['pasado','Año pasado'],['todo','Todo el historial']];
+const TC_GLOBAL_RANGO_OPC=[['anio','Este año'],['12','Últimos 12 meses'],['6','Últimos 6 meses'],['3','Últimos 3 meses'],['pasado','Año pasado'],['todo','Todo el historial'],['pendiente','Meses con pendiente de pago']];
 let tcGlobalRango='todo';
 try{ const v=localStorage.getItem('tc_global_rango_v1'); if(v) tcGlobalRango=v; }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
 function tcGlobalRangoSet(v){ tcGlobalRango=v; try{ localStorage.setItem('tc_global_rango_v1',v); }catch(e){} renderTCGlobal(); }
@@ -21367,8 +21367,13 @@ function renderTCGlobal(){
   }
 
   // Acota a los meses del periodo elegido (filtro arriba de la tabla) — sin
-  // esto, la tabla crece sin límite mes tras mes, año tras año.
-  const sortedMonths=allMonths.filter(tcGlobalMesEnRango);
+  // esto, la tabla crece sin límite mes tras mes, año tras año. El modo
+  // "pendiente" es distinto a los demás: no es una ventana de fechas, sino
+  // "¿quedó algo sin pagar en este mes?" (incluye meses futuros con cuotas
+  // ya programadas que aún no se pagan).
+  const sortedMonths = tcGlobalRango==='pendiente'
+    ? allMonths.filter(mk=>tarjetas.some(t=>((t.movs&&t.movs[mk])||[]).some(m=>!m.pagado)))
+    : allMonths.filter(tcGlobalMesEnRango);
 
   if(!sortedMonths.length){
     tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:16px;font-size:12px">Sin movimientos en el periodo elegido.</td></tr>';
@@ -22633,7 +22638,7 @@ function renderDashboard(){
   const pEl = document.getElementById('dash-patrimonio');
   if(pEl){
     if(hiddenMode){
-      pEl.textContent = M(fmtS(patrimonioCur));
+      pEl.textContent = M(fmtSS(patrimonioCur));
       _patrimonioUltimoValorAnimado = null; // para que anime de nuevo cuando se desoculte
     } else if(_patrimonioUltimoValorAnimado !== patrimonioCur){
       animarConteo(pEl, patrimonioCur, patrimonioCur>=0?'S/ ':'-S/ ');
@@ -25204,7 +25209,7 @@ function renderNuevosWidgetsDashboard(){
   const proyEl=document.getElementById('kpi-proyeccion-cierre');
   if(proyEl){
     const proy=calcularProyeccionCierre();
-    setValorToggleable(proyEl, fmtS(proy.proyeccionPen));
+    setValorToggleable(proyEl, fmtSS(proy.proyeccionPen));
     proyEl.style.color=proy.proyeccionPen>=0?'var(--accent)':'var(--red)';
   }
 
@@ -25309,7 +25314,8 @@ function renderNuevosWidgetsDashboard(){
       if(monedaDeCuenta(mv.account)==='USD' || aporteAhorroNeto(mv)===0) return false;
       return new Date(mv.date+'T12:00:00').getFullYear()===anioActual;
     }).reduce((s,mv)=>s+aporteAhorroNeto(mv),0);
-    setValorToggleable(anioEl, fmtS(totalAhorroAnio));
+    setValorToggleable(anioEl, fmtSS(totalAhorroAnio));
+    anioEl.style.color=totalAhorroAnio>=0?'':'var(--red)';
     document.getElementById('kpi-anio-sub').textContent=anioActual;
   }
 
@@ -36334,6 +36340,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.84.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "📅 Resumen Global de tarjetas: nuevo periodo \"Meses con pendiente de pago\" en el filtro — muestra solo los meses donde quedó algo sin pagar (incluye cuotas futuras ya programadas que aún no se pagan).",
+   "🔴 Dashboard: 3 widgets no mostraban el signo \"-\" cuando el valor era negativo — Proyección de cierre, Resumen del Año (ahorro) y Patrimonio en modo oculto difuminado/vidrio/barras. Ya se corrigieron los 3."
+  ]
+ },
  {
   "v": "v2.83.0",
   "fecha": "12/12/26",
