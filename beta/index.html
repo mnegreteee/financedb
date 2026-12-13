@@ -693,7 +693,8 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .tc-grouped-stat{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
 .tc-grouped-stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
 .tc-grouped-stat-val{font-family:var(--mono);font-size:15px;font-weight:700;}
-.tc-grouped-stat-breakdown{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px;}
+.tc-grouped-stat-toggle{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);cursor:pointer;user-select:none;border-radius:6px;}
+.tc-grouped-stat-breakdown{margin-top:6px;display:flex;flex-direction:column;gap:4px;}
 .tc-grouped-stat-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--text2);}
 .tc-grouped-stat-sub-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .tc-group-block{margin-bottom:14px;}
@@ -5047,9 +5048,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.8';
-const APP_VERSION_DATE = '12/12/26 - 23:17'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🎨 SOLO BETA: en Config → Apariencia, 3 colores nuevos configurables para pintar consumos de tarjeta vinculados — "cuotas que te reponen" 👤, "descuento de pago frecuente" ➖ y "cargo a deuda de una persona" 🤝. Cada consumo vinculado por alguno de esos 3 mecanismos se pinta completo (transparente) con su color, en Lista, Tarjetas y Agrupado. En compras a cuotas (ej. SONY), se pinta la compra entera aunque el vínculo esté guardado solo en la cuota 1.';
+const APP_VERSION = 'v2.80.9';
+const APP_VERSION_DATE = '12/12/26 - 23:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🧪 SOLO BETA: en Consumos → Agrupado, el desglose "Asume [persona] / Tu parte" dentro de "Pendiente este mes" ahora se puede contraer/expandir con un toque (empieza contraído, para que ese recuadro no se vea desbalanceado frente a "Ya pagado" cuando no lo necesitas ver). Se recuerda tu preferencia para la próxima vez.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -19328,6 +19329,18 @@ function tcGroupBlockHtml(label, movs, cardCur){
     <div class="tc-cards-wrap">${items}</div>
   </div>`;
 }
+// Colapsa/expande el desglose "Asume [persona] / Tu parte" dentro de
+// "Pendiente este mes" (vista Agrupado) — se recuerda entre sesiones, igual
+// que consumosFrecuentesContraido/toggleConsumosFrecuentes.
+function tcGroupedBreakdownAbierto(){ try{ return localStorage.getItem('miguel_mf_tc_grouped_breakdown_abierto')==='1'; }catch(e){ return false; } }
+function toggleTCGroupedBreakdown(){
+  try{ localStorage.setItem('miguel_mf_tc_grouped_breakdown_abierto', tcGroupedBreakdownAbierto()?'0':'1'); }catch(e){ console.warn('No se pudo guardar la preferencia:', e&&e.message); }
+  const abierto=tcGroupedBreakdownAbierto();
+  const body=document.getElementById('tc-grouped-breakdown-body'), chev=document.getElementById('tc-grouped-breakdown-chev'), cab=document.getElementById('tc-grouped-breakdown-cab');
+  if(body) body.style.display=abierto?'flex':'none';
+  if(chev) chev.classList.toggle('c', !abierto);
+  if(cab){ cab.setAttribute('aria-expanded', String(abierto)); cab.title=abierto?'Contraer':'Expandir'; }
+}
 // Separa los consumos PENDIENTES de este mes entre "lo que asume otra
 // persona" (cuotas de compras vinculadas vía "¿Alguien te repone esto?" —
 // ver cuotasRepoDe) y "lo mío" (el resto). Se cuenta como "asume" apenas la
@@ -19355,8 +19368,15 @@ function buildTCMovGroupedHtml(movs, cardCur){
   const asig=tcMovGroupedAsignacion(pendientes,cardCur);
   const hayAsumido=asig.personas.length>0 && (asig.asume.pen!==0 || asig.asume.usd!==0);
   const personaLabel=asig.personas.length===1?escapeHtml(asig.personas[0]):(asig.personas.length>1?'varias personas':'');
+  // Colapsado por defecto (y recordado por localStorage) para que el
+  // recuadro no se vea desbalanceado contra "Ya pagado" cuando el usuario no
+  // necesita ver el desglose en ese momento — se expande con un toque.
+  const abierto=tcGroupedBreakdownAbierto();
   const desgloseHtml=hayAsumido?`
-      <div class="tc-grouped-stat-breakdown">
+      <div class="tc-grouped-stat-toggle" id="tc-grouped-breakdown-cab" role="button" tabindex="0" aria-expanded="${abierto}" title="${abierto?'Contraer':'Expandir'}" onclick="toggleTCGroupedBreakdown()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTCGroupedBreakdown()}">
+        <span class="gs-chev${abierto?'':' c'}" id="tc-grouped-breakdown-chev">▾</span> ${personaLabel?`Asume ${personaLabel} / Tu parte`:'Desglose'}
+      </div>
+      <div class="tc-grouped-stat-breakdown" id="tc-grouped-breakdown-body" style="display:${abierto?'flex':'none'}">
         <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">👤 Asume ${personaLabel}</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--purple)">${M(fmtTCMixed(asig.asume.pen,asig.asume.usd))}</span></div>
         <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">✅ Tu parte</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--text2)">${M(fmtTCMixed(asig.mio.pen,asig.mio.usd))}</span></div>
       </div>`:'';
@@ -36318,6 +36338,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.9",
+  "fecha": "12/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: el desglose \"👤 Asume [persona] / ✅ Tu parte\" dentro de \"Pendiente este mes\" (Consumos → Agrupado) ahora es contraíble — aparece contraído por defecto (toca la fila para expandirlo) para que ese recuadro no se vea más alto que \"Ya pagado\" cuando no estás necesitando ver el detalle en ese momento. Se recuerda si lo dejaste expandido o contraído para la próxima vez que abras la tarjeta."
+  ]
+ },
  {
   "v": "v2.80.8",
   "fecha": "12/12/26",
