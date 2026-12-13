@@ -4649,6 +4649,10 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <button class="btn" id="tc-selall-btn" style="font-size:11px" onclick="selectAllTCMov()">Selec. todos</button>
         </div>
       </div>
+      <!-- "Pendiente este mes / Ya pagado" (con desglose "Asume X / Tu parte")
+           — vive fuera del contenedor que cambia según la vista elegida, para
+           que se vea igual en Tabla, Tarjetas y Agrupado, no solo en Agrupado. -->
+      <div id="tc-pendiente-box"></div>
       <div id="tc-mov-view-container"></div>
 
       <!-- Selection total sticky bar -->
@@ -5079,8 +5083,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.17';
-const APP_VERSION_DATE = '13/12/26 - 12:32'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.18';
+const APP_VERSION_DATE = '13/12/26 - 12:34'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -19412,7 +19416,11 @@ function tcMovGroupedAsignacion(pendientes, cardCur){
   });
   return {asume,mio,personas:[...personas]};
 }
-function buildTCMovGroupedHtml(movs, cardCur){
+// Construye el recuadro "Pendiente este mes / Ya pagado" (con el desglose
+// colapsable "Asume X / Tu parte"). Vive en su propio contenedor persistente
+// (#tc-pendiente-box), fuera del que cambia según la vista elegida, para que
+// se vea igual en Tabla, Tarjetas y Agrupado — no solo en Agrupado.
+function buildTCPendienteEsteMesHtml(movs, cardCur){
   const pendientes=movs.filter(m=>!m.pagado);
   const pagados=movs.filter(m=>m.pagado);
   const sumP=sumTCByCurrency(pendientes,cardCur);
@@ -19435,14 +19443,17 @@ function buildTCMovGroupedHtml(movs, cardCur){
         <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">👤 Asume ${personaLabel}</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--purple)">${M(fmtTCMixed(asig.asume.pen,asig.asume.usd))}</span></div>
         <div class="tc-grouped-stat-sub"><span class="tc-grouped-stat-sub-label">✅ Tu parte</span><span class="tc-grouped-stat-val" style="font-size:12px;color:var(--text2)">${M(fmtTCMixed(asig.mio.pen,asig.mio.usd))}</span></div>
       </div>`:'';
-  const html=`<div class="tc-grouped-stats">
+  horasVidaGuardarSiHizoFalta();
+  return `<div class="tc-grouped-stats">
       <div class="tc-grouped-stat">${labelPendiente}<div class="tc-grouped-stat-val" style="color:var(--amber)">${M(fmtTCMixed(sumP.pen,sumP.usd))}</div>${desgloseHtml}</div>
       <div class="tc-grouped-stat"><div class="tc-grouped-stat-label">Ya pagado</div><div class="tc-grouped-stat-val" style="color:var(--green)">${M(fmtTCMixed(sumG.pen,sumG.usd))}</div></div>
-    </div>
-    ${tcGroupBlockHtml('Pendientes', pendientes, cardCur)}
+    </div>`;
+}
+function buildTCMovGroupedHtml(movs, cardCur){
+  const pendientes=movs.filter(m=>!m.pagado);
+  const pagados=movs.filter(m=>m.pagado);
+  return `${tcGroupBlockHtml('Pendientes', pendientes, cardCur)}
     ${tcGroupBlockHtml('Pagados', pagados, cardCur)}`;
-  horasVidaGuardarSiHizoFalta();
-  return html;
 }
 
 // ── Buscador de Consumos (funciona en las 3 vistas, igual que el orden) ──
@@ -19541,6 +19552,11 @@ function renderTCDetail(){
   const filteredMovs=filterTCMovs(movs, tcSearchQuery);
   const tituloConteo = tcSearchQuery ? ` (${filteredMovs.length} de ${movs.length})` : '';
   document.getElementById('tc-mov-title').textContent='Consumos — '+tcMesesLong()[parseInt(parts[1])-1]+' '+parts[0]+tituloConteo;
+
+  // "Pendiente este mes / Ya pagado" — contenedor persistente, se actualiza
+  // antes de decidir qué vista mostrar para que se vea igual en las 3.
+  const pendienteBoxEl=document.getElementById('tc-pendiente-box');
+  if(pendienteBoxEl) pendienteBoxEl.innerHTML=buildTCPendienteEsteMesHtml(filteredMovs,cardCur);
 
   // ── Selector de vista: tabla (clasica) / tarjetas / agrupado por estado.
   // Se guarda en state.tcConsumosView para que quede igual la proxima vez
@@ -36537,6 +36553,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.18",
+  "fecha": "13/12/26",
+  "cambios": [
+   "🐛 🧪 SOLO BETA: Consumos → el recuadro \"Pendiente este mes / Ya pagado\" (con el desglose colapsable \"Asume X / Tu parte\") solo se veía en la vista \"Agrupado\" y desaparecía en \"Tabla\" y \"Tarjetas\". Ahora se ve igual en las 3 vistas, igual que ya se arregló en la app de Nathy. No se sube a producción."
+  ]
+ },
  {
   "v": "v2.80.17",
   "fecha": "13/12/26",
