@@ -4643,6 +4643,13 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
             <span id="tc-search-clear" onclick="clearTCSearch()" title="Limpiar búsqueda"
               style="display:none;position:absolute;right:7px;font-size:12px;color:var(--text3);cursor:pointer">✕</span>
           </div>
+          <select id="tc-vinculo-filter-sel" class="btn" style="font-size:11px;padding:5px 6px" onchange="onTCVinculoFilterChange(this.value)" title="Filtrar por el color de vínculo">
+            <option value="todos">🎨 Todos</option>
+            <option value="repo">👤 Reponen</option>
+            <option value="pf">➖ Pago frecuente</option>
+            <option value="deuda">🤝 Deuda/préstamo</option>
+            <option value="ninguno">Sin vínculo</option>
+          </select>
           <div class="tc-view-switch" id="tc-view-switch">
             <button class="tc-view-btn" data-view="tabla" onclick="setTCConsumosView('tabla')" title="Vista de tabla">☰ Tabla</button>
             <button class="tc-view-btn" data-view="tarjetas" onclick="setTCConsumosView('tarjetas')" title="Vista de tarjetas">▤ Tarjetas</button>
@@ -5099,8 +5106,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.89.0';
-const APP_VERSION_DATE = '13/12/26 - 13:52'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.90.0';
+const APP_VERSION_DATE = '13/12/26 - 14:01'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -18672,6 +18679,15 @@ let currentTCMonth=null;    // "YYYY-MM" string for detail view
 let editingTCMovId=null;    // ID of mov being edited
 let pendingPayMovIds=[];    // mov IDs pending payment
 let tcSearchQuery='';       // texto/monto escrito en el buscador de Consumos — solo UI, no se persiste
+// Filtro por color de vínculo en Consumos: 'todos' | 'repo' (👤 reponen) |
+// 'pf' (➖ pago frecuente) | 'deuda' (🤝 deuda/préstamo) | 'ninguno' (sin
+// vínculo). Solo UI, no se persiste — igual que tcSearchQuery, pero NO se
+// resetea al cambiar de tarjeta/mes (se comporta como el orden o la vista).
+let tcVinculoFilter='todos';
+function onTCVinculoFilterChange(val){
+  tcVinculoFilter=val;
+  renderTCDetail();
+}
 
 // ── HELPERS ──────────────────────────────────────────
 function tcMesesLong(){ return ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']; }
@@ -19547,6 +19563,20 @@ function updateTCSortControls(){
   if(sel) sel.value=tcSortState.col;
   const dirBtn=document.getElementById('tc-sort-dir-btn');
   if(dirBtn) dirBtn.textContent=tcSortState.dir==='asc'?'▲':'▼';
+  const vinculoSel=document.getElementById('tc-vinculo-filter-sel');
+  if(vinculoSel) vinculoSel.value=tcVinculoFilter;
+}
+// Aplica el filtro por color de vínculo (tcVinculoFilter) sobre una lista de
+// movimientos ya filtrada por búsqueda. Reusa tcMovVinculoTint — la misma
+// función que decide qué color se pinta — así el filtro y el pintado nunca
+// se desincronizan (si un tipo está apagado en Configuración, cuenta como
+// "sin vínculo" en ambos lados).
+function filterTCMovsPorVinculo(movs){
+  if(tcVinculoFilter==='todos') return movs;
+  return movs.filter(m=>{
+    const v=tcMovVinculoTint(m);
+    return tcVinculoFilter==='ninguno' ? !v : (!!v && v.tipo===tcVinculoFilter);
+  });
 }
 
 function renderTCDetail(){
@@ -19584,8 +19614,9 @@ function renderTCDetail(){
   if(barLinea){ barLinea.style.width=usadoPct+'%'; barLinea.style.background=colorLinea; }
 
   const parts=currentTCMonth.split('-');
-  const filteredMovs=filterTCMovs(movs, tcSearchQuery);
-  const tituloConteo = tcSearchQuery ? ` (${filteredMovs.length} de ${movs.length})` : '';
+  const filteredMovs=filterTCMovsPorVinculo(filterTCMovs(movs, tcSearchQuery));
+  const hayFiltroActivo = !!tcSearchQuery || tcVinculoFilter!=='todos';
+  const tituloConteo = hayFiltroActivo ? ` (${filteredMovs.length} de ${movs.length})` : '';
   document.getElementById('tc-mov-title').textContent='Consumos — '+tcMesesLong()[parseInt(parts[1])-1]+' '+parts[0]+tituloConteo;
 
   // "Pendiente este mes / Ya pagado" — contenedor persistente, se actualiza
@@ -19613,8 +19644,15 @@ function renderTCDetail(){
     updateTCSelectionTotal();
     return;
   }
-  if(tcSearchQuery && !filteredMovs.length){
-    cont.innerHTML=`<div style="text-align:center;color:var(--text3);padding:20px;font-size:12px">Ningún consumo coincide con "${escapeHtml(tcSearchQuery)}". <span onclick="clearTCSearch()" style="color:var(--accent);cursor:pointer">Limpiar búsqueda</span></div>`;
+  if(hayFiltroActivo && !filteredMovs.length){
+    let msg;
+    if(tcSearchQuery && tcVinculoFilter!=='todos') msg=`Ningún consumo coincide con "${escapeHtml(tcSearchQuery)}" y ese color a la vez.`;
+    else if(tcSearchQuery) msg=`Ningún consumo coincide con "${escapeHtml(tcSearchQuery)}".`;
+    else msg='Ningún consumo tiene ese color este mes.';
+    const limpiar=[];
+    if(tcSearchQuery) limpiar.push('<span onclick="clearTCSearch()" style="color:var(--accent);cursor:pointer">Limpiar búsqueda</span>');
+    if(tcVinculoFilter!=='todos') limpiar.push(`<span onclick="onTCVinculoFilterChange('todos')" style="color:var(--accent);cursor:pointer">Quitar filtro de color</span>`);
+    cont.innerHTML=`<div style="text-align:center;color:var(--text3);padding:20px;font-size:12px">${msg} ${limpiar.join(' · ')}</div>`;
     updateTCSelectionTotal();
     return;
   }
@@ -36591,6 +36629,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.90.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Consumos → nuevo filtro por color de vínculo, junto al buscador: \"Todos\" / 👤 Reponen / ➖ Pago frecuente / 🤝 Deuda/préstamo / Sin vínculo. Funciona en Tabla, Tarjetas y Agrupado, y se combina con la búsqueda por monto o descripción."
+  ]
+ },
  {
   "v": "v2.89.0",
   "fecha": "13/12/26",
