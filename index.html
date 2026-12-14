@@ -654,6 +654,8 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .dash-patrimonio-modo-toggle{display:inline-flex;background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:2px;gap:2px;}
 .dash-patrimonio-modo-btn{border:none;cursor:pointer;font-size:10px;font-weight:600;padding:4px 10px;border-radius:999px;background:transparent;color:var(--text3);}
 .dash-patrimonio-modo-btn.active{background:var(--accent);color:#fff;}
+.dash-patrimonio-repo-btn{border:1px solid var(--border);cursor:pointer;font-size:10px;font-weight:600;padding:4px 10px;border-radius:999px;background:transparent;color:var(--text3);font-family:inherit;}
+.dash-patrimonio-repo-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
 
 /* Summary box */
 .tc-summary-box{background:var(--bg3);border-radius:10px;padding:14px 16px;margin-bottom:16px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;}
@@ -2306,6 +2308,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
             <button type="button" class="dash-patrimonio-modo-btn" data-modo="total" onclick="setPatrimonioModoDeuda('total')">Deuda total</button>
             <button type="button" class="dash-patrimonio-modo-btn" data-modo="mes" onclick="setPatrimonioModoDeuda('mes')">Este + próx. mes</button>
           </div>
+          <button type="button" class="dash-patrimonio-repo-btn" id="dash-patrimonio-repo-btn" title="No restar las cuotas 👤 que otra persona te repone — no es deuda real tuya" onclick="toggleExcluirRepoEnPatrimonio()">👤 Sin reposición</button>
         </div>
         <div class="dash-patrimonio-val money" id="dash-patrimonio" style="color:var(--green)">S/ 0.00</div>
         <div class="dash-patrimonio-sub">
@@ -5106,8 +5109,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.92.0';
-const APP_VERSION_DATE = '13/12/26 - 15:34'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.93.0';
+const APP_VERSION_DATE = '13/12/26 - 19:14'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -22844,6 +22847,13 @@ function renderDashboard(){
   let deudaTCTotal = 0, pagarEsteMes = 0, deudaAtrasada = 0;
   let deudaTCPen = 0, deudaTCUsd = 0, pagarPen = 0, pagarUsd = 0;
   let deudaDosMeses = 0, deudaDosMesesPen = 0, deudaDosMesesUsd = 0, pendienteMesActual = 0;
+  // Mismos totales que arriba, pero sin las cuotas 👤 que otra persona te
+  // repone (cuotasRepoDe — el mismo criterio que ya usa el filtro "Ver" del
+  // Resumen Global de Tarjetas). Alimentan el toggle "Sin reposición" del
+  // Patrimonio Neto: técnicamente es deuda con el banco, pero si alguien más
+  // te la va a devolver, no es deuda real tuya.
+  let deudaTCTotalSinRepo = 0, deudaTCPenSinRepo = 0, deudaTCUsdSinRepo = 0;
+  let deudaDosMesesSinRepo = 0, deudaDosMesesPenSinRepo = 0, deudaDosMesesUsdSinRepo = 0;
   const siguienteMes = getSiguienteMesCalendario();
   const hoyDash = new Date();
   tarjetas.forEach(t => {
@@ -22853,6 +22863,10 @@ function renderDashboard(){
     allMovs.filter(m=>!m.pagado).forEach(m=>{
       deudaTCTotal += toS(m);
       if((m.currency||t.currency)==='USD') deudaTCUsd += m.monto; else deudaTCPen += m.monto;
+      if(!tcGlobalMovEsRepo(m)){
+        deudaTCTotalSinRepo += toS(m);
+        if((m.currency||t.currency)==='USD') deudaTCUsdSinRepo += m.monto; else deudaTCPenSinRepo += m.monto;
+      }
     });
     // Deuda ATRASADA: de los no pagados, los que pertenecen a un período cuya
     // fecha de pago (día "pago" de esa tarjeta) ya pasó — sin importar si
@@ -22885,6 +22899,10 @@ function renderDashboard(){
         // mes, se muestra "A pagar próximo mes (Ene)" como antes, en vez de
         // "A pagar (Dic-Ene)" — no tiene sentido mencionar un mes en 0.
         if(mkPeriodo===mkMesActual) pendienteMesActual += toS(m);
+        if(!tcGlobalMovEsRepo(m)){
+          deudaDosMesesSinRepo += toS(m);
+          if((m.currency||t.currency)==='USD') deudaDosMesesUsdSinRepo += m.monto; else deudaDosMesesPenSinRepo += m.monto;
+        }
       });
     });
   });
@@ -22925,9 +22943,19 @@ function renderDashboard(){
   // deudaDosMeses arriba. Por defecto "total", así a nadie le cambia el
   // número sin elegirlo.
   const modoDeudaPat = state.patrimonioModoDeuda==='mes' ? 'mes' : 'total';
-  const deudaParaPatrimonio    = modoDeudaPat==='mes' ? deudaDosMeses    : deudaTCTotal;
-  const deudaParaPatrimonioPen = modoDeudaPat==='mes' ? deudaDosMesesPen : deudaTCPen;
-  const deudaParaPatrimonioUsd = modoDeudaPat==='mes' ? deudaDosMesesUsd : deudaTCUsd;
+  // Toggle "Sin reposición": no restar las cuotas 👤 que otra persona te
+  // repone (no es deuda real tuya). Apagado por defecto — el comportamiento
+  // de siempre — para que a nadie le cambie el número sin decidirlo.
+  const excluirRepoPat = !!state.excluirRepoEnPatrimonio;
+  const deudaParaPatrimonio    = excluirRepoPat
+    ? (modoDeudaPat==='mes' ? deudaDosMesesSinRepo    : deudaTCTotalSinRepo)
+    : (modoDeudaPat==='mes' ? deudaDosMeses           : deudaTCTotal);
+  const deudaParaPatrimonioPen = excluirRepoPat
+    ? (modoDeudaPat==='mes' ? deudaDosMesesPenSinRepo : deudaTCPenSinRepo)
+    : (modoDeudaPat==='mes' ? deudaDosMesesPen        : deudaTCPen);
+  const deudaParaPatrimonioUsd = excluirRepoPat
+    ? (modoDeudaPat==='mes' ? deudaDosMesesUsdSinRepo : deudaTCUsdSinRepo)
+    : (modoDeudaPat==='mes' ? deudaDosMesesUsd        : deudaTCUsd);
   const patrimonioCur  = dispCur  + ahorroTotalCur  + invAporte - deudaParaPatrimonio + afpAporte;
   // For prev: use same TC debt (we don't have historic TC data) so variation reflects disponible+ahorro changes only
   const patrimonioPrev = dispPrev + ahorroTotalPrev + invAporte - deudaParaPatrimonio + afpAporte;
@@ -22954,10 +22982,12 @@ function renderDashboard(){
     pEl.style.color = patrimonioCur >= 0 ? 'var(--green)' : 'var(--red)';
   }
   const pFormulaEl = document.getElementById('dash-patrimonio-formula');
-  if(pFormulaEl) pFormulaEl.textContent = 'Disponible + Ahorros' + (invEnPatrimonio?' + Inversiones':'') + (modoDeudaPat==='mes'?' − Deuda tarjetas (este + próx. mes)':' − Deuda tarjetas') + (afpEnPatrimonio?' + AFP':'');
+  if(pFormulaEl) pFormulaEl.textContent = 'Disponible + Ahorros' + (invEnPatrimonio?' + Inversiones':'') + (modoDeudaPat==='mes'?' − Deuda tarjetas (este + próx. mes)':' − Deuda tarjetas') + (excluirRepoPat?' (sin 👤 reposición)':'') + (afpEnPatrimonio?' + AFP':'');
   document.querySelectorAll('.dash-patrimonio-modo-btn').forEach(btn=>{
     btn.classList.toggle('active', btn.dataset.modo===modoDeudaPat);
   });
+  const pRepoBtn = document.getElementById('dash-patrimonio-repo-btn');
+  if(pRepoBtn) pRepoBtn.classList.toggle('active', excluirRepoPat);
   const pPenEl = document.getElementById('dash-patrimonio-pen');
   if(pPenEl){ pPenEl.textContent = M((patrimonioPEN<0?'-':'')+fmtS(patrimonioPEN)); pPenEl.style.color = patrimonioPEN>=0?'var(--text)':'var(--red)'; }
   const pUsdEl = document.getElementById('dash-patrimonio-usd');
@@ -33725,6 +33755,17 @@ function setPatrimonioModoDeuda(modo){
   saveState();
   if(document.getElementById('page-dashboard')) renderDashboard();
 }
+// Toggle "Sin reposición" del Patrimonio Neto: no restar las cuotas 👤 que
+// otra persona te repone (cuotasRepoDe) — técnicamente es deuda con el
+// banco, pero si alguien más te la va a devolver, no es deuda real tuya.
+// Apagado por defecto (se sigue restando, el comportamiento de siempre) para
+// que a nadie le cambie el número sin decidirlo explícitamente. Combina con
+// cualquiera de los dos modos de arriba (Deuda total / Este + próx. mes).
+function toggleExcluirRepoEnPatrimonio(){
+  state.excluirRepoEnPatrimonio = !state.excluirRepoEnPatrimonio;
+  saveState();
+  if(document.getElementById('page-dashboard')) renderDashboard();
+}
 function renderInvPatrimonioToggleBtn(){
   const btn=document.getElementById('inv-patrimonio-toggle-btn');
   if(!btn) return;
@@ -36649,6 +36690,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.0",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Dashboard → nuevo toggle \"👤 Sin reposición\" junto al Patrimonio Neto: no resta las cuotas que otra persona te repone (no son deuda real tuya). Combina con \"Deuda total\" o \"Este + próx. mes\". Apagado por defecto, no te cambia el número si no lo activas."
+  ]
+ },
  {
   "v": "v2.92.0",
   "fecha": "13/12/26",
