@@ -3773,6 +3773,11 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div id="sc-ingresos-tarifa-list" style="display:flex;flex-direction:column;gap:2px;max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px"></div>
       <small style="color:var(--text3)">Marca todos los que correspondan a tu sueldo real — por ejemplo, si te lo pagan en dos partes (quincena + fin de mes), marca ambos y se suman. Si no marcas ninguno, se sigue usando automáticamente el primero que diga "sueldo" en el nombre (como hasta ahora).</small>
     </div>
+    <div class="field">
+      <label>¿No tienes ningún Ingreso Frecuente? Coloca tu sueldo fijo mensual <small>(opcional — solo se usa si no marcaste ninguno arriba)</small></label>
+      <input id="sc-sueldo-fijo-manual" type="number" step="0.01" placeholder="0.00">
+      <small style="color:var(--text3)">Para cuando no registras tu sueldo como Ingreso Frecuente (o Pago Frecuente variable) — con este monto igual se calcula tu "ganancia por hora" y las horas de tu tiempo.</small>
+    </div>
     <div class="field" style="display:flex;align-items:center;gap:8px;flex-direction:row">
       <input type="checkbox" id="sc-tiene-eps" style="width:auto">
       <label style="margin:0">Tengo EPS <small style="display:block;color:var(--text3);font-weight:400">(si no, se asume EsSalud puro — cambia la bonificación extraordinaria de gratificación: 6.75% con EPS, 9% sin EPS)</small></label>
@@ -5109,8 +5114,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.1';
-const APP_VERSION_DATE = '13/12/26 - 19:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.93.2';
+const APP_VERSION_DATE = '13/12/26 - 21:34'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -9566,8 +9571,21 @@ function pfIngresosParaTarifa_(){
 // mostrar un nombre (se mantiene por compatibilidad). Para el cálculo real
 // usar pfIngresosParaTarifa_() (puede ser más de uno).
 function pfSueldo_(){ return pfIngresosParaTarifa_()[0]||null; }
+// Sueldo fijo mensual puesto a mano en ⚙ Configurar (sc-sueldo-fijo-manual) —
+// pensado para quien no registra su sueldo como Ingreso Frecuente. Se usa
+// SOLO como respaldo cuando pfIngresosParaTarifa_() no encuentra nada (si hay
+// algún Ingreso Frecuente marcado, ese tiene prioridad siempre). Monto en soles.
+function sueldoFijoManualPen_(){
+  const v=Number(state.sueldoConfig&&state.sueldoConfig.sueldoFijoManual)||0;
+  return v>0?v:null;
+}
 function tarifaPorHoraPEN_(){
-  const pfs=pfIngresosParaTarifa_(); if(!pfs.length) return null;
+  const pfs=pfIngresosParaTarifa_();
+  if(!pfs.length){
+    const manual=sueldoFijoManualPen_(); if(!manual) return null;
+    const horasMesManual=sueldoHorasSemana()*52/12;
+    return horasMesManual>0?manual/horasMesManual:null;
+  }
   const hoy=new Date();
   let totalPen=0, huboAlguno=false;
   for(const pf of pfs){
@@ -32832,6 +32850,7 @@ function abrirConfigSueldo(){
   document.getElementById('sc-tiene-eps').checked=!!cfg.tieneEPS;
   document.getElementById('sc-ingreso-anterior').value=cfg.ingresoAnterior||'';
   document.getElementById('sc-retencion-anterior').value=cfg.retencionAnterior||'';
+  document.getElementById('sc-sueldo-fijo-manual').value=cfg.sueldoFijoManual||'';
   renderScIngresosTarifa_();
   onSistemaPensionChange();
   onComisionFlujoChange();
@@ -32858,6 +32877,7 @@ function guardarConfigSueldo(){
     tieneEPS:document.getElementById('sc-tiene-eps').checked,
     ingresoAnterior:parseFloat(document.getElementById('sc-ingreso-anterior').value)||0,
     retencionAnterior:parseFloat(document.getElementById('sc-retencion-anterior').value)||0,
+    sueldoFijoManual:parseFloat(document.getElementById('sc-sueldo-fijo-manual').value)||0,
   };
   logActividad('sueldo_config', 'Configuración de sueldo actualizada', {sueldoConfigAntes:antes});
   cerrarConfigSueldo();
@@ -33226,7 +33246,24 @@ function renderHorasTiempoResumen(){
   if(!cont) return;
   const pfs=pfIngresosParaTarifa_();
   if(!pfs.length){
-    cont.innerHTML=`<div style="color:var(--text3)">No tienes ningún <b>Ingreso Frecuente</b> marcado para esta tarifa. Créalo en 💵 Pagos Frecuentes y actívalo arriba en ⚙ Configurar (o nómbralo con "sueldo" para que se use automáticamente).</div>`;
+    const manual=sueldoFijoManualPen_();
+    if(manual){
+      const horasSemanaM=sueldoHorasSemana();
+      const horasMesM=horasSemanaM*52/12;
+      const tarifaM=horasMesM>0?manual/horasMesM:0;
+      cont.innerHTML=`
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px">
+          <div><div style="color:var(--text3)">Sueldo usado</div><div class="money" style="font-weight:600">${M(fmtS(manual))}</div><small style="color:var(--text3)">sueldo fijo mensual puesto a mano en ⚙ Configurar</small></div>
+          <div><div style="color:var(--text3)">Horas al mes</div><div class="money" style="font-weight:600">${horasMesM.toFixed(1)} h</div><small style="color:var(--text3)">${horasSemanaM} h/semana × 52 ÷ 12</small></div>
+          <div><div style="color:var(--text3)">Tarifa por hora</div><div class="money" style="font-weight:700;color:var(--accent)">${M(fmtS(tarifaM))}/h</div></div>
+        </div>
+        <div style="color:var(--text3);font-size:11px">No tienes ningún Ingreso Frecuente marcado para esta tarifa, así que se usa el sueldo fijo mensual que pusiste a mano en ⚙ Configurar. Para cambiarla: ajusta ese monto, las horas/semana, o marca un Ingreso Frecuente arriba (si lo marcas, ese pasa a tener prioridad).</div>
+      `;
+      const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?(M(fmtS(tarifaM))+'/h'):'';
+      aplicarSueldoSeccionContraida('horas');
+      return;
+    }
+    cont.innerHTML=`<div style="color:var(--text3)">No tienes ningún <b>Ingreso Frecuente</b> marcado para esta tarifa. Créalo en 💵 Pagos Frecuentes y actívalo arriba en ⚙ Configurar, o pon tu sueldo fijo mensual ahí mismo (o nómbralo con "sueldo" para que se use automáticamente).</div>`;
     const resEl=document.getElementById('sueldo-horas-res'); if(resEl) resEl.textContent=sueldoSeccionContraida('horas')?'Sin configurar':'';
     aplicarSueldoSeccionContraida('horas');
     return;
@@ -36714,6 +36751,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.2",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ 💼 Análisis de Sueldos → ⚙ Configurar ahora tiene \"Sueldo fijo mensual\", para cuando no registras tu sueldo como Ingreso Frecuente — con ese monto se calcula igual tu \"ganancia por hora\" y las horas de tu tiempo que ves junto a tus gastos. Se usa solo si no tienes ningún Ingreso Frecuente marcado arriba (si marcas alguno, ese tiene prioridad)."
+  ]
+ },
  {
   "v": "v2.93.1",
   "fecha": "13/12/26",
