@@ -5107,8 +5107,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.25';
-const APP_VERSION_DATE = '13/12/26 - 19:16'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.26';
+const APP_VERSION_DATE = '13/12/26 - 19:21'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -22395,6 +22395,7 @@ const DASHBOARD_WIDGET_DEFS = {
       <div class="dash-kpi-val money" id="kpi-deuda-tc">—</div>
       <div class="dash-kpi-sub" id="kpi-deuda-tc-sub">pendiente de pago</div>
       <div class="dash-kpi-sub" id="kpi-deuda-tc-atrasado" style="display:none;color:var(--red);font-weight:600"></div>
+      <div class="dash-kpi-sub" id="kpi-deuda-tc-sinrepo" style="display:none"></div>
     </div>`},
   'kpi-pagar-mes': {label:'📅 A pagar este + próx. mes', size:'small', shell:()=>`
     <div class="dash-kpi kpi-amber" style="cursor:pointer" onclick="showPage('tarjetas')" title="Ver Tarjetas">
@@ -22402,6 +22403,7 @@ const DASHBOARD_WIDGET_DEFS = {
       <div class="dash-kpi-label" id="kpi-pagar-mes-label">A pagar</div>
       <div class="dash-kpi-val money" id="kpi-pagar-mes">—</div>
       <div class="dash-kpi-sub" id="kpi-pagar-mes-sub">período actual tarjetas</div>
+      <div class="dash-kpi-sub" id="kpi-pagar-mes-sinrepo" style="display:none"></div>
     </div>`},
   'kpi-inversiones': {label:'📈 Inversiones', size:'small', shell:()=>`
     <div class="dash-kpi kpi-teal" style="cursor:pointer" onclick="showPage('inversiones')" title="Ver Inversiones">
@@ -23056,11 +23058,33 @@ function renderDashboard(){
     if(deudaAtrasada>0.004){ atrasadoEl.style.display='block'; atrasadoEl.textContent='⚠️ '+fmtS(deudaAtrasada)+' atrasado'; }
     else { atrasadoEl.style.display='none'; }
   }
+  // Línea chica adicional: el mismo total pero sin las cuotas que alguien más
+  // te repone (mismo criterio que el toggle "Sin reposición" del Patrimonio
+  // Neto) — solo se muestra si hay alguna reposición de por medio, para no
+  // duplicar el número cuando no cambia nada.
+  const sinRepoDeudaEl=document.getElementById('kpi-deuda-tc-sinrepo');
+  if(sinRepoDeudaEl){
+    if(deudaTCTotal>0.004 && (deudaTCTotal-deudaTCTotalSinRepo)>0.004){
+      sinRepoDeudaEl.style.display='block';
+      sinRepoDeudaEl.textContent='👤 Sin reposición: '+fmtTCMixed(deudaTCPenSinRepo,deudaTCUsdSinRepo);
+    } else {
+      sinRepoDeudaEl.style.display='none';
+    }
+  }
   const labelEl=document.getElementById('kpi-pagar-mes-label');
   if(labelEl) labelEl.textContent = pendienteMesActual>0.004
     ? 'A pagar ('+MONTHS_SHORT[hoyDash.getMonth()]+'-'+MONTHS_SHORT[siguienteMes.pagoMes]+')'
     : 'A pagar próximo mes ('+MONTHS_SHORT[siguienteMes.pagoMes]+')';
   setKpi('kpi-pagar-mes', pagarEsteMes>0?fmtTCMixed(pagarPen,pagarUsd):'S/ 0.00', pagarEsteMes>0?'pendiente de pago':'al día 🎉', pagarEsteMes>0?'var(--amber)':'var(--green)');
+  const sinRepoPagarEl=document.getElementById('kpi-pagar-mes-sinrepo');
+  if(sinRepoPagarEl){
+    if(pagarEsteMes>0.004 && (pagarEsteMes-deudaDosMesesSinRepo)>0.004){
+      sinRepoPagarEl.style.display='block';
+      sinRepoPagarEl.textContent='👤 Sin reposición: '+fmtTCMixed(deudaDosMesesPenSinRepo,deudaDosMesesUsdSinRepo);
+    } else {
+      sinRepoPagarEl.style.display='none';
+    }
+  }
   setKpi('kpi-inversiones', (invValorPEN>0||invValorUSDNativo>0)?fmtTCMixed(invValorPEN,invValorUSDNativo):'$ 0.00', invResumenFull.ultimaFecha?('al '+fmtFechaCorta(invResumenFull.ultimaFecha)):'sin valorizar', (invValorPEN>0||invValorUSDNativo>0)?'var(--teal)':'var(--text3)');
   setKpi('kpi-afp', afpSerieDash.length?fmtS(afpSaldoDash):'S/ 0.00', afpSerieDash.length?('actualizado '+afpSerieDash[afpSerieDash.length-1].fecha):'sin registros', afpSerieDash.length?'var(--purple)':'var(--text3)');
 
@@ -36688,6 +36712,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.26",
+  "fecha": "13/12/26",
+  "cambios": [
+   "✅ Dashboard → los widgets \"💳 Deuda tarjetas\" y \"📅 A pagar\" ahora muestran, debajo del monto principal, una línea chica \"👤 Sin reposición\" con el monto sin las cuotas que otra persona te repone (solo aparece cuando hay alguna reposición de por medio)."
+  ]
+ },
  {
   "v": "v2.80.25",
   "fecha": "13/12/26",
