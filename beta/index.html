@@ -807,7 +807,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
    asienta del todo (evita el "se pasa de largo" que tuvimos que arreglar
    en Gastos). */
 @media(max-width:480px){
-  .dash-widgets-carousel{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .dash-widgets-carousel{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
   .dash-widgets-carousel::-webkit-scrollbar{display:none}
   .dash-widgets-carousel>.dash-widgets-row{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
 }
@@ -5307,8 +5307,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.39';
-const APP_VERSION_DATE = '15/12/26 - 21:28'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.40';
+const APP_VERSION_DATE = '15/12/26 - 21:40'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -37199,6 +37199,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.40",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🎨 El carrusel de widgets de Mi Resumen ahora tiene una pequeña separación entre tarjetas (igual que los demás carruseles de la app), para que se note claramente dónde termina una y empieza la siguiente."
+  ]
+ },
  {
   "v": "v2.80.39",
   "fecha": "15/12/26",
