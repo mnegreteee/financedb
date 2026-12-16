@@ -780,32 +780,30 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .dash-widgets-row{display:flex;gap:14px;align-items:stretch;}
 .dash-widget-wrap{transition:opacity .15s;min-width:0;}
 .dash-widget-wrap>*{width:100%;height:100%;box-sizing:border-box;}
-/* Puntos de paginación del carrusel de "Mi Resumen" — mismo patrón que
-   .gs-kpis-dots en Gastos: solo existen/se ven en el layout de celular
-   (ver @media(max-width:480px) más abajo); en escritorio quedan ocultos. */
-.dash-widgets-dots{display:none;justify-content:center;gap:6px;margin:2px 0 16px}
-.dash-widgets-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);border:none;padding:0;cursor:pointer}
-.dash-widgets-dot.active{background:var(--accent);width:16px;border-radius:3px}
-/* Carrusel de "Mi Resumen" SOLO en celular (<=480px, el mismo corte que ya
-   usa getEffectiveDashboardCols() para forzar 1 widget por fila) — en
-   escritorio/tablet .dash-widgets-container sigue siendo el stack vertical
-   de filas de siempre, sin tocar nada. Se usa 480px (no 560px como en
-   Gastos) porque entre 481 y 768 el dashboard sigue armando filas de 2
-   widgets (getEffectiveDashboardCols devuelve 2 ahí): si el carrusel se
-   activara en ese rango, cada "tarjeta" del carrusel mostraría 2 widgets
-   apretados en vez de uno. Por debajo de 480px esa función ya devuelve 1,
-   así que cada .dash-widgets-row contiene siempre exactamente 1 widget —
-   es justo esa fila la que se trata como una tarjeta del carrusel.
-   Mismo mecanismo que en Gastos: el alto de la franja se ajusta por JS al
-   de la tarjeta activa (gsAjustarAltoDashWidgets_), con el ajuste diferido
-   hasta que el scroll se detiene del todo (evita el "se pasa de largo" que
-   tuvimos que arreglar en Gastos cuando el alto cambiaba a mitad de un
-   arrastre activo). */
+/* Carrusel(es) de "Mi Resumen" SOLO en celular (<=480px, el mismo corte
+   que ya usa getEffectiveDashboardCols() para forzar 1 widget por fila) —
+   en escritorio/tablet .dash-widgets-container sigue siendo el stack
+   vertical de filas de siempre, sin tocar nada. Se usa 480px (no 560px
+   como en Gastos) porque entre 481 y 768 el dashboard sigue armando filas
+   de 2 widgets (getEffectiveDashboardCols devuelve 2 ahí).
+   Desde que se puede elegir widget por widget si va al carrusel o se
+   queda "como antes" (ver w.carrusel, editable en ✏️ Editar → Mi Resumen),
+   #dash-widgets-container YA NO es él mismo el carrusel: en
+   renderDashboardWidgets() arma, en el orden que el usuario ya definió,
+   tramos consecutivos del mismo tipo — cada tramo de 1+ widgets "carrusel"
+   se envuelve en un <div class="dash-widgets-carousel"> (son ESOS los que
+   se convierten en franja deslizable acá abajo); cada widget "normal" se
+   queda tal cual, apilado a ancho completo, sin envoltorio ni swipe. Por
+   eso la regla de abajo es sobre .dash-widgets-carousel y no sobre
+   .dash-widgets-container. Usa el wiring genérico cwWireCarrusel_()/
+   cwAjustarAltoCarrusel_() (mismo de Finanzas/Gastos/Créditos): alto de
+   la franja ajustado a la tarjeta activa, diferido hasta que el scroll se
+   asienta del todo (evita el "se pasa de largo" que tuvimos que arreglar
+   en Gastos). */
 @media(max-width:480px){
-  .dash-widgets-container{flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
-  .dash-widgets-container::-webkit-scrollbar{display:none}
-  .dash-widgets-row{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
-  .dash-widgets-dots{display:flex}
+  .dash-widgets-carousel{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .dash-widgets-carousel::-webkit-scrollbar{display:none}
+  .dash-widgets-carousel>.dash-widgets-row{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
 }
 /* Puntos de paginación GENÉRICOS para los demás carruseles de tarjetas
    (Finanzas, widgets de Gastos/Créditos, tarjetas de Créditos) — comparten
@@ -981,16 +979,6 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
   .tc-grid::-webkit-scrollbar{display:none}
   .tc-grid>.tc-card-item{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
   #tc-grid-dots{display:flex}
-  /* "Insights de tus tarjetas" + "Consumos Frecuentes" — mismo patrón que
-     #gs-widgets-wrap en Gastos: .tc-widgets-wrap es "display:contents" en
-     escritorio (ver regla base más abajo) y pasa a ser la franja
-     deslizable acá. Cada tarjeta conserva su propio desplegar/contraer:
-     insRender('tarjetas') y toggleConsumosFrecuentes() llaman al wiring/
-     ajuste de alto genérico (ver JS). */
-  .tc-widgets-wrap{display:flex;flex-direction:row;gap:12px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
-  .tc-widgets-wrap::-webkit-scrollbar{display:none}
-  .tc-widgets-wrap>.card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin:0!important}
-  #tc-widgets-dots{display:flex}
   .tc-info-grid{grid-template-columns:repeat(3,1fr);}
   .tc-summary-box{gap:10px;}
   .tc-month-sel{gap:4px;}
@@ -1647,23 +1635,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   .gs-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
   .gs-kpis-dots{display:flex}
   .gs-kpi-cmp{display:block}
-  /* Carrusel de "Disponible para gastar este mes" / "Tendencia diaria
-     acumulada" — mismo patrón que el de arriba (.gs-kpis), reutilizando el
-     wiring genérico cwWireCarrusel_()/cwAjustarAltoCarrusel_() (ver JS,
-     función renderGastos()) en vez de duplicar gsWireKpisCarousel_ para
-     este caso. .gs-widgets-wrap es "display:contents" en escritorio (ver
-     regla base más abajo) para no afectar en nada el layout de ahí; acá
-     pasa a ser la franja deslizable. Cada tarjeta conserva su propio
-     desplegar/contraer (▾ de gsCabecera) — al tocarlo, gsToggle() ya llama
-     a cwAjustarAltoCarrusel_() para que la franja se re-ajuste al nuevo
-     alto de la tarjeta activa, con la misma transición suave. */
-  .gs-widgets-wrap{display:flex;flex-direction:row;gap:12px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
-  .gs-widgets-wrap::-webkit-scrollbar{display:none}
-  .gs-widgets-wrap>.card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0!important}
-  #gs-widgets-dots{display:flex}
 }
-.gs-widgets-wrap{display:contents}
-.tc-widgets-wrap{display:contents}
 .gs-chartwrap>svg{position:absolute;left:0;top:0}
 
 .gs-kpi-v2{margin-top:0;font-size:18px}
@@ -2461,7 +2433,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <button class="btn" style="font-size:11px" onclick="abrirEditorWidgets()">✏️ Editar</button>
   </div>
   <div class="dash-widgets-container" id="dash-widgets-container"></div>
-  <div class="dash-widgets-dots" id="dash-widgets-dots"></div>
 
 </div>
 </div>
@@ -2759,11 +2730,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="gs-kpis" id="gs-kpis"></div>
   <div class="gs-kpis-dots" id="gs-kpis-dots"></div>
-  <div class="gs-widgets-wrap" id="gs-widgets-wrap">
-    <div class="card" style="padding:16px;margin-bottom:16px" id="gs-disp"></div>
-    <div class="card gs-trend" style="padding:14px 16px;margin-bottom:16px" id="gs-trend"></div>
-  </div>
-  <div class="cw-dots" id="gs-widgets-dots"></div>
+  <div class="card" style="padding:16px;margin-bottom:16px" id="gs-disp"></div>
+  <div class="card gs-trend" style="padding:14px 16px;margin-bottom:16px" id="gs-trend"></div>
 
   <div class="card" style="padding:14px;margin-bottom:16px">
     <div class="gs-fscroll">
@@ -4632,26 +4600,23 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <!-- Cards grid -->
     <div class="tc-grid" id="tc-cards-grid"></div>
     <div class="cw-dots" id="tc-grid-dots"></div>
-    <div class="tc-widgets-wrap" id="tc-widgets-wrap">
-      <div class="card" style="padding:16px;margin:18px 0" id="ins-tarjetas"></div>
+    <div class="card" style="padding:16px;margin:18px 0" id="ins-tarjetas"></div>
 
-      <!-- Consumos Frecuentes: acceso rápido de 1 toque -->
-      <div class="card" style="padding:18px;margin-bottom:32px" id="tc-frecuentes-wrap">
-        <div class="section-header" style="margin-bottom:0;gap:12px">
-          <div class="gs-cab" id="tc-frec-cab" role="button" tabindex="0" style="flex:1" onclick="toggleConsumosFrecuentes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleConsumosFrecuentes()}">
-            <div class="section-title" style="margin:0"><span class="gs-chev" id="tc-frec-chev">▾</span> ⚡ Consumos Frecuentes</div>
-            <div class="gs-res" id="tc-frec-res"></div>
-          </div>
-          <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirConsumoFrecuenteModal()">+ Nuevo</button>
+    <!-- Consumos Frecuentes: acceso rápido de 1 toque -->
+    <div class="card" style="padding:18px;margin-bottom:32px" id="tc-frecuentes-wrap">
+      <div class="section-header" style="margin-bottom:0;gap:12px">
+        <div class="gs-cab" id="tc-frec-cab" role="button" tabindex="0" style="flex:1" onclick="toggleConsumosFrecuentes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleConsumosFrecuentes()}">
+          <div class="section-title" style="margin:0"><span class="gs-chev" id="tc-frec-chev">▾</span> ⚡ Consumos Frecuentes</div>
+          <div class="gs-res" id="tc-frec-res"></div>
         </div>
-        <div id="tc-frec-body" style="margin-top:12px">
-          <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Toca uno para registrarlo al instante, con la fecha y hora de ahora mismo.</div>
-          <div id="tc-frecuentes-sugerencias" style="margin-bottom:12px"></div>
-          <div id="tc-frecuentes-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px"></div>
-        </div>
+        <button class="config-action-btn neutral" style="font-size:10px;padding:4px 9px" onclick="abrirConsumoFrecuenteModal()">+ Nuevo</button>
+      </div>
+      <div id="tc-frec-body" style="margin-top:12px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Toca uno para registrarlo al instante, con la fecha y hora de ahora mismo.</div>
+        <div id="tc-frecuentes-sugerencias" style="margin-bottom:12px"></div>
+        <div id="tc-frecuentes-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px"></div>
       </div>
     </div>
-    <div class="cw-dots" id="tc-widgets-dots"></div>
 
     <!-- Resumen global -->
     <div class="card" style="padding:18px;margin-bottom:32px" id="tc-global-wrap">
@@ -5256,8 +5221,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.34';
-const APP_VERSION_DATE = '15/12/26 - 20:41'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.35';
+const APP_VERSION_DATE = '15/12/26 - 20:51'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -8609,14 +8574,7 @@ const GS={y:null,m:null,q:'',tipo:'all',origen:'',cat:'',cur:'',estado:'',rango:
 // Secciones contraíbles (se recuerda la elección en este navegador)
 GS.col={disp:false,trend:false};
 try{ const sv=JSON.parse(localStorage.getItem('gs_col_v1')||'null'); if(sv){ GS.col.disp=!!sv.disp; GS.col.trend=!!sv.trend; } else if(window.innerWidth<700){ GS.col.trend=true; } }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
-function gsToggle(k){ GS.col[k]=!GS.col[k]; try{ localStorage.setItem('gs_col_v1',JSON.stringify(GS.col)); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); } if(k==='disp') gsRenderDisp(); else gsRefrescarLista();
-  // k es 'disp' o 'trend', las dos tarjetas del carrusel de abajo
-  // (#gs-widgets-wrap) — si la que se acaba de desplegar/contraer es la
-  // tarjeta activa del carrusel en celular, hay que volver a medir su alto
-  // (la franja no se re-arma entera, solo se re-ajusta el alto con la
-  // misma transición suave ya definida en el CSS).
-  cwAjustarAltoCarrusel_('gs-widgets-wrap',560);
-}
+function gsToggle(k){ GS.col[k]=!GS.col[k]; try{ localStorage.setItem('gs_col_v1',JSON.stringify(GS.col)); }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); } if(k==='disp') gsRenderDisp(); else gsRefrescarLista(); }
 function gsCabecera(k,titulo,resumen,derecha){
   const ab=!GS.col[k];
   return `<div class="gs-cab" role="button" tabindex="0" aria-expanded="${ab}" title="${ab?'Contraer':'Expandir'}" onclick="gsToggle('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();gsToggle('${k}')}"><div class="section-title"><span class="gs-chev${ab?'':' c'}">▾</span> ${titulo}</div><div class="gs-res">${ab?(derecha||''):resumen}</div></div>`;
@@ -8786,7 +8744,6 @@ function renderGastos(){
   gsRenderDisp();
   gsRefrescarLista();
   gsRenderMatriz();
-  cwWireCarrusel_('gs-widgets-wrap','gs-widgets-dots',560);
 }
 function gsSegmentos(){
   const seg=(id,key,opts)=>{ const el=document.getElementById(id); if(el) el.innerHTML=opts.map(([v,l])=>`<button class="${GS[key]===v?'on':''}" onclick="GS['${key}']='${v}';gsSegmentos();gsRefrescarLista()">${l}</button>`).join(''); };
@@ -9042,11 +8999,6 @@ function gsRefrescarLista(){
   gsRenderLaterales(items);
   gsRenderIA(base);
   gsAjustarLista();
-  // Un cambio de filtro puede volver a dibujar la Tendencia (gsRenderTrend)
-  // sin pasar por renderGastos() — si es la tarjeta activa del carrusel en
-  // celular, su alto puede haber cambiado (ej. aparece/desaparece la nota
-  // de "mes futuro"), así que se re-ajusta acá también.
-  cwAjustarAltoCarrusel_('gs-widgets-wrap',560);
 }
 function gsRenderKpis(items){
   const el=document.getElementById('gs-kpis'); if(!el) return;
@@ -19179,9 +19131,6 @@ function consumosFrecuentesContraido(){ try{ return localStorage.getItem('miguel
 function toggleConsumosFrecuentes(){
   try{ localStorage.setItem('miguel_tc_frec_contraido', consumosFrecuentesContraido()?'0':'1'); }catch(e){ console.warn('No se pudo guardar la preferencia:', e&&e.message); }
   aplicarContraidoConsumosFrecuentes();
-  // Es una de las 2 tarjetas del carrusel de #tc-widgets-wrap en celular —
-  // si cambió de alto al desplegar/contraer, re-ajustar la franja.
-  cwAjustarAltoCarrusel_('tc-widgets-wrap',600);
 }
 function aplicarContraidoConsumosFrecuentes(){
   const col=consumosFrecuentesContraido();
@@ -22945,6 +22894,43 @@ function renderDashboardWidgets(){
   if(!cont) return;
   const cols=getEffectiveDashboardCols();
   const visibles=state.dashboardWidgets.filter(w=>w.visible);
+  if(cols===1){
+    // Celular: cada widget visible ocupa toda la fila por igual (el reparto
+    // por "fila"/"ancho" de abajo solo aplica con 2+ columnas). Acá se
+    // respeta, widget por widget, si va al carrusel deslizable o se queda
+    // "como antes" (ver w.carrusel, editable en ✏️ Editar → Mi Resumen,
+    // default=true si no está definido, para no afectar paneles guardados
+    // antes de que existiera esta opción): se agrupan TRAMOS CONSECUTIVOS
+    // del mismo tipo, en el orden que el usuario ya definió (arrastrar/
+    // flechas del editor) — así dos widgets de carrusel seguidos forman una
+    // sola franja deslizable conjunta, y uno marcado "normal" la corta y se
+    // muestra aparte, a ancho completo, sin swipe. El orden nunca se
+    // reordena ni se agrupa de más. Usa el wiring genérico cwWireCarrusel_()/
+    // cwAjustarAltoCarrusel_() (mismo de Finanzas/Gastos/Créditos) en vez
+    // del viejo gsWireDashWidgetsCarousel_() (ya no existe): como la
+    // cantidad de tramos-carrusel es variable, cada uno se envuelve en su
+    // propio <div class="dash-widgets-carousel"> con su propia franja de
+    // puntos, en vez de una sola franja fija.
+    const grupos=[];
+    visibles.forEach(w=>{
+      const def=DASHBOARD_WIDGET_DEFS[w.id]; if(!def) return;
+      const tipo=(w.carrusel===false)?'normal':'carrusel';
+      const ult=grupos[grupos.length-1];
+      if(ult&&ult.tipo===tipo) ult.items.push({w,def});
+      else grupos.push({tipo,items:[{w,def}]});
+    });
+    let gi=0;
+    cont.innerHTML=grupos.map(g=>{
+      const filas=g.items.map(({w,def})=>
+        `<div class="dash-widgets-row" data-wid="${w.id}"><div class="dash-widget-wrap" data-wid="${w.id}" style="flex:${w.ancho||1} 1 0">${def.shell()}</div></div>`
+      ).join('');
+      if(g.tipo==='normal') return filas;
+      const gid='dash-wcar-'+(gi++);
+      return `<div class="dash-widgets-carousel" id="${gid}">${filas}</div><div class="cw-dots" id="${gid}-dots"></div>`;
+    }).join('');
+    cont.querySelectorAll('.dash-widgets-carousel').forEach(elC=>cwWireCarrusel_(elC.id, elC.id+'-dots', 480));
+    return;
+  }
   // Agrupa por numero de "fila" (lo que se define en el editor). Las filas
   // se ordenan de menor a mayor numero; dentro de una misma fila, el orden
   // es el de la lista (el que se define arrastrando). El ancho de cada
@@ -22978,47 +22964,6 @@ function renderDashboardWidgets(){
     ).join('');
     return `<div class="dash-widgets-row">${html}</div>`;
   }).join('');
-  gsWireDashWidgetsCarousel_();
-}
-// ── Carrusel móvil de "Mi Resumen" (mismo patrón que gsWireKpisCarousel_
-// en Gastos, ver ese comentario para el detalle completo). Diferencias:
-// - El corte es @media(max-width:480px), no 560px (ver por qué en el CSS
-//   de .dash-widgets-container).
-// - Cada "tarjeta" del carrusel es una .dash-widgets-row completa (que a
-//   <=480px ya contiene siempre exactamente 1 widget, por getEffectiveDashboardCols()),
-//   no un .dash-widget-wrap suelto.
-// - El estado vive en el propio nodo del wrapper (wrap._gsCards/_gsActivo)
-//   y no en variables cerradas, porque renderDashboardWidgets() puede
-//   volver a dibujar el contenedor muchas veces (cambio de mes, edición de
-//   widgets, actualización de datos) sin que el listener de "resize" (que
-//   se agrega una sola vez) quede apuntando a tarjetas viejas ya eliminadas.
-// - El ajuste de alto está diferido (debounce de 150ms tras el último
-//   evento de scroll) desde el primer momento, para no repetir el bug de
-//   "se pasa de largo" que tuvimos que arreglar después en Gastos.
-function gsAjustarAltoDashWidgets_(wrap){
-  const c=wrap._gsCards&&wrap._gsCards[wrap._gsActivo||0];
-  wrap.style.height=(window.matchMedia('(max-width:480px)').matches&&c)?(c.offsetHeight+10)+'px':'';
-}
-function gsWireDashWidgetsCarousel_(){
-  const wrap=document.getElementById('dash-widgets-container'), dotsEl=document.getElementById('dash-widgets-dots');
-  if(!wrap||!dotsEl) return;
-  const cards=[...wrap.children];
-  dotsEl.innerHTML=cards.map((_,i)=>`<button type="button" class="dash-widgets-dot${i===0?' active':''}" aria-label="Tarjeta ${i+1} de ${cards.length}"></button>`).join('');
-  wrap._gsCards=cards; wrap._gsActivo=0;
-  [...dotsEl.children].forEach((d,i)=>{ d.onclick=()=>{ const c=cards[i]; if(c){ c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); wrap._gsActivo=i; gsAjustarAltoDashWidgets_(wrap); } }; });
-  let gsScrollEndTimer_=null;
-  const gsOnScrollSettled_=()=>{ gsAjustarAltoDashWidgets_(wrap); };
-  wrap.onscroll=()=>{
-    const center=wrap.scrollLeft+wrap.clientWidth/2;
-    let idx=0,best=Infinity;
-    cards.forEach((c,i)=>{ const mid=c.offsetLeft+c.offsetWidth/2, d=Math.abs(mid-center); if(d<best){best=d;idx=i;} });
-    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('active',i===idx));
-    wrap._gsActivo=idx;
-    clearTimeout(gsScrollEndTimer_);
-    gsScrollEndTimer_=setTimeout(gsOnScrollSettled_,150);
-  };
-  if(!wrap._gsResizeWired){ window.addEventListener('resize',()=>gsAjustarAltoDashWidgets_(wrap)); wrap._gsResizeWired=true; }
-  gsAjustarAltoDashWidgets_(wrap);
 }
 let _dashResponsiveSetup=false;
 function setupDashboardResponsive(){
@@ -23075,6 +23020,7 @@ function renderEditorWidgetsList(){
         <span style="font-size:9px;color:var(--text3);white-space:nowrap">fila · ${anchoHint}</span>
       </div>
       <button class="ew-arrow-btn" onclick="ewToggleAncho('${w.id}')" style="font-size:10px;padding:3px 7px;white-space:nowrap" title="Alterna entre tamaño normal y grande (el doble de ancho dentro de su fila)">${(w.ancho||1)>=2?'🔳 Grande':'⬜ Normal'}</button>
+      <button class="ew-arrow-btn" onclick="ewToggleCarrusel('${w.id}')" style="font-size:10px;padding:3px 7px;white-space:nowrap" title="Solo afecta en celular: 'Carrusel' lo agrupa en la franja deslizable con sus vecinos; 'Fijo' lo muestra apilado a ancho completo, como antes del carrusel">${w.carrusel===false?'📌 Fijo':'↔️ Carrusel'}</button>
       <div style="display:flex;flex-direction:column;gap:2px">
         <button class="ew-arrow-btn" onclick="ewMover(${idx},-1)" ${idx===0?'disabled':''}>▲</button>
         <button class="ew-arrow-btn" onclick="ewMover(${idx},1)" ${idx===editorWidgetsTemp.length-1?'disabled':''}>▼</button>
@@ -23091,6 +23037,14 @@ function ewToggleAncho(id){
   const w=editorWidgetsTemp.find(x=>x.id===id);
   if(!w) return;
   w.ancho = (w.ancho||1)>=2 ? 1 : 2;
+  renderEditorWidgetsList();
+}
+function ewToggleCarrusel(id){
+  const w=editorWidgetsTemp.find(x=>x.id===id);
+  if(!w) return;
+  // undefined/true (default) = va en el carrusel deslizable de celular;
+  // false = se muestra "como antes", apilado a ancho completo y sin swipe.
+  w.carrusel = (w.carrusel===false) ? true : false;
   renderEditorWidgetsList();
 }
 function ewSetRow(id, val){
@@ -37075,6 +37029,15 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.80.35",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: 💸 Gastos → se quitó el carrusel de 'Disponible para gastar este mes' / 'Tendencia diaria acumulada': vuelven a verse apiladas como antes, cada una con su propio desplegar/contraer.",
+   "🧪 SOLO BETA: 💳 Créditos → se quitó el carrusel de 'Insights de tus tarjetas' / 'Consumos Frecuentes': vuelven a verse apiladas como antes, cada una con su propio desplegar/contraer.",
+   "🧪 SOLO BETA: 🏠 Mi Resumen → ahora se puede elegir, widget por widget, si va al carrusel deslizable de celular o si se queda fijo (apilado a ancho completo, como antes del carrusel). El control está en ✏️ Editar → Mi Resumen, con el botón '↔️ Carrusel' / '📌 Fijo' junto a cada widget."
+  ]
+ },
+ {
   "v": "v2.80.34",
   "fecha": "15/12/26",
   "cambios": [
@@ -40533,7 +40496,7 @@ function insRender(k){
   const el=document.getElementById('ins-'+k); if(!el) return; const S=INS[k];
   let ins=[]; try{ ins=S.local(); }catch(e){ console.error('insRender',k,e); }
   const cab=insCab(k,S.tit,ins,!!insCacheGet(k));
-  if(insColGet(k)){ el.innerHTML=cab; if(k==='tarjetas') cwWireCarrusel_('tc-widgets-wrap','tc-widgets-dots',600); return; }
+  if(insColGet(k)){ el.innerHTML=cab; return; }
   let h=cab;
   h+=insListaHtml(ins)||'<div style="font-size:12px;color:var(--text3)">Sin datos suficientes todavía.</div>';
   h+=`<div style="font-size:10px;color:var(--text3);margin:6px 0 12px">Calculados al instante con tus datos (gratis, sin IA).</div>`;
@@ -40546,10 +40509,6 @@ function insRender(k){
     h+=`<div class="gs-ia-txt">${t}</div><div style="font-size:10px;color:var(--text3);margin-top:6px">Generado ${fh} · la IA puede equivocarse; los insights de arriba los calcula la app.</div>`;
   } else if(!insLoading[k]&&!insErr[k]) h+=`<div style="font-size:11px;color:var(--text3);line-height:1.5">Pídele a Gemini un análisis de esta sección con sugerencias concretas. Se guarda para no gastar cuota de más.</div>`;
   h+=`</div>`; el.innerHTML=h;
-  // "Insights de tus tarjetas" es una de las 2 tarjetas del carrusel
-  // #tc-widgets-wrap en celular (la otra es "Consumos Frecuentes") — acá
-  // se re-arma/re-ajusta en cada repintado, igual que gsWireKpisCarousel_.
-  if(k==='tarjetas') cwWireCarrusel_('tc-widgets-wrap','tc-widgets-dots',600);
 }
 // se pinta cada vez que la app repinta la sección correspondiente
 [['renderDashboard','dashboard'],['renderPresupuesto','presupuesto'],['renderTarjetas','tarjetas'],['renderDeudas','deudas'],['renderAnioCompleto','anio']].forEach(([fn,k])=>{
