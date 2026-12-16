@@ -189,6 +189,12 @@ nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;d
 
 /* ── MONTH NAV ── */
 .month-nav{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+/* Gastos: agrupa "Hoy" + los botones de acción (Exportar/Consumo tarjeta/
+   Gasto de cuenta) en una sola franja — en celular se desliza en horizontal
+   en vez de partirse en líneas (ver mobile media query más abajo). En
+   escritorio se ve igual que antes: "Hoy" a la izquierda, los 3 botones
+   empujados a la derecha por el separador flex:1 de adentro. */
+.gs-month-actions{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
 .month-nav h1{font-size:24px;font-weight:700;letter-spacing:-0.5px;}
 .month-btn{width:30px;height:30px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:15px;transition:all .15s;}
 .month-btn:hover{background:var(--bg4);color:var(--text);}
@@ -894,6 +900,13 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
      el body y deje una franja vacía al desplazarse a la derecha (ej.
      Tarjetas de crédito: +Agregar tarjeta / +Nuevo consumo / 📦 Mis Cuotas). */
   .month-nav{flex-wrap:wrap;row-gap:8px;}
+  /* Gastos: "Hoy" + Exportar Excel + Consumo tarjeta + Gasto de cuenta ya no
+     se parten en 2-3 líneas (antes "+Gasto de cuenta" quedaba solo, a ancho
+     completo) — se deslizan en horizontal como un solo grupo, igual que
+     .auto-tabs/.chart-tabs de arriba. */
+  .gs-month-actions{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:8px;}
+  .gs-month-actions::-webkit-scrollbar{display:none;}
+  .gs-month-actions>*{flex-shrink:0;}
   /* Mismo riesgo en Comparativo Mensual: 2 selects + el botón «📅 Este mes
      vs. año pasado» quedaban justo al límite del ancho de pantalla (sin
      margen) y en Safari real se pasaban, partiendo el texto del botón y
@@ -2822,11 +2835,13 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <button class="month-btn" onclick="gsMes(-1)">‹</button>
     <h1 id="gs-title">Gastos</h1>
     <button class="month-btn" onclick="gsMes(1)">›</button>
-    <button class="btn" style="font-size:11px;padding:5px 12px" onclick="gsHoy()">Hoy</button>
-    <div style="flex:1"></div>
-    <button class="btn" style="font-size:11px;padding:5px 12px" onclick="gsExportar()">⬇ Exportar Excel</button>
-    <button class="btn" style="font-size:11px;padding:5px 12px" onclick="gsNuevoTC()">+ Consumo tarjeta</button>
-    <button class="btn btn-primary" style="font-size:11px;padding:5px 12px" onclick="gsNuevoCuenta()">+ Gasto de cuenta</button>
+    <div class="gs-month-actions">
+      <button class="btn" style="font-size:11px;padding:5px 12px" onclick="gsHoy()">Hoy</button>
+      <div style="flex:1"></div>
+      <button class="btn" style="font-size:11px;padding:5px 12px" onclick="gsExportar()">⬇ Exportar Excel</button>
+      <button class="btn" style="font-size:11px;padding:5px 12px" onclick="gsNuevoTC()">+ Consumo tarjeta</button>
+      <button class="btn btn-primary" style="font-size:11px;padding:5px 12px" onclick="gsNuevoCuenta()">+ Gasto de cuenta</button>
+    </div>
   </div>
 
   <div class="gs-kpis" id="gs-kpis"></div>
@@ -5330,8 +5345,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.42';
-const APP_VERSION_DATE = '15/12/26 - 22:50'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.43';
+const APP_VERSION_DATE = '15/12/26 - 22:53'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -37236,6 +37251,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.43",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🎨 Gastos → el botón \"+ Gasto de cuenta\" ya no queda solo en su propia línea en celular: ahora \"Hoy\", \"Exportar Excel\", \"+ Consumo tarjeta\" y \"+ Gasto de cuenta\" se deslizan juntos en una sola fila horizontal (igual que otras franjas de botones de la app)."
+  ]
+ },
  {
   "v": "v2.80.42",
   "fecha": "15/12/26",
