@@ -1496,6 +1496,12 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-kpi-l{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
 .gs-kpi-v{font-family:var(--mono);font-size:22px;font-weight:700;margin-top:4px}
 .gs-kpi-s{font-size:11px;color:var(--text3);margin-top:2px}
+/* Puntos de paginación del carrusel de Gastos — solo existen/se ven en el
+   layout de celular (ver @media(max-width:560px) más abajo); en escritorio
+   quedan ocultos y sin efecto, aunque el JS los siga generando. */
+.gs-kpis-dots{display:none;justify-content:center;gap:6px;margin:2px 0 16px}
+.gs-kpis-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);border:none;padding:0;cursor:pointer}
+.gs-kpis-dot.active{background:var(--accent);width:16px;border-radius:3px}
 .gs-seg{display:inline-flex;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap}
 .gs-seg button{background:none;border:none;color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer}
 .gs-seg button.on{background:var(--accent);color:#fff}
@@ -1537,7 +1543,15 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-stats div{background:var(--bg3);border-radius:8px;padding:8px 10px;font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:600}
 .gs-stats b{display:block;font-family:var(--mono);font-size:13px;color:var(--text);margin-top:2px;text-transform:none}
 @media(max-width:1000px){.gs-grid{grid-template-columns:minmax(0,1fr)}.gs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.gs-chartwrap{min-height:260px}}
-@media(max-width:560px){.gs-kpi-v{font-size:17px}.gs-stats{grid-template-columns:1fr}.gs-row{gap:9px;padding:9px 8px}}
+@media(max-width:560px){.gs-kpi-v{font-size:17px}.gs-stats{grid-template-columns:1fr}.gs-row{gap:9px;padding:9px 8px}
+  /* Carrusel de tarjetas SOLO en celular (<=560px) — en escritorio .gs-kpis
+     sigue siendo el grid de 2/4 columnas de siempre (ver reglas base arriba
+     y en @media(max-width:1000px)), sin tocar nada. */
+  .gs-kpis{display:flex;overflow-x:auto;grid-template-columns:unset;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px}
+  .gs-kpis::-webkit-scrollbar{display:none}
+  .gs-kpi{flex:0 0 86%;scroll-snap-align:center}
+  .gs-kpis-dots{display:flex}
+}
 .gs-chartwrap>svg{position:absolute;left:0;top:0}
 
 .gs-kpi-v2{margin-top:0;font-size:18px}
@@ -2622,6 +2636,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <div class="gs-kpis" id="gs-kpis"></div>
+  <div class="gs-kpis-dots" id="gs-kpis-dots"></div>
   <div class="card" style="padding:16px;margin-bottom:16px" id="gs-disp"></div>
   <div class="card gs-trend" style="padding:14px 16px;margin-bottom:16px" id="gs-trend"></div>
 
@@ -5112,8 +5127,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.27';
-const APP_VERSION_DATE = '13/12/26 - 21:30'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.28';
+const APP_VERSION_DATE = '15/12/26 - 19:22'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -8909,6 +8924,26 @@ function gsRenderKpis(items){
     <div class="gs-kpi"><div class="gs-kpi-l">Promedio diario</div>${gsKV('',dias>0?nP.pen/dias:0,dias>0?nP.usd/dias:0)}<div class="gs-kpi-s">en ${dias} día${dias===1?'':'s'}</div></div>
     <div class="gs-kpi"><div class="gs-kpi-l">Con tarjetas</div>${gsKV('var(--purple)',nT.pen,nT.usd)}<div class="gs-kpi-s">${pct(sT)}% · ${tar.length} consumos</div>${det(tar,'💳')}</div>
     <div class="gs-kpi"><div class="gs-kpi-l">Desde cuentas</div>${gsKV('var(--teal)',nC.pen,nC.usd)}<div class="gs-kpi-s">${pct(sC)}% · ${cue.length} gastos</div>${det(cue,'🏦')}</div>`;
+  gsWireKpisCarousel_();
+}
+// Carrusel de las 4 tarjetas de arriba — SOLO tiene efecto visual en celular
+// (ver @media(max-width:560px): ahí .gs-kpis pasa a scroll horizontal con
+// snap y los puntos se muestran). En escritorio los puntos quedan con
+// display:none y .gs-kpis sigue siendo el grid de siempre, así que este
+// listener de scroll simplemente no se dispara (no hay overflow que
+// desplazar) — no hace falta revisar el ancho de pantalla a mano.
+function gsWireKpisCarousel_(){
+  const wrap=document.getElementById('gs-kpis'), dotsEl=document.getElementById('gs-kpis-dots');
+  if(!wrap||!dotsEl) return;
+  const cards=[...wrap.children];
+  dotsEl.innerHTML=cards.map((_,i)=>`<button type="button" class="gs-kpis-dot${i===0?' active':''}" aria-label="Tarjeta ${i+1} de ${cards.length}"></button>`).join('');
+  [...dotsEl.children].forEach((d,i)=>{ d.onclick=()=>{ const c=cards[i]; if(c) c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }; });
+  wrap.onscroll=()=>{
+    const center=wrap.scrollLeft+wrap.clientWidth/2;
+    let idx=0,best=Infinity;
+    cards.forEach((c,i)=>{ const mid=c.offsetLeft+c.offsetWidth/2, d=Math.abs(mid-center); if(d<best){best=d;idx=i;} });
+    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('active',i===idx));
+  };
 }
 
 const GS_MES=['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];
@@ -36749,6 +36784,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.28",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: 💸 Gastos → en celular, las 4 tarjetas de arriba (Total gastado, Promedio diario, Con tarjetas, Desde cuentas) ahora son un carrusel deslizable (una tarjeta a la vez, con puntos debajo) en vez de una cuadrícula apretada. En computadora no cambia nada — siguen siendo las 4 tarjetas juntas, como siempre."
+  ]
+ },
  {
   "v": "v2.80.27",
   "fecha": "13/12/26",
