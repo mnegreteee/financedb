@@ -1496,6 +1496,10 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-kpi-l{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
 .gs-kpi-v{font-family:var(--mono);font-size:22px;font-weight:700;margin-top:4px}
 .gs-kpi-s{font-size:11px;color:var(--text3);margin-top:2px}
+/* Oculto salvo en celular (ver @media(max-width:560px)) — el dato de
+   comparación/proyección es nuevo solo para el carrusel móvil; en
+   computadora las 4 tarjetas se ven exactamente igual que antes. */
+.gs-kpi-cmp{display:none;font-size:11px;margin-top:6px;font-weight:600}
 /* Puntos de paginación del carrusel de Gastos — solo existen/se ven en el
    layout de celular (ver @media(max-width:560px) más abajo); en escritorio
    quedan ocultos y sin efecto, aunque el JS los siga generando. */
@@ -1547,10 +1551,11 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   /* Carrusel de tarjetas SOLO en celular (<=560px) — en escritorio .gs-kpis
      sigue siendo el grid de 2/4 columnas de siempre (ver reglas base arriba
      y en @media(max-width:1000px)), sin tocar nada. */
-  .gs-kpis{display:flex;overflow-x:auto;grid-template-columns:unset;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px}
+  .gs-kpis{display:flex;align-items:flex-start;overflow-x:auto;grid-template-columns:unset;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px}
   .gs-kpis::-webkit-scrollbar{display:none}
   .gs-kpi{flex:0 0 86%;scroll-snap-align:center}
   .gs-kpis-dots{display:flex}
+  .gs-kpi-cmp{display:block}
 }
 .gs-chartwrap>svg{position:absolute;left:0;top:0}
 
@@ -5127,8 +5132,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.28';
-const APP_VERSION_DATE = '15/12/26 - 19:22'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.29';
+const APP_VERSION_DATE = '15/12/26 - 19:34'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -8919,9 +8924,32 @@ function gsRenderKpis(items){
     return l.length?`<div class="gs-kdet">${l.map(([k,o])=>`<div class="gs-line" style="padding:2px 0;font-size:11px"><span>${ic} ${escapeHtml(k)}</span><b>${M(gsMix(o.pen,o.usd))}</b></div>`).join('')}</div>`:''; };
   const hayUsd=Math.abs(nA.usd)>0.004;
   const nP=gsEsMesActual()?gsSum(items.filter(i=>i.fecha<=todayLocalISO())):nA;
+  // Comparación vs. mes anterior (misma cantidad de días si el mes está en
+  // curso, para que la comparación sea justa) — solo en soles, igual que el
+  // resto de comparativos de la app (no se mezcla con USD). Rellena el
+  // espacio que antes quedaba vacío en "Total gastado" cuando esta tarjeta
+  // no tiene desglose como sí tienen Con tarjetas/Desde cuentas.
+  let cmpTotalHtml='';
+  try{
+    const pv=gsPrevYM(), hoyDia=new Date().getDate();
+    const prevPen=gsItems(pv.y,pv.m).filter(i=>i.cur!=='USD'&&(!gsEsMesActual()||parseInt(i.fecha.slice(8,10))<=hoyDia)).reduce((s,i)=>s+i.amount,0);
+    if(prevPen>0.004){
+      const delta=Math.round((nA.pen-prevPen)/prevPen*100), sube=delta>=0;
+      cmpTotalHtml=`<div class="gs-kpi-cmp" style="color:${sube?'var(--red)':'var(--teal)'}">${sube?'▲':'▼'} ${Math.abs(delta)}% vs ${GS_MES[pv.m]}</div>`;
+    }
+  }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  // Cierre proyectado (misma lógica que la tarjeta de Proyección) — solo
+  // tiene sentido con el mes en curso; en un mes ya cerrado no se agrega.
+  let proyHtml='';
+  if(gsEsMesActual()&&dias>0){
+    try{
+      const P=gsProyeccion(items);
+      if(P&&P.por&&P.por.PEN&&Math.abs(P.por.PEN.cierre)>0.004) proyHtml=`<div class="gs-kpi-cmp" style="color:var(--text3)">Cierre proyectado: ${M(fmtS(P.por.PEN.cierre))}</div>`;
+    }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  }
   el.innerHTML=`
-    <div class="gs-kpi"><div class="gs-kpi-l">Total gastado</div>${gsKV('var(--red)',nA.pen,nA.usd)}<div class="gs-kpi-s">${items.length} movimiento${items.length===1?'':'s'}</div></div>
-    <div class="gs-kpi"><div class="gs-kpi-l">Promedio diario</div>${gsKV('',dias>0?nP.pen/dias:0,dias>0?nP.usd/dias:0)}<div class="gs-kpi-s">en ${dias} día${dias===1?'':'s'}</div></div>
+    <div class="gs-kpi"><div class="gs-kpi-l">Total gastado</div>${gsKV('var(--red)',nA.pen,nA.usd)}<div class="gs-kpi-s">${items.length} movimiento${items.length===1?'':'s'}</div>${cmpTotalHtml}</div>
+    <div class="gs-kpi"><div class="gs-kpi-l">Promedio diario</div>${gsKV('',dias>0?nP.pen/dias:0,dias>0?nP.usd/dias:0)}<div class="gs-kpi-s">en ${dias} día${dias===1?'':'s'}</div>${proyHtml}</div>
     <div class="gs-kpi"><div class="gs-kpi-l">Con tarjetas</div>${gsKV('var(--purple)',nT.pen,nT.usd)}<div class="gs-kpi-s">${pct(sT)}% · ${tar.length} consumos</div>${det(tar,'💳')}</div>
     <div class="gs-kpi"><div class="gs-kpi-l">Desde cuentas</div>${gsKV('var(--teal)',nC.pen,nC.usd)}<div class="gs-kpi-s">${pct(sC)}% · ${cue.length} gastos</div>${det(cue,'🏦')}</div>`;
   gsWireKpisCarousel_();
@@ -36784,6 +36812,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.29",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: 💸 Gastos → en el carrusel móvil, las tarjetas 'Total gastado' y 'Promedio diario' ya no quedan con espacio vacío: ahora muestran además la comparación contra el mes anterior y el cierre proyectado. Las tarjetas se ajustan a su propio contenido en vez de estirarse todas al tamaño de la más alta."
+  ]
+ },
  {
   "v": "v2.80.28",
   "fecha": "15/12/26",
