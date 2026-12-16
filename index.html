@@ -401,7 +401,13 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .chart-summary-top3-amt{font-family:var(--mono);font-weight:600;flex-shrink:0;}
 .chart-summary-top3-delta{font-size:9px;flex-shrink:0;width:52px;text-align:right;}
 @media(max-width:900px){.chart-summary{grid-template-columns:repeat(2,1fr);}.chart-summary-card.wide{grid-column:span 2;}}
-@media(max-width:520px){.chart-summary{grid-template-columns:1fr;}.chart-summary-card.wide{grid-column:span 1;}}
+@media(max-width:520px){
+  .chart-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .chart-summary::-webkit-scrollbar{display:none}
+  .chart-summary>.chart-summary-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  .chart-summary-card.wide{grid-column:span 1;}
+  #chart-summary-dots{display:flex}
+}
 
 /* ── PROGRESS BARS ── */
 .progress-bar-wrap{background:var(--bg3);border-radius:4px;height:5px;overflow:hidden;margin-top:5px;}
@@ -779,6 +785,41 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .dash-widgets-row{display:flex;gap:14px;align-items:stretch;}
 .dash-widget-wrap{transition:opacity .15s;min-width:0;}
 .dash-widget-wrap>*{width:100%;height:100%;box-sizing:border-box;}
+/* Carrusel(es) de "Mi Resumen" SOLO en celular (<=480px, el mismo corte
+   que ya usa getEffectiveDashboardCols() para forzar 1 widget por fila) —
+   en escritorio/tablet .dash-widgets-container sigue siendo el stack
+   vertical de filas de siempre, sin tocar nada. Se usa 480px (no 560px
+   como en Gastos) porque entre 481 y 768 el dashboard sigue armando filas
+   de 2 widgets (getEffectiveDashboardCols devuelve 2 ahí).
+   Desde que se puede elegir widget por widget si va al carrusel o se
+   queda "como antes" (ver w.carrusel, editable en ✏️ Editar → Mi Resumen),
+   #dash-widgets-container YA NO es él mismo el carrusel: en
+   renderDashboardWidgets() arma, en el orden que el usuario ya definió,
+   tramos consecutivos del mismo tipo — cada tramo de 1+ widgets "carrusel"
+   se envuelve en un <div class="dash-widgets-carousel"> (son ESOS los que
+   se convierten en franja deslizable acá abajo); cada widget "normal" se
+   queda tal cual, apilado a ancho completo, sin envoltorio ni swipe. Por
+   eso la regla de abajo es sobre .dash-widgets-carousel y no sobre
+   .dash-widgets-container. Usa el wiring genérico cwWireCarrusel_()/
+   cwAjustarAltoCarrusel_() (mismo de Finanzas/Gastos/Créditos): alto de
+   la franja ajustado a la tarjeta activa, diferido hasta que el scroll se
+   asienta del todo (evita el "se pasa de largo" que tuvimos que arreglar
+   en Gastos). */
+@media(max-width:480px){
+  .dash-widgets-carousel{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .dash-widgets-carousel::-webkit-scrollbar{display:none}
+  .dash-widgets-carousel>.dash-widgets-row{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
+  .dash-widgets-carousel+.cw-dots{display:flex}
+}
+/* Puntos de paginación GENÉRICOS para los demás carruseles de tarjetas
+   (Finanzas, widgets de Gastos/Créditos, tarjetas de Créditos) — comparten
+   el mismo wiring JS genérico cwWireCarrusel_()/cwAjustarAltoCarrusel_()
+   en vez de duplicar una función por sección. Cada sección define su
+   propia @media con el punto de corte que le corresponda y activa estos
+   puntos mostrando su propio #id-dots. */
+.cw-dots{display:none;justify-content:center;gap:6px;margin:2px 0 16px}
+.cw-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);border:none;padding:0;cursor:pointer}
+.cw-dot.active{background:var(--accent);width:16px;border-radius:3px}
 .editor-widget-row{transition:opacity .15s;}
 .ew-arrow-btn{background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text2);font-size:9px;padding:2px 5px;cursor:pointer;line-height:1.3;display:block;width:22px;}
 .ew-arrow-btn:disabled{opacity:0.3;cursor:default;}
@@ -884,9 +925,30 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
   .dash-kpi-icon{font-size:18px;margin-bottom:4px;}
   .dash-kpi-val{font-size:16px;}
   .dash-shortcut{padding:10px 12px;}
-  /* Finanzas */
-  .main-grid{grid-template-columns:1fr 1fr;}
-  .budget-grid{grid-template-columns:1fr;}
+  /* Finanzas — carrusel horizontal de tarjetas en celular (reemplaza el
+     grid de 2 columnas de antes). Las 7 tarjetas de #main-grid son
+     estáticas (nunca se recrean, solo se actualiza el texto de adentro en
+     renderSummaryCards()), así que el carrusel se puede armar una sola vez
+     y no hace falta re-wirearlo en cada refresco — aun así se llama de
+     nuevo al final de renderSummaryCards() porque es barato (idéntico
+     patrón que gsWireKpisCarousel_ en Gastos). */
+  .main-grid{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .main-grid::-webkit-scrollbar{display:none}
+  .main-grid>.card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #main-grid-dots{display:flex}
+  /* Ahorro Soles / Ahorro Dólares — en celular (carrusel) el monto grande
+     pasa a ir a la izquierda y el detalle (vs. mes anterior, equivalencia,
+     proyección TREA) a la derecha en vez de debajo, para que esta tarjeta
+     no quede mucho más alta que las demás del carrusel. .card-hrow/
+     .card-hside no tienen regla base (fuera de esta media query): sin
+     ella son simples <div> en bloque, así que en escritorio/tablet no
+     cambia nada (siguen apiladas verticalmente como siempre). */
+  .card-hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .card-hside{text-align:right;flex-shrink:0;min-width:0}
+  .budget-grid{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .budget-grid::-webkit-scrollbar{display:none}
+  .budget-grid>.budget-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #budget-grid-dots{display:flex}
   .compare-grid{grid-template-columns:1fr;}
   /* Tablas */
   .account-table td,.account-table th{padding:6px 8px;}
@@ -914,8 +976,18 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
      botón "Config" dentro de la nav. El "top" exacto lo calcula toggleConfig()
      en JS, según la altura real de la nav en ese momento. */
   .config-dropdown{position:fixed!important;left:8px!important;right:8px!important;width:auto!important;max-width:none!important;max-height:calc(100vh - 80px)!important;max-height:calc(100dvh - 80px)!important;}
-  /* TC */
-  .tc-grid{grid-template-columns:1fr;}
+  /* TC — carrusel horizontal de tarjetas en celular (reemplaza el stack de
+     1 columna de antes), mismo wiring genérico cwWireCarrusel_() que
+     Finanzas/Gastos/Resumen. #tc-cards-grid SÍ se re-arma entero en cada
+     renderTarjetas() (a diferencia de Finanzas), así que ahí mismo se
+     vuelve a llamar cwWireCarrusel_() al final — igual que gsWireKpisCarousel_
+     se llama en cada gsRenderKpis(). Las flechitas ◀▶ de moverTarjeta()
+     (reordenar) y el draggable=true (reordenar en desktop) siguen
+     funcionando igual, son independientes del carrusel. */
+  .tc-grid{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .tc-grid::-webkit-scrollbar{display:none}
+  .tc-grid>.tc-card-item{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #tc-grid-dots{display:flex}
   .tc-info-grid{grid-template-columns:repeat(3,1fr);}
   .tc-summary-box{gap:10px;}
   .tc-month-sel{gap:4px;}
@@ -1078,16 +1150,48 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .inv-donut-title{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;text-align:center;}
 .inv-donut-legend{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:10px;max-height:90px;overflow-y:auto;}
 @media(max-width:900px){.inv-donuts-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:520px){.inv-donuts-grid{grid-template-columns:1fr;}}
+@media(max-width:520px){.inv-donuts-grid{grid-template-columns:1fr;}
+  /* Dos usos distintos de la MISMA clase .inv-donuts-grid/.inv-donut-card:
+     "Créditos → Gráficos" (#tcx-donuts-grid) e "Inversiones → Composición
+     del portafolio" (#inv-portfolio-donuts). Ambos pasan a carrusel
+     horizontal deslizable en celular — por eso cada regla apunta a su
+     propio id (nunca a la clase compartida), para poder darle a cada uno
+     su propia franja de puntos sin que se mezclen. Mismo wiring genérico
+     cwWireCarrusel_()/cwAjustarAltoCarrusel_() de Finanzas/Gastos/Créditos. */
+  #tcx-donuts-grid,#inv-portfolio-donuts{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #tcx-donuts-grid::-webkit-scrollbar,#inv-portfolio-donuts::-webkit-scrollbar{display:none}
+  #tcx-donuts-grid>.inv-donut-card,#inv-portfolio-donuts>.inv-donut-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #tcx-donuts-dots,#inv-portfolio-donuts-dots{display:flex}
+}
 .inv-sortable{cursor:pointer;user-select:none;}
 .inv-sortable:hover{color:var(--text);}
 .inv-sort-arrow{margin-left:4px;font-size:9px;color:var(--accent);}
 @media(max-width:900px){.inv-summary-grid{grid-template-columns:repeat(3,1fr)!important;}}
 @media(max-width:700px){.inv-summary-grid{grid-template-columns:repeat(2,1fr)!important;}}
+@media(max-width:600px){
+  /* .inv-summary-grid normalmente nunca llega a 1 columna (se queda en 2
+     columnas apretadas con !important) — para celular se reemplaza por el
+     carrusel en vez de mantener 2 columnas angostas con 6 tarjetas. Se usa
+     el id #inv-summary-grid (no la clase .deuda-summary, que también está en
+     este div) para no tocar la clase compartida con Deudas. */
+  #inv-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #inv-summary-grid::-webkit-scrollbar{display:none}
+  #inv-summary-grid>.deuda-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #inv-summary-grid-dots{display:flex}
+}
 .deuda-sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
 .deuda-sum-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:4px;}
 .deuda-sum-val{font-family:var(--mono);font-size:20px;font-weight:500;}
-@media(max-width:600px){.deuda-grid{grid-template-columns:1fr;}.deuda-summary{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.deuda-grid{grid-template-columns:1fr;}
+  /* Scoped a #deuda-summary-cards (id), no a la clase .deuda-summary: esa
+     misma clase también se usa en Inversiones (línea ~3077, junto con
+     .inv-summary-grid, que es un target APARTE con su propio carrusel —
+     ver más abajo) y ese caso NO debe volverse carrusel aquí. */
+  #deuda-summary-cards{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #deuda-summary-cards::-webkit-scrollbar{display:none}
+  #deuda-summary-cards>.deuda-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #deuda-summary-cards-dots{display:flex}
+}
 /* Resumen de Pagos y Ingresos Frecuentes (arriba de la lista) — mismo
    patrón visual que .deuda-summary/.deuda-sum-*, con borde superior de
    color para distinguir cada recuadro de un vistazo. */
@@ -1096,7 +1200,12 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .pf-sum-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:4px;}
 .pf-sum-val{font-family:var(--mono);font-size:19px;font-weight:500;line-height:1.2;}
 .pf-sum-sub{font-size:10.5px;color:var(--text3);margin-top:4px;}
-@media(max-width:700px){.pf-summary{grid-template-columns:1fr 1fr;}}
+@media(max-width:700px){
+  .pf-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .pf-summary::-webkit-scrollbar{display:none}
+  .pf-summary>.pf-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #pf-resumen-cards-dots{display:flex}
+}
 
 
 /* ══ COMBUSTIBLE ══ */
@@ -1148,7 +1257,12 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .fuel-tramo{border:2px dashed var(--accent);background:rgba(91,141,239,.08);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
 .fuel-vermas{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text3);margin-top:8px;}
 .fuel-highlight{background:rgba(240,165,60,.08)!important;}
-@media(max-width:600px){.fuel-summary{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:600px){
+  .fuel-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .fuel-summary::-webkit-scrollbar{display:none}
+  .fuel-summary>.fuel-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #fs-glp-dots,#fs-gas-dots{display:flex}
+}
 
 
 /* ══ TC TRACKER (Comparador Casas de Cambio) ══ */
@@ -1245,24 +1359,72 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .dm-tipo-opt-title{font-size:13px;font-weight:700;margin-bottom:3px;}
 .dm-tipo-opt-desc{font-size:10px;color:var(--text2);line-height:1.4;}
 .dm-preview-box{background:var(--bg3);border-radius:8px;padding:12px 14px;margin-top:10px;font-size:12px;}
-@media(max-width:600px){.dm-summary{grid-template-columns:1fr 1fr;}.dm-tipo-choice{grid-template-columns:1fr;}}
+@media(max-width:600px){.dm-tipo-choice{grid-template-columns:1fr;}
+  /* Las 3 franjas con clase .dm-summary (detalle de una Deuda Mayor, su
+     panel de "extras" con 1-4 tarjetas, y el resumen combinado de todas
+     las Deudas Mayores) pasan igual a carrusel — comparten la misma clase
+     a propósito, sin ningún caso que deba quedar afuera (a diferencia de
+     #tcx-donuts-grid en Créditos, que sí convive con otro uso de su misma
+     clase que no se tocó). Cada una se wirea con su propio id (ver JS). */
+  .dm-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .dm-summary::-webkit-scrollbar{display:none}
+  .dm-summary>.dm-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #dm-detail-summary-dots,#dm-extra-summary-dots,#dm-total-summary-dots{display:flex}
+}
 /* AFP: 5 tarjetas — en pantalla ancha van en una sola fila; en tablet se
    parten en 2 columnas (así el texto largo como "RENTAB. MENSUAL PROM."
    tiene espacio); en celular, una por fila (si no, el texto se corta,
    como se vio reportado desde el teléfono). */
 .afp-summary-grid{grid-template-columns:repeat(5,1fr);}
 @media(max-width:900px){.afp-summary-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:600px){.afp-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){
+  .afp-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .afp-summary-grid::-webkit-scrollbar{display:none}
+  .afp-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #afp-summary-dots{display:flex}
+}
 /* Ahorros e Intereses: mismo criterio que AFP — 4 tarjetas en una fila en
    pantalla ancha, 2 columnas en tablet, 1 por fila en celular. */
 .ahi-summary-grid{grid-template-columns:repeat(4,1fr);}
 @media(max-width:900px){.ahi-summary-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:600px){.ahi-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){
+  /* El div de #ahi-summary trae style="align-items:stretch" EN LÍNEA (para
+     que en escritorio las 4 tarjetas de la fila se vean parejas en alto) —
+     un inline style le gana a esta regla aunque sea más específica, así que
+     acá hace falta !important en align-items para poder volver a
+     flex-start: sin eso, CADA tarjeta se estira a la altura de la más alta
+     del grupo (la del wrap, ajustada por cwAjustarAltoCarrusel_ a la
+     tarjeta activa), dejando hueco vacío adentro de las tarjetas más
+     cortas — justo el bug que se reportó visualmente. */
+  .ahi-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .ahi-summary-grid::-webkit-scrollbar{display:none}
+  .ahi-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #ahi-summary-dots{display:flex}
+}
 /* Lista de Compras: 4 tarjetas desde que se agregó "En camino" — mismo
    criterio de las otras 2 de arriba. */
 .compras-summary-grid{grid-template-columns:repeat(4,1fr);}
 @media(max-width:900px){.compras-summary-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:600px){.compras-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){
+  .compras-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .compras-summary-grid::-webkit-scrollbar{display:none}
+  .compras-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #compras-summary-dots{display:flex}
+}
+/* #sueldo-grat-cts y #vac-kpis arman su grilla con estilo INLINE
+   (display:grid;...;gap:Npx en el propio atributo style), así que acá
+   hace falta !important solo en "display" para ganarle al inline — el
+   resto de propiedades (flex-direction, overflow-x, etc.) no están en el
+   inline así que no lo necesitan. El gap de cada uno (12px/10px) se deja
+   tal cual, ya viene del inline y no hace falta tocarlo. Las tarjetas de
+   adentro son <div> sueltos sin clase, por eso el hijo se selecciona con
+   ">div" en vez de una clase. */
+@media(max-width:600px){
+  #sueldo-grat-cts,#vac-kpis{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #sueldo-grat-cts::-webkit-scrollbar,#vac-kpis::-webkit-scrollbar{display:none}
+  #sueldo-grat-cts>div,#vac-kpis>div{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #sueldo-grat-cts-dots,#vac-kpis-dots{display:flex}
+}
 /* Lista de Compras — tarjeta con más detalle de días transcurridos y del
    estado del envío (antes solo había una línea de texto con los días y el
    link de seguimiento suelto). Se agrega un bloque de días destacado, una
@@ -1498,6 +1660,16 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-kpi-l{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
 .gs-kpi-v{font-family:var(--mono);font-size:22px;font-weight:700;margin-top:4px}
 .gs-kpi-s{font-size:11px;color:var(--text3);margin-top:2px}
+/* Oculto salvo en celular (ver @media(max-width:560px)) — el dato de
+   comparación/proyección es nuevo solo para el carrusel móvil; en
+   computadora las 4 tarjetas se ven exactamente igual que antes. */
+.gs-kpi-cmp{display:none;font-size:11px;margin-top:6px;font-weight:600}
+/* Puntos de paginación del carrusel de Gastos — solo existen/se ven en el
+   layout de celular (ver @media(max-width:560px) más abajo); en escritorio
+   quedan ocultos y sin efecto, aunque el JS los siga generando. */
+.gs-kpis-dots{display:none;justify-content:center;gap:6px;margin:2px 0 16px}
+.gs-kpis-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);border:none;padding:0;cursor:pointer}
+.gs-kpis-dot.active{background:var(--accent);width:16px;border-radius:3px}
 .gs-seg{display:inline-flex;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap}
 .gs-seg button{background:none;border:none;color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer}
 .gs-seg button.on{background:var(--accent);color:#fff}
@@ -1539,7 +1711,33 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 .gs-stats div{background:var(--bg3);border-radius:8px;padding:8px 10px;font-size:10px;color:var(--text3);text-transform:uppercase;font-weight:600}
 .gs-stats b{display:block;font-family:var(--mono);font-size:13px;color:var(--text);margin-top:2px;text-transform:none}
 @media(max-width:1000px){.gs-grid{grid-template-columns:minmax(0,1fr)}.gs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.gs-chartwrap{min-height:260px}}
-@media(max-width:560px){.gs-kpi-v{font-size:17px}.gs-stats{grid-template-columns:1fr}.gs-row{gap:9px;padding:9px 8px}}
+@media(max-width:560px){.gs-kpi-v{font-size:17px}.gs-stats{grid-template-columns:1fr}.gs-row{gap:9px;padding:9px 8px}
+  /* Carrusel de tarjetas SOLO en celular (<=560px) — en escritorio .gs-kpis
+     sigue siendo el grid de 2/4 columnas de siempre (ver reglas base arriba
+     y en @media(max-width:1000px)), sin tocar nada.
+     align-items:flex-start evita que cada tarjeta se estire a la altura de
+     la más alta, PERO la franja (.gs-kpis) sigue reservando esa altura
+     máxima igual (es una sola fila flex, todas comparten el mismo alto de
+     fila aunque estén una al lado de la otra fuera de pantalla) — por eso
+     se ve espacio vacío debajo de una tarjeta corta aunque ella misma ya no
+     se estire. La transición de "height" de aquí es para que
+     gsWireKpisCarousel_() (en el JS) pueda ajustar ese alto de la franja a
+     la tarjeta que está activa en cada momento, con una animación suave.
+     touch-action:pan-x + overscroll-behavior-x:contain: que el dedo SOLO
+     pueda arrastrar el carrusel hacia los lados, nunca hacia arriba/abajo
+     (sin esto, un swipe diagonal podía mover la página entera a la vez que
+     el carrusel). overflow-y:hidden: que no quede ningún margen para
+     "subir/bajar" la franja ni un sliver de la tarjeta de al lado asomando
+     arriba/abajo. scroll-snap-stop:always en cada tarjeta: obliga a que
+     CADA swipe se detenga siempre en la tarjeta siguiente (una por vez,
+     centrada) — sin esto, un swipe rápido podía dejarlo "a medias" entre
+     dos tarjetas o saltarse una. */
+  .gs-kpis{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;grid-template-columns:unset;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .gs-kpis::-webkit-scrollbar{display:none}
+  .gs-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  .gs-kpis-dots{display:flex}
+  .gs-kpi-cmp{display:block}
+}
 .gs-chartwrap>svg{position:absolute;left:0;top:0}
 
 .gs-kpi-v2{margin-top:0;font-size:18px}
@@ -2422,7 +2620,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="month-label" id="month-label">Jun-26</div>
     <button class="btn" style="font-size:11px;padding:4px 10px;color:var(--accent);border-color:var(--accent)" onclick="goToday()">📅 Hoy</button>
   </div>
-  <div class="main-grid">
+  <div class="main-grid" id="main-grid">
     <div class="card c-green">
       <div class="card-label">Disponible anterior</div>
       <div class="card-value money" id="sum-disp-prev">—</div>
@@ -2441,17 +2639,25 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div class="card c-purple">
       <div class="card-label">Ahorro Soles</div>
-      <div class="card-value money" id="sum-ahorro-soles">S/ 0.00</div>
-      <div class="card-sub" id="sub-ahorro-soles">cuenta ahorro</div>
-      <div class="card-equiv money" id="equiv-ahorro-soles"></div>
-      <div class="card-sub money" id="proj-interes-soles" style="display:none;color:var(--teal)"></div>
+      <div class="card-hrow">
+        <div class="card-value money" id="sum-ahorro-soles">S/ 0.00</div>
+        <div class="card-hside">
+          <div class="card-sub" id="sub-ahorro-soles">cuenta ahorro</div>
+          <div class="card-equiv money" id="equiv-ahorro-soles"></div>
+          <div class="card-sub money" id="proj-interes-soles" style="display:none;color:var(--teal)"></div>
+        </div>
+      </div>
     </div>
     <div class="card c-amber">
       <div class="card-label">Ahorro Dólares</div>
-      <div class="card-value money" id="sum-ahorro-dolar">$ 0.00</div>
-      <div class="card-sub" id="sub-ahorro-dolar">cuenta ahorro</div>
-      <div class="card-equiv money" id="equiv-ahorro-dolar"></div>
-      <div class="card-sub money" id="proj-interes-dolar" style="display:none;color:var(--teal)"></div>
+      <div class="card-hrow">
+        <div class="card-value money" id="sum-ahorro-dolar">$ 0.00</div>
+        <div class="card-hside">
+          <div class="card-sub" id="sub-ahorro-dolar">cuenta ahorro</div>
+          <div class="card-equiv money" id="equiv-ahorro-dolar"></div>
+          <div class="card-sub money" id="proj-interes-dolar" style="display:none;color:var(--teal)"></div>
+        </div>
+      </div>
     </div>
     <div class="card c-accent">
       <div class="card-label">Total Soles</div>
@@ -2468,6 +2674,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="card-sub" id="sub-total-ahorro">tipo de cambio</div>
     </div>
   </div>
+  <div class="cw-dots" id="main-grid-dots"></div>
 
   <div class="mid-grid-3col">
     <div class="card cuentas-uni cu-wide" style="padding:18px">
@@ -2554,7 +2761,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       </div>
       <div class="chart-wrap chart-wrap-fill"><canvas id="main-chart"></canvas></div>
       <div id="chart-legend" style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:var(--text2);flex-wrap:wrap"></div>
-      <div id="chart-summary" class="chart-summary"></div>
+      <div id="chart-summary" class="chart-summary"></div><div class="cw-dots" id="chart-summary-dots"></div>
     </div>
   </div>
 
@@ -2605,6 +2812,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="dash-section-title">🎯 Presupuestos</div>
   <div class="budget-grid" id="budget-grid"></div>
+  <div class="cw-dots" id="budget-grid-dots"></div>
   <div id="budget-empty" class="empty" style="display:none"><div class="empty-icon">🎯</div>Sin categorías de presupuesto.<br>Crea una con el botón de arriba.</div>
 </div>
 </div>
@@ -2624,6 +2832,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <div class="gs-kpis" id="gs-kpis"></div>
+  <div class="gs-kpis-dots" id="gs-kpis-dots"></div>
   <div class="card" style="padding:16px;margin-bottom:16px" id="gs-disp"></div>
   <div class="card gs-trend" style="padding:14px 16px;margin-bottom:16px" id="gs-trend"></div>
 
@@ -2911,7 +3120,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <!-- Resumen -->
-  <div class="deuda-summary inv-summary-grid">
+  <div class="deuda-summary inv-summary-grid" id="inv-summary-grid">
     <div class="deuda-sum-card" style="border-top:2px solid var(--accent)">
       <div class="deuda-sum-label">Total invertido</div>
       <div class="deuda-sum-val" id="inv-sum-invertido" style="color:var(--accent)">$ 0.00</div>
@@ -2942,6 +3151,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div style="font-size:10px;color:var(--text3);margin-top:2px">XIRR · considera el tiempo</div>
     </div>
   </div>
+  <div class="cw-dots" id="inv-summary-grid-dots"></div>
 
   <div id="inv-div-strip"></div>
 
@@ -2993,7 +3203,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <!-- Composición del portafolio -->
   <div class="card" style="padding:18px;margin-bottom:22px">
     <div class="section-title" style="margin-bottom:14px">Composición del portafolio</div>
-    <div class="inv-donuts-grid">
+    <div class="inv-donuts-grid" id="inv-portfolio-donuts">
       <div class="inv-donut-card">
         <div class="inv-donut-title">Por moneda</div>
         <div style="position:relative;height:150px"><canvas id="inv-donut-moneda"></canvas></div>
@@ -3014,7 +3224,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <div style="position:relative;height:150px"><canvas id="inv-donut-etf"></canvas></div>
         <div id="inv-donut-etf-legend" class="inv-donut-legend"></div>
       </div>
-    </div>
+    </div><div class="cw-dots" id="inv-portfolio-donuts-dots"></div>
   </div>
 
   <!-- Sub-tabs -->
@@ -3184,7 +3394,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
       <div class="section-title" style="font-size:13px;margin-bottom:2px">Gratificación y CTS</div>
       <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Calculadas con tu básica + el promedio de tu bono variable de cada semestre (D.S. 005-2002-TR).</div>
-      <div id="sueldo-grat-cts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"></div>
+      <div id="sueldo-grat-cts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"></div><div class="cw-dots" id="sueldo-grat-cts-dots"></div>
     </div>
 
     <div class="card" id="sueldo-vacaciones" style="padding:16px 20px;margin-bottom:16px">
@@ -3254,6 +3464,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <div class="dash-split afp-summary-grid" id="afp-summary"></div>
+  <div class="cw-dots" id="afp-summary-dots"></div>
 
   <div class="card" style="padding:16px 20px;margin-bottom:16px;margin-top:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -3380,7 +3591,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <button class="btn btn-primary" style="font-size:11px" onclick="abrirCompraModal()">+ Nuevo</button>
   </div>
 
-  <div class="dash-split compras-summary-grid" id="compras-summary" style="margin-bottom:16px"></div>
+  <div class="dash-split compras-summary-grid" id="compras-summary" style="margin-bottom:16px"></div><div class="cw-dots" id="compras-summary-dots"></div>
 
   <div style="display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
     <div style="display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;flex:1;min-width:0">
@@ -3638,7 +3849,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div id="ahi-sin-cuentas" class="dash-empty" style="display:none">No tienes cuentas de ahorro configuradas todavía. Crea una desde Finanzas → Cuentas.</div>
 
   <div id="ahi-contenido">
-    <div class="dash-split ahi-summary-grid" id="ahi-summary" style="align-items:stretch"></div>
+    <div class="dash-split ahi-summary-grid" id="ahi-summary" style="align-items:stretch"></div><div class="cw-dots" id="ahi-summary-dots"></div>
 
     <div id="ahi-grafico-card" class="card" style="padding:16px 20px;margin-top:16px;margin-bottom:16px">
       <div class="section-header" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
@@ -4207,6 +4418,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="fuel-sum-card" style="border-top-color:var(--red)"><div class="fuel-sum-label">Costo por km</div><div class="fuel-sum-val" id="fs-glp-ckm" style="color:var(--red)">—</div><div class="fuel-sum-sub" id="fs-glp-ckm-sub"></div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--teal)"><div class="fuel-sum-label">Próxima recarga</div><div class="fuel-sum-val" id="fs-glp-prox" style="color:var(--teal);font-size:15px">—</div><div class="fuel-sum-sub" id="fs-glp-prox-sub"></div></div>
     </div>
+    <div class="cw-dots" id="fs-glp-dots"></div>
     <div class="fuel-chart-wrap">
       <div class="fuel-chart-tabs" id="ftabs-glp">
         <button class="fuel-chart-tab active" id="fuel-glp-c-kxg" onclick="setFuelChart('glp',0,this)">KxG</button>
@@ -4256,6 +4468,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="fuel-sum-card" style="border-top-color:var(--red)"><div class="fuel-sum-label">Costo por km</div><div class="fuel-sum-val" id="fs-gas-ckm" style="color:var(--red)">—</div><div class="fuel-sum-sub" id="fs-gas-ckm-sub"></div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--teal)"><div class="fuel-sum-label">Próxima recarga</div><div class="fuel-sum-val" id="fs-gas-prox" style="color:var(--teal);font-size:15px">—</div><div class="fuel-sum-sub" id="fs-gas-prox-sub"></div></div>
     </div>
+    <div class="cw-dots" id="fs-gas-dots"></div>
     <div class="fuel-chart-wrap">
       <div class="fuel-chart-tabs" id="ftabs-gas">
         <button class="fuel-chart-tab active" onclick="setFuelChart('gas',0,this)">KxG</button>
@@ -4324,6 +4537,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="pf-sum-sub" id="pf-sum-venc-sub">Ninguno vencido</div>
     </div>
   </div>
+  <div class="cw-dots" id="pf-resumen-cards-dots"></div>
   <!-- Pagos Frecuentes -->
   <div class="card" style="padding:18px;margin-bottom:22px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -4359,7 +4573,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <!-- Resumen -->
-  <div class="deuda-summary">
+  <div class="deuda-summary" id="deuda-summary-cards">
     <div class="deuda-sum-card" style="border-top:2px solid var(--amber)">
       <div class="deuda-sum-label">Total pendiente</div>
       <div class="deuda-sum-val" id="d-sum-pendiente" style="color:var(--amber)">S/ 0.00</div>
@@ -4373,6 +4587,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="deuda-sum-val" id="d-sum-total" style="color:var(--accent)">S/ 0.00</div>
     </div>
   </div>
+  <div class="cw-dots" id="deuda-summary-cards-dots"></div>
 
   <!-- Filtro -->
   <div style="display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px">
@@ -4437,12 +4652,13 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <button class="btn" style="margin-left:auto;font-size:11px" onclick="deleteDeudaMayor(currentDMId)">🗑 Eliminar</button>
       </div>
 
-      <div class="dm-summary">
+      <div class="dm-summary" id="dm-detail-summary">
         <div class="dm-sum-card" style="border-top:2px solid var(--accent)"><div class="dm-sum-label">Saldo Pendiente</div><div class="dm-sum-val" id="dm-sum-saldo" style="color:var(--accent)">—</div></div>
         <div class="dm-sum-card" style="border-top:2px solid var(--green)"><div class="dm-sum-label">Cuotas Pagadas</div><div class="dm-sum-val" id="dm-sum-pagadas" style="color:var(--green)">—</div></div>
         <div class="dm-sum-card" style="border-top:2px solid var(--amber)"><div class="dm-sum-label">Cuotas Restantes</div><div class="dm-sum-val" id="dm-sum-restantes" style="color:var(--amber)">—</div></div>
         <div class="dm-sum-card" style="border-top:2px solid var(--purple)"><div class="dm-sum-label">Próximo Pago</div><div class="dm-sum-val" id="dm-sum-proximo" style="color:var(--purple);font-size:13px">—</div></div>
       </div>
+      <div class="cw-dots" id="dm-detail-summary-dots"></div>
 
       <div id="dm-extra"></div>
       <div id="dm-pf-link"></div>
@@ -4493,6 +4709,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
     <!-- Cards grid -->
     <div class="tc-grid" id="tc-cards-grid"></div>
+    <div class="cw-dots" id="tc-grid-dots"></div>
     <div class="card" style="padding:16px;margin:18px 0" id="ins-tarjetas"></div>
 
     <!-- Consumos Frecuentes: acceso rápido de 1 toque -->
@@ -4553,7 +4770,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         </div>
       </div>
 
-      <div class="inv-donuts-grid">
+      <div class="inv-donuts-grid" id="tcx-donuts-grid">
         <div class="inv-donut-card">
           <div class="inv-donut-title">Deuda por Tarjeta <span style="font-size:8px;color:var(--text3)">(pagado + pendiente)</span></div>
           <div style="position:relative;height:170px"><canvas id="tcx-donut-tarjeta"></canvas></div>
@@ -4574,6 +4791,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <div style="position:relative;height:170px"><canvas id="tcx-bar-linea"></canvas></div>
         </div>
       </div>
+      <div class="cw-dots" id="tcx-donuts-dots"></div>
 
       <div style="margin-top:18px">
         <div class="inv-donut-title" style="text-align:left">Gasto Mensual por Categoría <span style="font-size:8px;color:var(--text3)" title="Siempre muestra los últimos 6 meses, sin importar el filtro de mes">(últimos 6 meses · no usa filtro de mes)</span></div>
@@ -5114,8 +5332,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.2';
-const APP_VERSION_DATE = '13/12/26 - 21:34'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.93.3';
+const APP_VERSION_DATE = '15/12/26 - 22:21'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -8906,11 +9124,94 @@ function gsRenderKpis(items){
     return l.length?`<div class="gs-kdet">${l.map(([k,o])=>`<div class="gs-line" style="padding:2px 0;font-size:11px"><span>${ic} ${escapeHtml(k)}</span><b>${M(gsMix(o.pen,o.usd))}</b></div>`).join('')}</div>`:''; };
   const hayUsd=Math.abs(nA.usd)>0.004;
   const nP=gsEsMesActual()?gsSum(items.filter(i=>i.fecha<=todayLocalISO())):nA;
+  // Comparación vs. mes anterior (misma cantidad de días si el mes está en
+  // curso, para que la comparación sea justa) — solo en soles, igual que el
+  // resto de comparativos de la app (no se mezcla con USD). Rellena el
+  // espacio que antes quedaba vacío en "Total gastado" cuando esta tarjeta
+  // no tiene desglose como sí tienen Con tarjetas/Desde cuentas.
+  let cmpTotalHtml='';
+  try{
+    const pv=gsPrevYM(), hoyDia=new Date().getDate();
+    const prevPen=gsItems(pv.y,pv.m).filter(i=>i.cur!=='USD'&&(!gsEsMesActual()||parseInt(i.fecha.slice(8,10))<=hoyDia)).reduce((s,i)=>s+i.amount,0);
+    if(prevPen>0.004){
+      const delta=Math.round((nA.pen-prevPen)/prevPen*100), sube=delta>=0;
+      cmpTotalHtml=`<div class="gs-kpi-cmp" style="color:${sube?'var(--red)':'var(--teal)'}">${sube?'▲':'▼'} ${Math.abs(delta)}% vs ${GS_MES[pv.m]}</div>`;
+    }
+  }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  // Cierre proyectado (misma lógica que la tarjeta de Proyección) — solo
+  // tiene sentido con el mes en curso; en un mes ya cerrado no se agrega.
+  let proyHtml='';
+  if(gsEsMesActual()&&dias>0){
+    try{
+      const P=gsProyeccion(items);
+      if(P&&P.por&&P.por.PEN&&Math.abs(P.por.PEN.cierre)>0.004) proyHtml=`<div class="gs-kpi-cmp" style="color:var(--text3)">Cierre proyectado: ${M(fmtS(P.por.PEN.cierre))}</div>`;
+    }catch(e){ console.warn('Cálculo omitido por error:', e&&e.message); }
+  }
   el.innerHTML=`
-    <div class="gs-kpi"><div class="gs-kpi-l">Total gastado</div>${gsKV('var(--red)',nA.pen,nA.usd)}<div class="gs-kpi-s">${items.length} movimiento${items.length===1?'':'s'}</div></div>
-    <div class="gs-kpi"><div class="gs-kpi-l">Promedio diario</div>${gsKV('',dias>0?nP.pen/dias:0,dias>0?nP.usd/dias:0)}<div class="gs-kpi-s">en ${dias} día${dias===1?'':'s'}</div></div>
+    <div class="gs-kpi"><div class="gs-kpi-l">Total gastado</div>${gsKV('var(--red)',nA.pen,nA.usd)}<div class="gs-kpi-s">${items.length} movimiento${items.length===1?'':'s'}</div>${cmpTotalHtml}</div>
+    <div class="gs-kpi"><div class="gs-kpi-l">Promedio diario</div>${gsKV('',dias>0?nP.pen/dias:0,dias>0?nP.usd/dias:0)}<div class="gs-kpi-s">en ${dias} día${dias===1?'':'s'}</div>${proyHtml}</div>
     <div class="gs-kpi"><div class="gs-kpi-l">Con tarjetas</div>${gsKV('var(--purple)',nT.pen,nT.usd)}<div class="gs-kpi-s">${pct(sT)}% · ${tar.length} consumos</div>${det(tar,'💳')}</div>
     <div class="gs-kpi"><div class="gs-kpi-l">Desde cuentas</div>${gsKV('var(--teal)',nC.pen,nC.usd)}<div class="gs-kpi-s">${pct(sC)}% · ${cue.length} gastos</div>${det(cue,'🏦')}</div>`;
+  gsWireKpisCarousel_();
+}
+// Carrusel de las 4 tarjetas de arriba — SOLO tiene efecto visual en celular
+// (ver @media(max-width:560px): ahí .gs-kpis pasa a scroll horizontal con
+// snap y los puntos se muestran). En escritorio los puntos quedan con
+// display:none y .gs-kpis sigue siendo el grid de siempre, así que este
+// listener de scroll simplemente no se dispara (no hay overflow que
+// desplazar) — no hace falta revisar el ancho de pantalla a mano.
+//
+// Por qué ajusta la altura a mano: aunque cada .gs-kpi ya no se ESTIRA a la
+// altura de la más alta (align-items:flex-start), la franja .gs-kpis sigue
+// siendo una sola fila flex, y una fila flex reserva el alto de su tarjeta
+// más alta para TODAS, aunque estén fuera de pantalla una al lado de la
+// otra. Si no se corrige, se ve un hueco vacío debajo de una tarjeta corta
+// (p.ej. "Promedio diario") del tamaño de la diferencia con la más alta
+// (p.ej. "Con tarjetas", que tiene el desglose de bancos). Por eso, cada vez
+// que cambia la tarjeta activa, se mide su alto real y se lo asigna a mano
+// a la franja (con una transición suave, ver CSS) — así la franja se ve
+// del tamaño de SOLO la tarjeta que se está mostrando.
+// Guarda las tarjetas y el índice activo EN el propio elemento (wrap._gsCards/
+// wrap._gsActivo) en vez de en variables cerradas (closures) — así, el
+// listener de "resize" de la ventana (que se agrega UNA sola vez, ver más
+// abajo) siempre lee el estado más reciente, aunque gsRenderKpis() haya
+// vuelto a dibujar las tarjetas varias veces desde que se agregó ese
+// listener (si leyera variables capturadas en la primera llamada, al
+// redibujar quedarían apuntando a tarjetas viejas ya eliminadas del DOM).
+function gsAjustarAltoKpis_(wrap){
+  const c=wrap._gsCards&&wrap._gsCards[wrap._gsActivo||0];
+  wrap.style.height=(window.matchMedia('(max-width:560px)').matches&&c)?(c.offsetHeight+10)+'px':'';
+}
+function gsWireKpisCarousel_(){
+  const wrap=document.getElementById('gs-kpis'), dotsEl=document.getElementById('gs-kpis-dots');
+  if(!wrap||!dotsEl) return;
+  const cards=[...wrap.children];
+  dotsEl.innerHTML=cards.map((_,i)=>`<button type="button" class="gs-kpis-dot${i===0?' active':''}" aria-label="Tarjeta ${i+1} de ${cards.length}"></button>`).join('');
+  wrap._gsCards=cards; wrap._gsActivo=0;
+  [...dotsEl.children].forEach((d,i)=>{ d.onclick=()=>{ const c=cards[i]; if(c){ c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); wrap._gsActivo=i; gsAjustarAltoKpis_(wrap); } }; });
+  // OJO: el ajuste de altura (gsAjustarAltoKpis_) NO se llama aquí dentro,
+  // directo en cada evento de "scroll" — eso fue lo que causaba que, al
+  // llegar a la tarjeta más alta ("Con tarjetas"), el carrusel "se pasara
+  // de largo" en vez de centrarse: cambiar el alto de la franja a mitad de
+  // un arrastre (mientras el dedo todavía se está moviendo) confunde el
+  // snap nativo del navegador, que en ese instante está calculando dónde
+  // detenerse. Por eso el alto se ajusta recién cuando el scroll YA se
+  // detuvo del todo (evento "scrollend", con un pequeño retraso de respaldo
+  // para navegadores que no lo disparan) — los puntos sí se actualizan al
+  // vuelo porque eso es solo visual y no afecta el layout/scroll.
+  let gsScrollEndTimer_=null;
+  const gsOnScrollSettled_=()=>{ gsAjustarAltoKpis_(wrap); };
+  wrap.onscroll=()=>{
+    const center=wrap.scrollLeft+wrap.clientWidth/2;
+    let idx=0,best=Infinity;
+    cards.forEach((c,i)=>{ const mid=c.offsetLeft+c.offsetWidth/2, d=Math.abs(mid-center); if(d<best){best=d;idx=i;} });
+    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('active',i===idx));
+    wrap._gsActivo=idx;
+    clearTimeout(gsScrollEndTimer_);
+    gsScrollEndTimer_=setTimeout(gsOnScrollSettled_,150);
+  };
+  if(!wrap._gsResizeWired){ window.addEventListener('resize',()=>gsAjustarAltoKpis_(wrap)); wrap._gsResizeWired=true; }
+  gsAjustarAltoKpis_(wrap);
 }
 
 const GS_MES=['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];
@@ -10324,6 +10625,7 @@ function renderAhorrosIntereses(){
       <div onclick="event.stopPropagation();toggleAhiDetalleDias()" style="cursor:pointer;font-size:10px;color:var(--accent);margin-top:8px;text-align:center">Ver detalle día por día ▾</div>
     </div>
   `;
+  cwWireCarrusel_('ahi-summary','ahi-summary-dots',600);
   if(document.getElementById('ahi-detalle-dias-card').style.display!=='none') renderAhiDetalleDias();
   renderAhiGrafico(cuenta, sym, saldoActual, treaMes, metodo);
   aplicarAhiGraficoAbierto();
@@ -11124,6 +11426,78 @@ function renderSummaryCards(){
     document.getElementById('sum-total-ahorro').style.color=t>=0?'var(--amber)':'var(--red)';
     document.getElementById('sub-total-ahorro').textContent='TC venta '+state.tc.venta.toFixed(4);
   }
+  cwWireCarrusel_('main-grid','main-grid-dots',600);
+}
+// ── Carrusel horizontal GENÉRICO de tarjetas (mismo mecanismo ya probado
+// en Gastos con gsWireKpisCarousel_/gsAjustarAltoKpis_, y en Resumen con
+// gsWireDashWidgetsCarousel_/gsAjustarAltoDashWidgets_): snap horizontal +
+// puntos de paginación + alto de la franja ajustado dinámicamente a la
+// tarjeta activa, con el ajuste diferido hasta que el scroll se asienta
+// del todo (evita el "se pasa de largo" que tuvimos que arreglar en
+// Gastos). Generalizado acá para no reescribir lo mismo una vez por cada
+// sección nueva (Finanzas, widgets de Gastos/Créditos, tarjetas de
+// Créditos): cualquier contenedor cuyos hijos directos sean las
+// "tarjetas" del carrusel puede usarlo pasando su id y el id de su franja
+// de puntos. "bp" es el ancho (en px) de la media query que activa el
+// carrusel en esa sección — cada sección lo define en su propio CSS, así
+// que debe coincidir acá para que matchMedia() lea el mismo corte.
+function cwAjustarAltoCarrusel_(wrapId,bp){
+  const wrap=document.getElementById(wrapId); if(!wrap) return;
+  const c=wrap._cwCards&&wrap._cwCards[wrap._cwActivo||0];
+  wrap.style.height=(window.matchMedia('(max-width:'+bp+'px)').matches&&c)?(c.offsetHeight+10)+'px':'';
+}
+function cwWireCarrusel_(wrapId,dotsId,bp){
+  const wrap=document.getElementById(wrapId), dotsEl=document.getElementById(dotsId);
+  if(!wrap||!dotsEl) return;
+  const cards=[...wrap.children];
+  // Con 0 o 1 tarjeta el "carrusel" no tiene sentido: un punto solo no sirve
+  // de nada, y con 1 tarjeta el ancho fijo del 86% deja un hueco vacío al
+  // lado (se notó al revisar Deudas Mayores → "extras" con tipos de deuda
+  // que solo tienen un dato adicional). Se estira esa tarjeta a ancho
+  // completo y se oculta la franja de puntos en vez de forzarla a verse
+  // como carrusel con una sola opción.
+  cards.forEach(c=>{ c.style.flex=''; });
+  if(cards.length<=1){
+    dotsEl.innerHTML=''; dotsEl.style.display='none';
+    if(cards[0]) cards[0].style.flex='1 1 100%';
+    wrap.style.height='';
+    return;
+  }
+  dotsEl.style.display='';
+  dotsEl.innerHTML=cards.map((_,i)=>`<button type="button" class="cw-dot${i===0?' active':''}" aria-label="Tarjeta ${i+1} de ${cards.length}"></button>`).join('');
+  wrap._cwCards=cards; wrap._cwActivo=wrap._cwActivo||0;
+  if(wrap._cwActivo>=cards.length) wrap._cwActivo=0;
+  [...dotsEl.children].forEach((d,i)=>{ d.classList.toggle('active',i===wrap._cwActivo); d.onclick=()=>{ const c=cards[i]; if(c){ c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); wrap._cwActivo=i; cwAjustarAltoCarrusel_(wrapId,bp); } }; });
+  let cwScrollEndTimer_=null;
+  wrap.onscroll=()=>{
+    const center=wrap.scrollLeft+wrap.clientWidth/2;
+    let idx=0,best=Infinity;
+    cards.forEach((c,i)=>{ const mid=c.offsetLeft+c.offsetWidth/2, d=Math.abs(mid-center); if(d<best){best=d;idx=i;} });
+    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('active',i===idx));
+    wrap._cwActivo=idx;
+    clearTimeout(cwScrollEndTimer_);
+    cwScrollEndTimer_=setTimeout(()=>cwAjustarAltoCarrusel_(wrapId,bp),150);
+  };
+  if(!wrap._cwResizeWired){ window.addEventListener('resize',()=>cwAjustarAltoCarrusel_(wrapId,bp)); wrap._cwResizeWired=true; }
+  cwAjustarAltoCarrusel_(wrapId,bp);
+}
+// .auto-kpis puede aparecer 0, 1 o varias veces por render (dmTotalesHTML +
+// un dmDetalleHTML por préstamo), y se usa tanto en Auto→Préstamo como en
+// Hogar→Préstamo (mismo helper reutilizado) — en vez de exigir un id fijo
+// por instancia, se recorre el DOM después de cada render y se le crea a
+// cada una su propia franja de puntos (como hermano inmediato, por eso el
+// CSS usa ".auto-kpis+.cw-dots" en vez de un id).
+function cwWireAutoKpis_(){
+  document.querySelectorAll('.auto-kpis').forEach((wrap,i)=>{
+    if(!wrap.id) wrap.id='cw-auto-kpis-'+i;
+    let dots=wrap.nextElementSibling;
+    if(!dots||!dots.classList||!dots.classList.contains('cw-dots')){
+      dots=document.createElement('div'); dots.className='cw-dots';
+      wrap.insertAdjacentElement('afterend',dots);
+    }
+    if(!dots.id) dots.id=wrap.id+'-dots';
+    cwWireCarrusel_(wrap.id,dots.id,640);
+  });
 }
 
 // ── ACCOUNTS TABLES ───────────────────────────────────
@@ -12137,6 +12511,7 @@ function renderChartSummary(){
       <div class="chart-summary-label">${c.label}</div>
       ${c.body}
     </div>`).join('');
+  cwWireCarrusel_('chart-summary','chart-summary-dots',520);
 }
 function renderChart(){
   if(mainChart){mainChart.destroy();mainChart=null;}
@@ -12524,6 +12899,7 @@ function renderInversiones(){
   const xirrEl=document.getElementById('inv-sum-xirr');
   if(xirr===null){ xirrEl.textContent='—'; xirrEl.style.color='var(--text3)'; }
   else { xirrEl.textContent=(xirr>=0?'+':'')+xirr.toFixed(1)+'% anual'; xirrEl.style.color=xirr>=0?'var(--green)':'var(--red)'; }
+  cwWireCarrusel_('inv-summary-grid','inv-summary-grid-dots',600);
 
   renderInvPosicionesTable(r.posiciones);
   renderInvHistorial();
@@ -12916,6 +13292,7 @@ function renderInvDonuts(posiciones){
   invDonutGeneral=renderInvDonut('inv-donut-general','inv-donut-general-legend', invDonutGeneral, conValor.map(toItem));
   invDonutAcciones=renderInvDonut('inv-donut-acciones','inv-donut-acciones-legend', invDonutAcciones, conValor.filter(p=>p.tipo==='accion').map(toItem));
   invDonutEtf=renderInvDonut('inv-donut-etf','inv-donut-etf-legend', invDonutEtf, conValor.filter(p=>p.tipo==='etf').map(toItem));
+  cwWireCarrusel_('inv-portfolio-donuts','inv-portfolio-donuts-dots',600);
 }
 
 // ── Avisos: valorización desactualizada + concentración de portafolio ──
@@ -14449,6 +14826,7 @@ function renderPresupuesto(){
       ${proyHtml}
     </div>`;
   }).join('');
+  cwWireCarrusel_('budget-grid','budget-grid-dots',600);
 }
 
 // ── PROYECCIÓN ────────────────────────────────────────
@@ -18816,6 +19194,7 @@ function renderTarjetas(){
   // hasta cerrar y volver a abrir el detalle (el badge 👤 se quedaba
   // desactualizado).
   if(currentTCId) try{ renderTCDetail(); }catch(err){ console.error('Error refrescando detalle de tarjeta:', err); }
+  cwWireCarrusel_('tc-cards-grid','tc-grid-dots',600);
 }
 
 // ── CONSUMOS FRECUENTES (registro de 1 toque) ─────────
@@ -21584,6 +21963,7 @@ function renderTCChartsExtra(){
   intentar('% Línea Usada', ()=>tcxRenderBarLinea());
   intentar('Gasto Mensual por Categoría', ()=>tcxRenderLineCategorias());
   intentar('Top 10 Comercios', ()=>tcxRenderBarTop10(movsFiltrados));
+  cwWireCarrusel_('tcx-donuts-grid','tcx-donuts-dots',520);
 }
 
 // Filtro del resumen global: ids de tarjetas elegidas (vacío = todas)
@@ -22664,6 +23044,43 @@ function renderDashboardWidgets(){
   if(!cont) return;
   const cols=getEffectiveDashboardCols();
   const visibles=state.dashboardWidgets.filter(w=>w.visible);
+  if(cols===1){
+    // Celular: cada widget visible ocupa toda la fila por igual (el reparto
+    // por "fila"/"ancho" de abajo solo aplica con 2+ columnas). Acá se
+    // respeta, widget por widget, si va al carrusel deslizable o se queda
+    // "como antes" (ver w.carrusel, editable en ✏️ Editar → Mi Resumen,
+    // default=true si no está definido, para no afectar paneles guardados
+    // antes de que existiera esta opción): se agrupan TRAMOS CONSECUTIVOS
+    // del mismo tipo, en el orden que el usuario ya definió (arrastrar/
+    // flechas del editor) — así dos widgets de carrusel seguidos forman una
+    // sola franja deslizable conjunta, y uno marcado "normal" la corta y se
+    // muestra aparte, a ancho completo, sin swipe. El orden nunca se
+    // reordena ni se agrupa de más. Usa el wiring genérico cwWireCarrusel_()/
+    // cwAjustarAltoCarrusel_() (mismo de Finanzas/Gastos/Créditos) en vez
+    // del viejo gsWireDashWidgetsCarousel_() (ya no existe): como la
+    // cantidad de tramos-carrusel es variable, cada uno se envuelve en su
+    // propio <div class="dash-widgets-carousel"> con su propia franja de
+    // puntos, en vez de una sola franja fija.
+    const grupos=[];
+    visibles.forEach(w=>{
+      const def=DASHBOARD_WIDGET_DEFS[w.id]; if(!def) return;
+      const tipo=(w.carrusel===false)?'normal':'carrusel';
+      const ult=grupos[grupos.length-1];
+      if(ult&&ult.tipo===tipo) ult.items.push({w,def});
+      else grupos.push({tipo,items:[{w,def}]});
+    });
+    let gi=0;
+    cont.innerHTML=grupos.map(g=>{
+      const filas=g.items.map(({w,def})=>
+        `<div class="dash-widgets-row" data-wid="${w.id}"><div class="dash-widget-wrap" data-wid="${w.id}" style="flex:${w.ancho||1} 1 0">${def.shell()}</div></div>`
+      ).join('');
+      if(g.tipo==='normal') return filas;
+      const gid='dash-wcar-'+(gi++);
+      return `<div class="dash-widgets-carousel" id="${gid}">${filas}</div><div class="cw-dots" id="${gid}-dots"></div>`;
+    }).join('');
+    cont.querySelectorAll('.dash-widgets-carousel').forEach(elC=>cwWireCarrusel_(elC.id, elC.id+'-dots', 480));
+    return;
+  }
   // Agrupa por numero de "fila" (lo que se define en el editor). Las filas
   // se ordenan de menor a mayor numero; dentro de una misma fila, el orden
   // es el de la lista (el que se define arrastrando). El ancho de cada
@@ -22742,20 +23159,31 @@ function renderEditorWidgetsList(){
     const anchoHint=w.visible ? `${(editorDashboardColsTemp/n).toFixed(2)} de ${editorDashboardColsTemp}` : '—';
     return `<div class="editor-widget-row" draggable="true" data-wid="${w.id}"
       ondragstart="ewDragStart(event)" ondragover="ewDragOver(event)" ondrop="ewDrop(event)" ondragend="ewDragEnd(event)"
-      style="display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border)">
+      style="display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <span style="cursor:grab;color:var(--text3);font-size:14px">⠿</span>
-      <label style="flex:1;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin:0">
-        <input type="checkbox" ${w.visible?'checked':''} onchange="ewToggle('${w.id}',this.checked)" style="width:auto;margin:0">
+      <label style="flex:1 1 140px;min-width:140px;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin:0">
+        <input type="checkbox" ${w.visible?'checked':''} onchange="ewToggle('${w.id}',this.checked)" style="width:auto;margin:0;flex-shrink:0">
         ${def.label}
       </label>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
-        <input type="number" min="1" step="1" value="${fila}" oninput="ewSetRow('${w.id}',this.value)" style="width:44px;text-align:center;padding:2px 4px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" title="Numero de fila: los widgets con el mismo numero comparten fila en partes iguales">
-        <span style="font-size:9px;color:var(--text3);white-space:nowrap">fila · ${anchoHint}</span>
-      </div>
-      <button class="ew-arrow-btn" onclick="ewToggleAncho('${w.id}')" style="font-size:10px;padding:3px 7px;white-space:nowrap" title="Alterna entre tamaño normal y grande (el doble de ancho dentro de su fila)">${(w.ancho||1)>=2?'🔳 Grande':'⬜ Normal'}</button>
-      <div style="display:flex;flex-direction:column;gap:2px">
-        <button class="ew-arrow-btn" onclick="ewMover(${idx},-1)" ${idx===0?'disabled':''}>▲</button>
-        <button class="ew-arrow-btn" onclick="ewMover(${idx},1)" ${idx===editorWidgetsTemp.length-1?'disabled':''}>▼</button>
+      <!-- Controles por widget: agrupados aparte, con su propio flex-wrap,
+           para que en celular (donde no entran los 4 controles + flechas en
+           una sola línea) bajen en bloque a su propia línea en vez de
+           encimarse con el texto de al lado (bug reportado: el botón de
+           carrusel, al no caber, quedaba con su texto superpuesto a las
+           flechas ▲▼). Ancho y Carrusel pasan a ser SOLO ícono (antes tenían
+           texto "Normal"/"Grande"/"Carrusel"/"Fijo") — el tooltip explica
+           cada uno igual, y así ocupan mucho menos ancho. -->
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
+          <input type="number" min="1" step="1" value="${fila}" oninput="ewSetRow('${w.id}',this.value)" style="width:44px;text-align:center;padding:2px 4px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" title="Numero de fila: los widgets con el mismo numero comparten fila en partes iguales">
+          <span style="font-size:9px;color:var(--text3);white-space:nowrap">fila · ${anchoHint}</span>
+        </div>
+        <button class="ew-arrow-btn" onclick="ewToggleAncho('${w.id}')" style="display:inline-block;width:auto;min-width:30px;font-size:14px;padding:4px 7px" title="${(w.ancho||1)>=2?'Grande (el doble de ancho dentro de su fila) — tocar para volver a Normal':'Normal — tocar para hacerlo Grande (el doble de ancho dentro de su fila)'}">${(w.ancho||1)>=2?'🔳':'⬜'}</button>
+        <button class="ew-arrow-btn" onclick="ewToggleCarrusel('${w.id}')" style="display:inline-block;width:auto;min-width:30px;font-size:14px;padding:4px 7px" title="${w.carrusel===false?'Fijo en celular (apilado a ancho completo, sin swipe) — tocar para que entre al carrusel':'En el carrusel deslizable de celular — tocar para dejarlo Fijo (apilado a ancho completo)'}">${w.carrusel===false?'📌':'↔️'}</button>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <button class="ew-arrow-btn" onclick="ewMover(${idx},-1)" ${idx===0?'disabled':''}>▲</button>
+          <button class="ew-arrow-btn" onclick="ewMover(${idx},1)" ${idx===editorWidgetsTemp.length-1?'disabled':''}>▼</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -22769,6 +23197,14 @@ function ewToggleAncho(id){
   const w=editorWidgetsTemp.find(x=>x.id===id);
   if(!w) return;
   w.ancho = (w.ancho||1)>=2 ? 1 : 2;
+  renderEditorWidgetsList();
+}
+function ewToggleCarrusel(id){
+  const w=editorWidgetsTemp.find(x=>x.id===id);
+  if(!w) return;
+  // undefined/true (default) = va en el carrusel deslizable de celular;
+  // false = se muestra "como antes", apilado a ancho completo y sin swipe.
+  w.carrusel = (w.carrusel===false) ? true : false;
   renderEditorWidgetsList();
 }
 function ewSetRow(id, val){
@@ -23369,7 +23805,18 @@ const HG_FREC_ETQ={1:'Mensual',2:'Cada 2 meses',3:'Cada 3 meses',4:'Cada 4 meses
     .fuel-chart-rango .fuel-chart-tab{padding:2px 7px;font-size:9px}
     .dm-tipo-badge{padding:2px 7px;font-size:8px}
   }
-  @media (max-width:640px){.hg-kpis{grid-template-columns:1fr 1fr}.hg-kpi .v{font-size:17px}.hg-chart{gap:4px}.hg-tbl{font-size:12px}.hg-tbl th,.hg-tbl td{padding:6px 4px}}
+  @media (max-width:640px){
+    /* .hg-kpis se usa en 3 vistas de Hogar (lista, detalle de concepto, detalle
+       de bolsa) y las 3 deben volverse carrusel igual, por eso se edita la
+       regla compartida directamente (sin scoping por id como en #tcx-donuts-grid,
+       que sí necesita excluir una instancia ajena). Cada instancia tiene su
+       propio id (hg-kpis-lista/-detalle/-bolsa) solo para el wiring de JS. */
+    .hg-kpis{display:flex;flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 16px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+    .hg-kpis::-webkit-scrollbar{display:none}
+    .hg-kpis>.hg-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
+    #hg-kpis-lista-dots,#hg-kpis-detalle-dots,#hg-kpis-bolsa-dots{display:flex}
+    .hg-kpi .v{font-size:17px}.hg-chart{gap:4px}.hg-tbl{font-size:12px}.hg-tbl th,.hg-tbl td{padding:6px 4px}
+  }
   `;
   document.head.appendChild(st);
 })();
@@ -23509,15 +23956,17 @@ function renderHogar(){
   if(!HG.mk) HG.mk=mesActualKey();
   if(HG.vista==='detalle'){
     const c=hgEnsure().conceptos.find(x=>x.id===HG.cid);
-    if(c){ root.innerHTML=hgHtmlDetalle(c); return; }
+    if(c){ root.innerHTML=hgHtmlDetalle(c); cwWireCarrusel_('hg-kpis-detalle','hg-kpis-detalle-dots',600); return; }
     HG.vista='lista';
   }
   if(HG.vista==='bolsa'){
     const b=hgEnsure().bolsas.find(x=>x.id===HG.bid);
-    if(b){ root.innerHTML=hgHtmlBolsa(b); return; }
+    if(b){ root.innerHTML=hgHtmlBolsa(b); cwWireCarrusel_('hg-kpis-bolsa','hg-kpis-bolsa-dots',600); return; }
     HG.vista='lista';
   }
   root.innerHTML='<div class="hg-wrap">'+hgHtmlCabecera()+(HG.tab==='proyeccion'?hgHtmlProyeccion():HG.tab==='prestamo'?hgHtmlPrestamo():hgHtmlLista()+hgHtmlCompras())+'</div>';
+  cwWireCarrusel_('hg-kpis-lista','hg-kpis-lista-dots',600);
+  if(HG.tab==='prestamo') cwWireAutoKpis_();
 }
 function hgHtmlPrestamo(){
   const P=hgEnsure().prestamos, dms=state.deudasMayores||[], usados=dmUsadosSecciones(), libres=dms.filter(d=>!usados.has(d.id));
@@ -23610,11 +24059,11 @@ function hgHtmlLista(){
   const eq=hgEquivTotalPen();
   const mensuales=cs.filter(c=>hgFrec(c)===1), periodicos=cs.filter(c=>hgFrec(c)>1);
   const mesesNav=`<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:2px 6px;width:fit-content;margin-bottom:14px"><button class="month-btn" onclick="hgMes(-1)" aria-label="Mes anterior">‹</button><b style="min-width:130px;text-align:center;font-size:14px">${hgMesNombre(mk)}</b><button class="month-btn" onclick="hgMes(1)" aria-label="Mes siguiente">›</button><button class="btn" style="min-height:32px;padding:0 12px;font-size:12px;font-weight:600" onclick="hgHoy()" ${mk===mesActualKey()?'disabled':''} aria-label="Ir al mes actual">Hoy</button></div>`;
-  const kpis=`<div class="hg-kpis">
+  const kpis=`<div class="hg-kpis" id="hg-kpis-lista">
     <div class="hg-kpi"><div class="l">Pagado en el mes</div><div class="v">${M(gsMix(r.pagadoPen,r.pagadoUsd))}</div><div class="s">Solo lo que ya registraste</div></div>
     <div class="hg-kpi"><div class="l">Vs mes anterior</div><div class="v ${hayAnt?(dif>=0?'hg-up':'hg-dn'):''}">${hayAnt?(dif>=0?'▲ ':'▼ ')+M(fmtS(Math.abs(dif))):'—'}</div><div class="s">${hayAnt?((dif/ant.totalPen*100>=0?'+':'-')+Math.abs(dif/ant.totalPen*100).toFixed(1)+'% sobre '+M(fmtS(ant.totalPen))):'Sin pagos registrados el mes anterior'}</div></div>
     <div class="hg-kpi"><div class="l">Por pagar</div><div class="v">${M(fmtS(r.pendTotalPen))}</div><div class="s">${r.pend.length?r.pend.map(p=>escapeHtml(p.c.nombre)).slice(0,3).join(' · ')+(r.pend.length>3?'…':''):'Nada pendiente en este mes'}</div></div>
-    <div class="hg-kpi"><div class="l">Equivalente mensual</div><div class="v">${M(fmtS(eq))}</div><div class="s">Reparte los pagos no mensuales (arbitrios, seguro…) en cada mes</div></div></div>`;
+    <div class="hg-kpi"><div class="l">Equivalente mensual</div><div class="v">${M(fmtS(eq))}</div><div class="s">Reparte los pagos no mensuales (arbitrios, seguro…) en cada mes</div></div></div><div class="cw-dots" id="hg-kpis-lista-dots"></div>`;
   let h=mesesNav+kpis;
   h+=`<div class="hg-sec">Pagos mensuales<small>${mensuales.length}</small></div>`;
   h+= mensuales.length? `<div class="hg-grid">${mensuales.map(c=>hgTarjeta(c,mk)).join('')}</div>` : '<div style="font-size:12px;color:var(--text3);margin-bottom:14px">Ninguno todavía.</div>';
@@ -23672,11 +24121,12 @@ function hgHtmlDetalle(c){
       <button class="btn" onclick="hgModalConcepto('${c.id}')">✏️ Editar</button><button class="btn btn-primary" onclick="hgModalRegistrar('${c.id}')">+ Registrar pago</button></div>
     ${c.pfId&&!pf?'<div class="hg-alert">El pago frecuente enlazado ya no existe. Este concepto sigue funcionando por su cuenta; puedes enlazarlo de nuevo desde ✏️ Editar.</div>':''}
     ${alerta}
-    <div class="hg-kpis">
+    <div class="hg-kpis" id="hg-kpis-detalle">
       <div class="hg-kpi"><div class="l">Promedio</div><div class="v">${lista.length?M(hgFmt(proms,c)):'—'}</div><div class="s">${lista.length} registro${lista.length===1?'':'s'}</div></div>
       <div class="hg-kpi"><div class="l">Más caro</div><div class="v">${mx?M(hgFmt(mx.monto,c)):'—'}</div><div class="s">${mx?hgMesNombre(mx.mk):''}</div></div>
       <div class="hg-kpi"><div class="l">Más barato</div><div class="v">${mn?M(hgFmt(mn.monto,c)):'—'}</div><div class="s">${mn?hgMesNombre(mn.mk):''}</div></div>
       <div class="hg-kpi"><div class="l">Próximo pago</div><div class="v" style="font-size:18px">${px.mk?px.fecha.slice(8,10)+'/'+px.fecha.slice(5,7)+'/'+px.fecha.slice(0,4):'—'}</div><div class="s" style="color:${px.vencido?'var(--red,#f05c5c)':'var(--text3)'}">${cuando}${px.mk?' · ≈ '+M(hgFmt(hgEstimado(c),c)):''}</div></div></div>
+    <div class="cw-dots" id="hg-kpis-detalle-dots"></div>
     ${lista.length? `<div class="hg-box"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1 1 auto">Monto pagado${f>1?' en cada pago':' por mes'}</b><span style="font-size:12px;color:var(--text3)">Pasa el mouse (o toca) una barra · línea punteada = promedio</span></div>
       <div class="hg-chart"><div class="hg-avg" style="bottom:${avgPx}px"></div>${barras}</div>
       <div class="hg-row" style="margin-top:6px">${etqMes}</div>
@@ -24129,12 +24579,13 @@ function hgHtmlBolsa(b){
     <button class="btn" onclick="hgModalBolsa('${b.id}')">Editar presupuesto</button><button class="btn btn-primary" onclick="hgModalCompra('${b.id}')">+ Compra</button></div>
     <div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:2px 6px;width:fit-content;margin-bottom:14px"><button class="month-btn" onclick="hgMes(-1)" aria-label="Mes anterior">‹</button><span style="min-width:130px;text-align:center;font-weight:600;font-size:14px">${hgMesNombre(mk)}</span><button class="month-btn" onclick="hgMes(1)" aria-label="Mes siguiente">›</button><button class="btn" style="min-height:32px;padding:0 12px;font-size:12px;font-weight:600" onclick="hgHoy()" ${mk===mesActualKey()?'disabled':''} aria-label="Ir al mes actual">Hoy</button></div>
     ${aviso}
-    <div class="hg-kpis">
+    <div class="hg-kpis" id="hg-kpis-bolsa">
       <div class="hg-kpi"><div class="l">Gastado en el mes</div><div class="v">${F(gasto)}</div><div class="s">${pres>0?pct.toFixed(0)+'% de '+F(pres):'Sin presupuesto definido'}</div></div>
       <div class="hg-kpi"><div class="l">${gasto>pres&&pres>0?'Excedido':'Te queda'}</div><div class="v" style="color:${pres>0?hgBolsaColor(pct):'inherit'}">${pres>0?F(Math.abs(pres-gasto)):'—'}</div><div class="s">${pres>0&&esActual&&gasto<pres?'≈ '+F((pres-gasto)/restDias)+' por día hasta fin de mes':' '}</div></div>
       <div class="hg-kpi"><div class="l">Esta semana (lun–dom)</div><div class="v">${F(sem)}</div><div class="s">${pres>0?'Guía semanal '+F(guia):' '}</div></div>
       <div class="hg-kpi"><div class="l">Promedio semanal</div><div class="v">${F(hgPromSemanal(b))}</div><div class="s">Últimas 4 semanas completas</div></div>
       <div class="hg-kpi"><div class="l">Vs mes anterior</div><div class="v ${hgVarCls(vAnt)}">${vAnt?hgVarTxt(vAnt):'—'}</div><div class="s">${ant>0?'antes '+F(ant):'Sin datos del mes anterior'}</div></div></div>
+    <div class="cw-dots" id="hg-kpis-bolsa-dots"></div>
     <div class="hg-box"><div class="hg-sec" style="margin-top:0">Semana por semana<small>lunes a domingo</small></div><div style="overflow-x:auto"><table class="hg-tbl"><thead><tr><th>Semana</th><th>Compras</th><th>Gastado</th><th>Guía</th><th>Vs guía</th></tr></thead><tbody>${semanas}</tbody></table></div>
       <div style="font-size:12px;color:var(--text3);margin-top:8px;line-height:1.5">La guía es el presupuesto repartido en semanas (${pres>0?F(guia):'—'}). Una semana que cruza de mes se muestra parcial: cada compra cuenta en el mes de su fecha.</div></div>
     <div class="hg-box"><div class="hg-sec" style="margin-top:0">Compras de ${hgMesNombre(mk)}<small>${compras.length}</small></div><div style="overflow-x:auto"><table class="hg-tbl"><tbody>${lista}</tbody></table></div></div>
@@ -24437,7 +24888,18 @@ const AUTO_BLOQUES={resumen:['auto-resumen'],comb:['fuel-tabs-bar','fuel-section
   .auto-tbl th:first-child,.auto-tbl td:first-child{text-align:left}
   .auto-tbl tr.prox td{background:var(--bg3)}
   .auto-pf{border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;background:var(--bg3)}
-  @media (max-width:640px){.auto-kpis{grid-template-columns:1fr 1fr}.auto-kpi .v{font-size:17px}.auto-tbl{font-size:12px}.auto-tbl th,.auto-tbl td{padding:6px 4px}}
+  @media (max-width:640px){
+    /* .auto-kpis aparece varias veces por página (Auto→Préstamo puede tener
+       varios préstamos + el total; Hogar→Préstamo reutiliza el mismo
+       dmTotalesHTML/dmDetalleHTML) y se regenera entera en cada render, así
+       que se wirea con un helper genérico (cwWireAutoKpis_) que recorre el
+       DOM después de cada render en vez de ids fijos por instancia. */
+    .auto-kpis{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+    .auto-kpis::-webkit-scrollbar{display:none}
+    .auto-kpis>.auto-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
+    .auto-kpis+.cw-dots{display:flex}
+    .auto-kpi .v{font-size:17px}.auto-tbl{font-size:12px}.auto-tbl th,.auto-tbl td{padding:6px 4px}
+  }
   `;
   document.head.appendChild(st);
 })();
@@ -24974,6 +25436,7 @@ function autoRenderPrestamo(){
   }
   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${selVincular}${!libres.length?'':''}</div>`;
   el.innerHTML=h;
+  cwWireAutoKpis_();
 }
 function autoVincular(){
   const id=(document.getElementById('auto-sel-dm')||{}).value; if(!id) return;
@@ -26787,6 +27250,7 @@ function renderPFResumenCards(){
   elVencSub.textContent = totalVencidos===0
     ? 'Ninguno vencido'
     : (totalVencidos===1 ? vencidoEjemplo : totalVencidos+' vencidos, el más antiguo: '+vencidoEjemplo);
+  cwWireCarrusel_('pf-resumen-cards','pf-resumen-cards-dots',700);
 }
 
 // Acción principal: registrar el pago/ingreso de este mes. Si el monto es
@@ -27425,6 +27889,7 @@ function renderDeudas(){
   const sp=document.getElementById('d-sum-pendiente'); if(sp) sp.innerHTML=dualHtml(pendientes);
   const sg=document.getElementById('d-sum-pagado');    if(sg) sg.innerHTML=dualHtml(pagados);
   const st=document.getElementById('d-sum-total');     if(st) st.innerHTML=dualHtml(deudasMeDeben);
+  cwWireCarrusel_('deuda-summary-cards','deuda-summary-cards-dots',600);
 
   // ── Filter ────────────────────────────────────────
   ['all','pendiente','pagado'].forEach(f=>{
@@ -28015,6 +28480,9 @@ function switchFuelType(type){
   const gg=document.getElementById('fuel-section-gas');
   if(gs) gs.style.display=type==='glp'?'block':'none';
   if(gg) gg.style.display=type==='gas'?'block':'none';
+  // Mientras una sección está display:none su carrusel mide alto 0 — al
+  // volverse visible hay que re-wirear para que tome el alto real.
+  cwWireCarrusel_(`fs-${type}`,`fs-${type}-dots`,600);
 }
 
 // ── HELPERS ───────────────────────────────────────────
@@ -29340,6 +29808,7 @@ function renderFuelSummary(type, rows){
   // completo (sin filtrar), porque son estimaciones que necesitan una
   // muestra representativa y no solo lo que caiga dentro del periodo visto.
   fuelCostoYProxima(type, rows);
+  cwWireCarrusel_(`fs-${type}`,`fs-${type}-dots`,600);
 }
 
 // Costo por km (lo gastado ÷ km recorridos, solo recargas con ambos datos) y estimación de la próxima recarga
@@ -30701,6 +31170,7 @@ function renderDMDetail(){
   document.getElementById('dm-sum-proximo').textContent = r.proximaFecha
     ? new Date(r.proximaFecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'})
     : '✅ Completado';
+  cwWireCarrusel_('dm-detail-summary','dm-detail-summary-dots',600);
 
   const thead = document.getElementById('dm-detail-thead');
   const tbody = document.getElementById('dm-detail-tbody');
@@ -31335,7 +31805,7 @@ function dmRenderExtras(d){
   const pend=dmNoPagadas(d), pag=(d.cuotas||[]).filter(c=>c.pagado);
   const porPagar=pend.reduce((s,c)=>s+c.monto,0);
   const card=(lab,val,sub,col)=>`<div class="dm-sum-card"><div class="dm-sum-label">${lab}</div><div class="dm-sum-val" style="font-size:14px;${col?'color:'+col:''}">${val}</div>${sub?`<div style="font-size:10px;color:var(--text3);margin-top:2px">${sub}</div>`:''}</div>`;
-  let html='<div class="dm-summary" style="margin-top:-6px">';
+  let html='<div class="dm-summary" id="dm-extra-summary" style="margin-top:-6px">';
   html+=card('Por pagar en cuotas',dmFmt(porPagar,cur),pend.length+' cuotas restantes');
   const extraReal=pag.filter(c=>c.montoReal!==undefined).reduce((s,c)=>s+(c.montoReal-c.monto),0);
   let insight='';
@@ -31346,11 +31816,11 @@ function dmRenderExtras(d){
     html+=card('Interés que aún pagarías',dmFmt(intRest,cur),'de lo que falta por pagar','var(--red)');
     html+=card('Capital ya pagado',dmFmt(capPag,cur),((d.importe>0?capPag/d.importe*100:0).toFixed(0))+'% del préstamo','var(--green)');
     html+=card('Costo total en intereses',dmFmt(intPag+intRest,cur),'pagado '+dmFmt(intPag,cur)+' · TEA ≈ '+tea.toFixed(1)+'%');
-    html+='</div>';
+    html+='</div><div class="cw-dots" id="dm-extra-summary-dots"></div>';
     if(extraReal!==0) html+=`<div style="font-size:11px;color:var(--text3);margin:-6px 0 10px">Seguros/comisiones cobrados de más en cuotas ya pagadas: <b>${dmFmt(extraReal,cur)}</b></div>`;
     const mil=Math.min(1000,r.saldoPendiente/2);
     if(pend.length>1&&mil>=100){ const t=dmCalcAmort(d,mil,'plazo'); if(t.ok&&!t.liquida) insight=`💡 Por cada ${dmFmt(mil,cur)} que amortices ahora (reduciendo plazo) te ahorras ≈ <b>${dmFmt(t.ahorro,cur)}</b> en intereses y terminas <b>${t.restAntes-t.restDespues}</b> cuota${t.restAntes-t.restDespues===1?'':'s'} antes. Mientras antes amortices, más ahorras.`; }
-  } else { html+='</div>'; }
+  } else { html+='</div><div class="cw-dots" id="dm-extra-summary-dots"></div>'; }
   html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">';
   if(d.tipo==='amortizado') html+='<button type="button" class="btn btn-primary" style="font-size:12px" onclick="openDMAmortModal()">💸 Amortizar capital</button>';
   html+='<button type="button" class="btn" style="font-size:12px" onclick="openDMAdelantoModal()">⏩ Adelantar cuotas</button>';
@@ -31359,6 +31829,7 @@ function dmRenderExtras(d){
   html+='</div>';
   if(insight) html+=`<div style="font-size:12px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.5">${insight}</div>`;
   box.innerHTML=html;
+  cwWireCarrusel_('dm-extra-summary','dm-extra-summary-dots',600);
   // simulador
   const sim=document.getElementById('dm-sim'); if(sim) sim.style.display=(d.tipo==='amortizado'&&pend.length>1)?'block':'none';
   dmSimRender();
@@ -31438,12 +31909,13 @@ function dmRenderTotal(){
     const ult=pend.map(c=>c.fecha).filter(Boolean).sort().pop(); if(ult&&ult>libre) libre=ult;
   });
   const fm=(f)=>{ const pen=f('PEN'), usd=f('USD'); return fmtTCMixed(pen,usd); };
-  box.innerHTML=`<div class="dm-summary" style="grid-template-columns:repeat(4,1fr)">
+  box.innerHTML=`<div class="dm-summary" id="dm-total-summary" style="grid-template-columns:repeat(4,1fr)">
     <div class="dm-sum-card" style="border-top:2px solid var(--accent)"><div class="dm-sum-label">Debes en total</div><div class="dm-sum-val" style="font-size:14px;color:var(--accent)">${M(fm(k=>tot[k].s))}</div><div style="font-size:10px;color:var(--text3)">${act.length} deuda${act.length===1?'':'s'} activa${act.length===1?'':'s'}</div></div>
     <div class="dm-sum-card" style="border-top:2px solid var(--amber)"><div class="dm-sum-label">Cuotas de un mes</div><div class="dm-sum-val" style="font-size:14px;color:var(--amber)">${M(fm(k=>tot[k].c))}</div><div style="font-size:10px;color:var(--text3)">próxima cuota de cada deuda</div></div>
     <div class="dm-sum-card" style="border-top:2px solid var(--red)"><div class="dm-sum-label">Interés por pagar</div><div class="dm-sum-val" style="font-size:14px;color:var(--red)">${M(fm(k=>tot[k].i))}</div><div style="font-size:10px;color:var(--text3)">solo préstamos amortizados</div></div>
     <div class="dm-sum-card" style="border-top:2px solid var(--green)"><div class="dm-sum-label">Libre de deudas</div><div class="dm-sum-val" style="font-size:14px;color:var(--green)">${dmFechaCorta(libre)}</div><div style="font-size:10px;color:var(--text3)">con el cronograma actual</div></div>
-  </div>`;
+  </div><div class="cw-dots" id="dm-total-summary-dots"></div>`;
+  cwWireCarrusel_('dm-total-summary','dm-total-summary-dots',600);
 }
 
 
@@ -33132,13 +33604,13 @@ function renderVacaciones(){
   wrap.style.display='';
   const cell=(l,v,c,s)=>`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">${l}</div><div style="font-family:var(--mono);font-size:18px;font-weight:700;color:${c}">${v}</div><div style="font-size:10px;color:var(--text3)">${s||''}</div></div>`;
   const col=r.saldo<-0.001?'var(--red)':(r.saldo<0.001?'var(--text2)':'var(--green)');
-  let h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">'
+  let h='<div id="vac-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">'
    +cell('Acumulado',vacN(r.acum)+' d','var(--accent)',r.meses+' mes'+(r.meses===1?'':'es')+' completo'+(r.meses===1?'':'s')+' × '+vacN(r.v.diasPorMes))
    +cell('Gozados',vacN(r.gozados)+' d','var(--text)','incluye '+vacN(r.v.previos)+' d previos')
    +cell('Agendados',vacN(r.agend)+' d','var(--amber)','por tomar o en curso')
    +cell('Saldo disponible',vacN(r.saldo)+' d',col,r.saldo<-0.001?'estás en adelanto':'sin agendar')
    +cell('Próximo +'+vacN(r.v.diasPorMes),vacF(fechaLocalISO(r.proximo)),'var(--text2)','cuando cumples el mes')
-   +'</div>';
+   +'</div><div class="cw-dots" id="vac-kpis-dots"></div>';
   h+='<div style="margin-top:8px;font-size:11px;color:var(--text3)">Empezaste el <b>'+vacF(r.ini)+'</b>. Ganas '+vacN(r.v.diasPorMes)+' días solo al <b>completar cada mes</b> de trabajo (cada día '+vacD(r.ini).getDate()+'). <a href="#" onclick="abrirVacAjustes();return false" style="color:var(--accent)">Cambiar fecha</a></div>';
   const av=(c,t)=>`<div style="margin-top:10px;font-size:12px;color:${c}">${t}</div>`;
   if(r.vencido>0.001) h+=av('var(--red)','🚨 Tienes <b>'+vacN(r.vencido)+' días</b> de periodos cuyo plazo de goce ya venció: podría corresponderte el triple vacacional. Conversa con tu empleador.');
@@ -33146,6 +33618,7 @@ function renderVacaciones(){
   else if(r.k===0) h+=av('var(--text3)','Aún no cumples tu primer año: el <b>'+vacF(fechaLocalISO(r.proxAniv))+'</b> completas 12 meses (derecho a '+vacN(r.v.diasPorMes*12)+' días).');
   if(r.planes.some(p=>p.adelanto>0.001)) h+=av('var(--amber)','⚠ Hay vacaciones agendadas por encima de lo acumulado a su fecha de inicio: se consideran <b>adelanto</b> y requieren acuerdo escrito con tu empleador.');
   box.innerHTML=h;
+  cwWireCarrusel_('vac-kpis','vac-kpis-dots',600);
   const est={gozada:'<span style="color:var(--green)">✅ Gozada</span>',encurso:'<span style="color:var(--accent)">🏖️ En curso</span>',agendada:'<span style="color:var(--amber)">📅 Agendada</span>'};
   tb.innerHTML=r.planes.length?r.planes.slice().reverse().map(p=>`<tr><td>${vacF(p.desde)}</td><td>${vacF(p.hasta)}</td><td style="text-align:right;font-family:var(--mono)">${p.n}</td><td style="padding-left:16px">${est[p.estado]}${p.adelanto>0.001?' <span title="Usa '+vacN(p.adelanto)+' d por encima de lo acumulado a esa fecha" style="color:var(--amber)">⚠ adelanto</span>':''}</td><td style="color:var(--text3)">${escapeHtml(p.nota||'')}</td><td style="text-align:right;white-space:nowrap"><button class="config-action-btn neutral" style="font-size:10px;padding:3px 8px" onclick="abrirVacModal('${p.id}')">✏</button> <button class="config-action-btn" style="font-size:10px;padding:3px 8px;color:var(--red)" onclick="eliminarVac('${p.id}')">🗑</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:14px">Aún no agendas vacaciones. Toca «+ Agendar vacaciones».</td></tr>';
 }
@@ -33427,6 +33900,7 @@ function renderSueldos(){
     tarjetaGrat('🎁 Gratificación diciembre '+anioActual,gratDic)+
     tarjetaCTS('🏦 CTS mayo '+anioActual,ctsMayo)+
     tarjetaCTS('🏦 CTS noviembre '+anioActual,ctsNov);
+  cwWireCarrusel_('sueldo-grat-cts','sueldo-grat-cts-dots',600);
 
   renderSueldoChart();
 }
@@ -33889,6 +34363,7 @@ function renderAFP(){
     <div class="dash-kpi ${(pctActual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD %</div><div class="dash-kpi-val">${pctActual===null?'—':M((pctActual>=0?'+':'')+pctActual.toFixed(2)+'%')}</div><div class="dash-kpi-sub">${ultima?'al '+ultima.fecha:'sin datos'}</div></div>
     <div class="dash-kpi ${(rentMensual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTAB. MENSUAL PROM.</div><div class="dash-kpi-val">${rentMensual===null?'—':M((rentMensual>=0?'+':'-')+sym+numFmt(rentMensual))}</div><div class="dash-kpi-sub">${mesesTranscurridos?(pctMensual!==null?M((pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'%')+' · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos'}</div></div>
   `;
+  cwWireCarrusel_('afp-summary','afp-summary-dots',600);
 
   // ── Tabla de APORTES, agrupada por año (encabezado plegable + total anual) ──
   const aportesTbody=document.getElementById('afp-aportes-tbody');
@@ -34337,6 +34812,7 @@ function renderListaCompras(){
     <div class="dash-kpi kpi-green"><div class="dash-kpi-label">ENTREGADOS</div><div class="dash-kpi-val">${entregados.length}</div><div class="dash-kpi-sub money">≈ S/ ${M(numFmt(totalComprado))}</div></div>
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">TOTAL EN LA LISTA</div><div class="dash-kpi-val">${items.length}</div><div class="dash-kpi-sub">artículos</div></div>
   `;
+  cwWireCarrusel_('compras-summary','compras-summary-dots',600);
   ['all','deseado','en_camino','entregado'].forEach(f=>{
     const btn=document.getElementById('cp-filter-'+f);
     if(!btn) return;
@@ -36751,6 +37227,15 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.3",
+  "fecha": "15/12/26",
+  "cambios": [
+   "✅ Carrusel deslizable en celular (una tarjeta a la vez, con puntos de navegación) para las tarjetas de resumen de: 🎯 Presupuesto, 🤝 Deudas (resumen general, cada Deuda Mayor y Pagos y Servicios Frecuentes), ⛽ Combustible (GLP y Gasolina), 💼 Sueldos y AFP, 🏠 Hogar (lista, detalle de concepto y detalle de bolsa — también en 🚗 Auto → Préstamo), 💰 Ahorros e Intereses, 🛒 Lista de Compras, 📈 Inversiones (resumen de cartera y Composición del portafolio), 📊 Análisis, 💳 Créditos → Gráficos, 💼 Análisis de Sueldos → Gratificación y CTS, y 🏖️ Vacaciones. En computadora/tablet no cambia nada.",
+   "✅ Mi Resumen → en ✏️ Editar ahora puedes elegir, widget por widget, si va al carrusel deslizable de celular o si se queda fijo (apilado a ancho completo).",
+   "✅ Arreglos de pulido incluidos: ninguna tarjeta se estira a la altura de otra dejando espacio vacío (cada una se ajusta a su propio contenido), un carrusel con una sola tarjeta (o vacío) ya no se ve apretado con un hueco al lado, y los puntos de navegación se ven correctamente en todos los casos."
+  ]
+ },
  {
   "v": "v2.93.2",
   "fecha": "13/12/26",
