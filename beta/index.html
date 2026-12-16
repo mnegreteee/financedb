@@ -1141,7 +1141,19 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .inv-donut-title{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;text-align:center;}
 .inv-donut-legend{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:10px;max-height:90px;overflow-y:auto;}
 @media(max-width:900px){.inv-donuts-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:520px){.inv-donuts-grid{grid-template-columns:1fr;}}
+@media(max-width:520px){.inv-donuts-grid{grid-template-columns:1fr;}
+  /* Solo el de "Créditos → Gráficos" (#tcx-donuts-grid) pasa a carrusel
+     horizontal deslizable en celular — el de "Inversiones → Composición
+     del portafolio" usa la MISMA clase .inv-donuts-grid/.inv-donut-card
+     pero no se tocó (sigue apilado en 1 columna como siempre), por eso
+     esta regla apunta al id, no a la clase: un id siempre gana en
+     especificidad sobre la regla de arriba, sin importar el orden. Mismo
+     wiring genérico cwWireCarrusel_()/cwAjustarAltoCarrusel_() de
+     Finanzas/Gastos/Créditos (ver JS, función renderTCChartsExtra()). */
+  #tcx-donuts-grid{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #tcx-donuts-grid::-webkit-scrollbar{display:none}
+  #tcx-donuts-grid>.inv-donut-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+}
 .inv-sortable{cursor:pointer;user-select:none;}
 .inv-sortable:hover{color:var(--text);}
 .inv-sort-arrow{margin-left:4px;font-size:9px;color:var(--accent);}
@@ -4660,7 +4672,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         </div>
       </div>
 
-      <div class="inv-donuts-grid">
+      <div class="inv-donuts-grid" id="tcx-donuts-grid">
         <div class="inv-donut-card">
           <div class="inv-donut-title">Deuda por Tarjeta <span style="font-size:8px;color:var(--text3)">(pagado + pendiente)</span></div>
           <div style="position:relative;height:170px"><canvas id="tcx-donut-tarjeta"></canvas></div>
@@ -4681,6 +4693,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
           <div style="position:relative;height:170px"><canvas id="tcx-bar-linea"></canvas></div>
         </div>
       </div>
+      <div class="cw-dots" id="tcx-donuts-dots"></div>
 
       <div style="margin-top:18px">
         <div class="inv-donut-title" style="text-align:left">Gasto Mensual por Categoría <span style="font-size:8px;color:var(--text3)" title="Siempre muestra los últimos 6 meses, sin importar el filtro de mes">(últimos 6 meses · no usa filtro de mes)</span></div>
@@ -5221,8 +5234,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.35';
-const APP_VERSION_DATE = '15/12/26 - 20:51'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.36';
+const APP_VERSION_DATE = '15/12/26 - 20:54'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -21814,6 +21827,7 @@ function renderTCChartsExtra(){
   intentar('% Línea Usada', ()=>tcxRenderBarLinea());
   intentar('Gasto Mensual por Categoría', ()=>tcxRenderLineCategorias());
   intentar('Top 10 Comercios', ()=>tcxRenderBarTop10(movsFiltrados));
+  cwWireCarrusel_('tcx-donuts-grid','tcx-donuts-dots',520);
 }
 
 // Filtro del resumen global: ids de tarjetas elegidas (vacío = todas)
@@ -37028,6 +37042,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.36",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: 💳 Créditos → Gráficos: las 4 tarjetas de la fila superior (Deuda por Tarjeta, Deuda por Categoría, Pagado vs. Pendiente, % Línea Usada) ahora forman un carrusel horizontal deslizable en celular, en vez de apilarse una debajo de otra. El mismo bloque en 📈 Inversiones → Composición del portafolio no cambió."
+  ]
+ },
  {
   "v": "v2.80.35",
   "fecha": "15/12/26",
