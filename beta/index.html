@@ -5307,8 +5307,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.37';
-const APP_VERSION_DATE = '15/12/26 - 21:13'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.38';
+const APP_VERSION_DATE = '15/12/26 - 21:26'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -11425,6 +11425,20 @@ function cwWireCarrusel_(wrapId,dotsId,bp){
   const wrap=document.getElementById(wrapId), dotsEl=document.getElementById(dotsId);
   if(!wrap||!dotsEl) return;
   const cards=[...wrap.children];
+  // Con 0 o 1 tarjeta el "carrusel" no tiene sentido: un punto solo no sirve
+  // de nada, y con 1 tarjeta el ancho fijo del 86% deja un hueco vacío al
+  // lado (se notó al revisar Deudas Mayores → "extras" con tipos de deuda
+  // que solo tienen un dato adicional). Se estira esa tarjeta a ancho
+  // completo y se oculta la franja de puntos en vez de forzarla a verse
+  // como carrusel con una sola opción.
+  cards.forEach(c=>{ c.style.flex=''; });
+  if(cards.length<=1){
+    dotsEl.innerHTML=''; dotsEl.style.display='none';
+    if(cards[0]) cards[0].style.flex='1 1 100%';
+    wrap.style.height='';
+    return;
+  }
+  dotsEl.style.display='';
   dotsEl.innerHTML=cards.map((_,i)=>`<button type="button" class="cw-dot${i===0?' active':''}" aria-label="Tarjeta ${i+1} de ${cards.length}"></button>`).join('');
   wrap._cwCards=cards; wrap._cwActivo=wrap._cwActivo||0;
   if(wrap._cwActivo>=cards.length) wrap._cwActivo=0;
@@ -37185,6 +37199,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.38",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🐛 Arreglo general (afecta a TODOS los carruseles de la app, no solo los nuevos): cuando un carrusel se queda con una sola tarjeta (o con el mensaje de 'vacío', ej. Créditos → Tarjetas sin ninguna tarjeta registrada, o un grupo de 1 solo widget marcado como Carrusel en Mi Resumen), ya no se ve apretada al 86% del ancho con un hueco vacío al lado y un punto que no servía de nada — ahora ocupa el ancho completo y no muestra puntos."
+  ]
+ },
  {
   "v": "v2.80.37",
   "fecha": "15/12/26",
