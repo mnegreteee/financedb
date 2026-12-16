@@ -1550,8 +1550,16 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 @media(max-width:560px){.gs-kpi-v{font-size:17px}.gs-stats{grid-template-columns:1fr}.gs-row{gap:9px;padding:9px 8px}
   /* Carrusel de tarjetas SOLO en celular (<=560px) — en escritorio .gs-kpis
      sigue siendo el grid de 2/4 columnas de siempre (ver reglas base arriba
-     y en @media(max-width:1000px)), sin tocar nada. */
-  .gs-kpis{display:flex;align-items:flex-start;overflow-x:auto;grid-template-columns:unset;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px}
+     y en @media(max-width:1000px)), sin tocar nada.
+     align-items:flex-start evita que cada tarjeta se estire a la altura de
+     la más alta, PERO la franja (.gs-kpis) sigue reservando esa altura
+     máxima igual (es una sola fila flex, todas comparten el mismo alto de
+     fila aunque estén una al lado de la otra fuera de pantalla) — por eso
+     se ve espacio vacío debajo de una tarjeta corta aunque ella misma ya no
+     se estire. La transición de "height" de aquí es para que
+     gsWireKpisCarousel_() (en el JS) pueda ajustar ese alto de la franja a
+     la tarjeta que está activa en cada momento, con una animación suave. */
+  .gs-kpis{display:flex;align-items:flex-start;overflow-x:auto;grid-template-columns:unset;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease}
   .gs-kpis::-webkit-scrollbar{display:none}
   .gs-kpi{flex:0 0 86%;scroll-snap-align:center}
   .gs-kpis-dots{display:flex}
@@ -5132,8 +5140,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.29';
-const APP_VERSION_DATE = '15/12/26 - 19:34'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.30';
+const APP_VERSION_DATE = '15/12/26 - 19:59'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -8960,18 +8968,44 @@ function gsRenderKpis(items){
 // display:none y .gs-kpis sigue siendo el grid de siempre, así que este
 // listener de scroll simplemente no se dispara (no hay overflow que
 // desplazar) — no hace falta revisar el ancho de pantalla a mano.
+//
+// Por qué ajusta la altura a mano: aunque cada .gs-kpi ya no se ESTIRA a la
+// altura de la más alta (align-items:flex-start), la franja .gs-kpis sigue
+// siendo una sola fila flex, y una fila flex reserva el alto de su tarjeta
+// más alta para TODAS, aunque estén fuera de pantalla una al lado de la
+// otra. Si no se corrige, se ve un hueco vacío debajo de una tarjeta corta
+// (p.ej. "Promedio diario") del tamaño de la diferencia con la más alta
+// (p.ej. "Con tarjetas", que tiene el desglose de bancos). Por eso, cada vez
+// que cambia la tarjeta activa, se mide su alto real y se lo asigna a mano
+// a la franja (con una transición suave, ver CSS) — así la franja se ve
+// del tamaño de SOLO la tarjeta que se está mostrando.
+// Guarda las tarjetas y el índice activo EN el propio elemento (wrap._gsCards/
+// wrap._gsActivo) en vez de en variables cerradas (closures) — así, el
+// listener de "resize" de la ventana (que se agrega UNA sola vez, ver más
+// abajo) siempre lee el estado más reciente, aunque gsRenderKpis() haya
+// vuelto a dibujar las tarjetas varias veces desde que se agregó ese
+// listener (si leyera variables capturadas en la primera llamada, al
+// redibujar quedarían apuntando a tarjetas viejas ya eliminadas del DOM).
+function gsAjustarAltoKpis_(wrap){
+  const c=wrap._gsCards&&wrap._gsCards[wrap._gsActivo||0];
+  wrap.style.height=(window.matchMedia('(max-width:560px)').matches&&c)?(c.offsetHeight+10)+'px':'';
+}
 function gsWireKpisCarousel_(){
   const wrap=document.getElementById('gs-kpis'), dotsEl=document.getElementById('gs-kpis-dots');
   if(!wrap||!dotsEl) return;
   const cards=[...wrap.children];
   dotsEl.innerHTML=cards.map((_,i)=>`<button type="button" class="gs-kpis-dot${i===0?' active':''}" aria-label="Tarjeta ${i+1} de ${cards.length}"></button>`).join('');
-  [...dotsEl.children].forEach((d,i)=>{ d.onclick=()=>{ const c=cards[i]; if(c) c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }; });
+  wrap._gsCards=cards; wrap._gsActivo=0;
+  [...dotsEl.children].forEach((d,i)=>{ d.onclick=()=>{ const c=cards[i]; if(c){ c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); wrap._gsActivo=i; gsAjustarAltoKpis_(wrap); } }; });
   wrap.onscroll=()=>{
     const center=wrap.scrollLeft+wrap.clientWidth/2;
     let idx=0,best=Infinity;
     cards.forEach((c,i)=>{ const mid=c.offsetLeft+c.offsetWidth/2, d=Math.abs(mid-center); if(d<best){best=d;idx=i;} });
     [...dotsEl.children].forEach((d,i)=>d.classList.toggle('active',i===idx));
+    if(idx!==wrap._gsActivo){ wrap._gsActivo=idx; gsAjustarAltoKpis_(wrap); }
   };
+  if(!wrap._gsResizeWired){ window.addEventListener('resize',()=>gsAjustarAltoKpis_(wrap)); wrap._gsResizeWired=true; }
+  gsAjustarAltoKpis_(wrap);
 }
 
 const GS_MES=['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];
@@ -36812,6 +36846,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.30",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: 💸 Gastos → arreglado el espacio vacío que quedaba en el carrusel móvil: la franja del carrusel ahora ajusta su alto a la tarjeta que se está viendo (antes se quedaba con el alto de la tarjeta más alta aunque mostraras una más corta)."
+  ]
+ },
  {
   "v": "v2.80.29",
   "fecha": "15/12/26",
