@@ -810,6 +810,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
   .dash-widgets-carousel{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
   .dash-widgets-carousel::-webkit-scrollbar{display:none}
   .dash-widgets-carousel>.dash-widgets-row{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
+  .dash-widgets-carousel+.cw-dots{display:flex}
 }
 /* Puntos de paginación GENÉRICOS para los demás carruseles de tarjetas
    (Finanzas, widgets de Gastos/Créditos, tarjetas de Créditos) — comparten
@@ -1151,17 +1152,17 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .inv-donut-legend{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:10px;max-height:90px;overflow-y:auto;}
 @media(max-width:900px){.inv-donuts-grid{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:520px){.inv-donuts-grid{grid-template-columns:1fr;}
-  /* Solo el de "Créditos → Gráficos" (#tcx-donuts-grid) pasa a carrusel
-     horizontal deslizable en celular — el de "Inversiones → Composición
-     del portafolio" usa la MISMA clase .inv-donuts-grid/.inv-donut-card
-     pero no se tocó (sigue apilado en 1 columna como siempre), por eso
-     esta regla apunta al id, no a la clase: un id siempre gana en
-     especificidad sobre la regla de arriba, sin importar el orden. Mismo
-     wiring genérico cwWireCarrusel_()/cwAjustarAltoCarrusel_() de
-     Finanzas/Gastos/Créditos (ver JS, función renderTCChartsExtra()). */
-  #tcx-donuts-grid{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
-  #tcx-donuts-grid::-webkit-scrollbar{display:none}
-  #tcx-donuts-grid>.inv-donut-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  /* Dos usos distintos de la MISMA clase .inv-donuts-grid/.inv-donut-card:
+     "Créditos → Gráficos" (#tcx-donuts-grid) e "Inversiones → Composición
+     del portafolio" (#inv-portfolio-donuts). Ambos pasan a carrusel
+     horizontal deslizable en celular — por eso cada regla apunta a su
+     propio id (nunca a la clase compartida), para poder darle a cada uno
+     su propia franja de puntos sin que se mezclen. Mismo wiring genérico
+     cwWireCarrusel_()/cwAjustarAltoCarrusel_() de Finanzas/Gastos/Créditos. */
+  #tcx-donuts-grid,#inv-portfolio-donuts{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #tcx-donuts-grid::-webkit-scrollbar,#inv-portfolio-donuts::-webkit-scrollbar{display:none}
+  #tcx-donuts-grid>.inv-donut-card,#inv-portfolio-donuts>.inv-donut-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #tcx-donuts-dots,#inv-portfolio-donuts-dots{display:flex}
 }
 .inv-sortable{cursor:pointer;user-select:none;}
 .inv-sortable:hover{color:var(--text);}
@@ -1385,7 +1386,15 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .ahi-summary-grid{grid-template-columns:repeat(4,1fr);}
 @media(max-width:900px){.ahi-summary-grid{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:600px){
-  .ahi-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  /* El div de #ahi-summary trae style="align-items:stretch" EN LÍNEA (para
+     que en escritorio las 4 tarjetas de la fila se vean parejas en alto) —
+     un inline style le gana a esta regla aunque sea más específica, así que
+     acá hace falta !important en align-items para poder volver a
+     flex-start: sin eso, CADA tarjeta se estira a la altura de la más alta
+     del grupo (la del wrap, ajustada por cwAjustarAltoCarrusel_ a la
+     tarjeta activa), dejando hueco vacío adentro de las tarjetas más
+     cortas — justo el bug que se reportó visualmente. */
+  .ahi-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
   .ahi-summary-grid::-webkit-scrollbar{display:none}
   .ahi-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
   #ahi-summary-dots{display:flex}
@@ -1399,6 +1408,20 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
   .compras-summary-grid::-webkit-scrollbar{display:none}
   .compras-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
   #compras-summary-dots{display:flex}
+}
+/* #sueldo-grat-cts y #vac-kpis arman su grilla con estilo INLINE
+   (display:grid;...;gap:Npx en el propio atributo style), así que acá
+   hace falta !important solo en "display" para ganarle al inline — el
+   resto de propiedades (flex-direction, overflow-x, etc.) no están en el
+   inline así que no lo necesitan. El gap de cada uno (12px/10px) se deja
+   tal cual, ya viene del inline y no hace falta tocarlo. Las tarjetas de
+   adentro son <div> sueltos sin clase, por eso el hijo se selecciona con
+   ">div" en vez de una clase. */
+@media(max-width:600px){
+  #sueldo-grat-cts,#vac-kpis{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #sueldo-grat-cts::-webkit-scrollbar,#vac-kpis::-webkit-scrollbar{display:none}
+  #sueldo-grat-cts>div,#vac-kpis>div{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #sueldo-grat-cts-dots,#vac-kpis-dots{display:flex}
 }
 /* Lista de Compras — tarjeta con más detalle de días transcurridos y del
    estado del envío (antes solo había una línea de texto con los días y el
@@ -3178,7 +3201,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <!-- Composición del portafolio -->
   <div class="card" style="padding:18px;margin-bottom:22px">
     <div class="section-title" style="margin-bottom:14px">Composición del portafolio</div>
-    <div class="inv-donuts-grid">
+    <div class="inv-donuts-grid" id="inv-portfolio-donuts">
       <div class="inv-donut-card">
         <div class="inv-donut-title">Por moneda</div>
         <div style="position:relative;height:150px"><canvas id="inv-donut-moneda"></canvas></div>
@@ -3199,7 +3222,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <div style="position:relative;height:150px"><canvas id="inv-donut-etf"></canvas></div>
         <div id="inv-donut-etf-legend" class="inv-donut-legend"></div>
       </div>
-    </div>
+    </div><div class="cw-dots" id="inv-portfolio-donuts-dots"></div>
   </div>
 
   <!-- Sub-tabs -->
@@ -3369,7 +3392,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="card" style="padding:16px 20px;margin-bottom:16px">
       <div class="section-title" style="font-size:13px;margin-bottom:2px">Gratificación y CTS</div>
       <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Calculadas con tu básica + el promedio de tu bono variable de cada semestre (D.S. 005-2002-TR).</div>
-      <div id="sueldo-grat-cts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"></div>
+      <div id="sueldo-grat-cts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"></div><div class="cw-dots" id="sueldo-grat-cts-dots"></div>
     </div>
 
     <div class="card" id="sueldo-vacaciones" style="padding:16px 20px;margin-bottom:16px">
@@ -5307,8 +5330,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.40';
-const APP_VERSION_DATE = '15/12/26 - 21:40'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.41';
+const APP_VERSION_DATE = '15/12/26 - 21:51'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -13267,6 +13290,7 @@ function renderInvDonuts(posiciones){
   invDonutGeneral=renderInvDonut('inv-donut-general','inv-donut-general-legend', invDonutGeneral, conValor.map(toItem));
   invDonutAcciones=renderInvDonut('inv-donut-acciones','inv-donut-acciones-legend', invDonutAcciones, conValor.filter(p=>p.tipo==='accion').map(toItem));
   invDonutEtf=renderInvDonut('inv-donut-etf','inv-donut-etf-legend', invDonutEtf, conValor.filter(p=>p.tipo==='etf').map(toItem));
+  cwWireCarrusel_('inv-portfolio-donuts','inv-portfolio-donuts-dots',600);
 }
 
 // ── Avisos: valorización desactualizada + concentración de portafolio ──
@@ -33578,13 +33602,13 @@ function renderVacaciones(){
   wrap.style.display='';
   const cell=(l,v,c,s)=>`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">${l}</div><div style="font-family:var(--mono);font-size:18px;font-weight:700;color:${c}">${v}</div><div style="font-size:10px;color:var(--text3)">${s||''}</div></div>`;
   const col=r.saldo<-0.001?'var(--red)':(r.saldo<0.001?'var(--text2)':'var(--green)');
-  let h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">'
+  let h='<div id="vac-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">'
    +cell('Acumulado',vacN(r.acum)+' d','var(--accent)',r.meses+' mes'+(r.meses===1?'':'es')+' completo'+(r.meses===1?'':'s')+' × '+vacN(r.v.diasPorMes))
    +cell('Gozados',vacN(r.gozados)+' d','var(--text)','incluye '+vacN(r.v.previos)+' d previos')
    +cell('Agendados',vacN(r.agend)+' d','var(--amber)','por tomar o en curso')
    +cell('Saldo disponible',vacN(r.saldo)+' d',col,r.saldo<-0.001?'estás en adelanto':'sin agendar')
    +cell('Próximo +'+vacN(r.v.diasPorMes),vacF(fechaLocalISO(r.proximo)),'var(--text2)','cuando cumples el mes')
-   +'</div>';
+   +'</div><div class="cw-dots" id="vac-kpis-dots"></div>';
   h+='<div style="margin-top:8px;font-size:11px;color:var(--text3)">Empezaste el <b>'+vacF(r.ini)+'</b>. Ganas '+vacN(r.v.diasPorMes)+' días solo al <b>completar cada mes</b> de trabajo (cada día '+vacD(r.ini).getDate()+'). <a href="#" onclick="abrirVacAjustes();return false" style="color:var(--accent)">Cambiar fecha</a></div>';
   const av=(c,t)=>`<div style="margin-top:10px;font-size:12px;color:${c}">${t}</div>`;
   if(r.vencido>0.001) h+=av('var(--red)','🚨 Tienes <b>'+vacN(r.vencido)+' días</b> de periodos cuyo plazo de goce ya venció: podría corresponderte el triple vacacional. Conversa con tu empleador.');
@@ -33592,6 +33616,7 @@ function renderVacaciones(){
   else if(r.k===0) h+=av('var(--text3)','Aún no cumples tu primer año: el <b>'+vacF(fechaLocalISO(r.proxAniv))+'</b> completas 12 meses (derecho a '+vacN(r.v.diasPorMes*12)+' días).');
   if(r.planes.some(p=>p.adelanto>0.001)) h+=av('var(--amber)','⚠ Hay vacaciones agendadas por encima de lo acumulado a su fecha de inicio: se consideran <b>adelanto</b> y requieren acuerdo escrito con tu empleador.');
   box.innerHTML=h;
+  cwWireCarrusel_('vac-kpis','vac-kpis-dots',600);
   const est={gozada:'<span style="color:var(--green)">✅ Gozada</span>',encurso:'<span style="color:var(--accent)">🏖️ En curso</span>',agendada:'<span style="color:var(--amber)">📅 Agendada</span>'};
   tb.innerHTML=r.planes.length?r.planes.slice().reverse().map(p=>`<tr><td>${vacF(p.desde)}</td><td>${vacF(p.hasta)}</td><td style="text-align:right;font-family:var(--mono)">${p.n}</td><td style="padding-left:16px">${est[p.estado]}${p.adelanto>0.001?' <span title="Usa '+vacN(p.adelanto)+' d por encima de lo acumulado a esa fecha" style="color:var(--amber)">⚠ adelanto</span>':''}</td><td style="color:var(--text3)">${escapeHtml(p.nota||'')}</td><td style="text-align:right;white-space:nowrap"><button class="config-action-btn neutral" style="font-size:10px;padding:3px 8px" onclick="abrirVacModal('${p.id}')">✏</button> <button class="config-action-btn" style="font-size:10px;padding:3px 8px;color:var(--red)" onclick="eliminarVac('${p.id}')">🗑</button></td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:14px">Aún no agendas vacaciones. Toca «+ Agendar vacaciones».</td></tr>';
 }
@@ -33873,6 +33898,7 @@ function renderSueldos(){
     tarjetaGrat('🎁 Gratificación diciembre '+anioActual,gratDic)+
     tarjetaCTS('🏦 CTS mayo '+anioActual,ctsMayo)+
     tarjetaCTS('🏦 CTS noviembre '+anioActual,ctsNov);
+  cwWireCarrusel_('sueldo-grat-cts','sueldo-grat-cts-dots',600);
 
   renderSueldoChart();
 }
@@ -37199,6 +37225,15 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.41",
+  "fecha": "15/12/26",
+  "cambios": [
+   "📱 Carrusel deslizable en celular para 3 secciones más: Patrimonio → Composición del portafolio (los 4 donuts), Análisis de Sueldos → Gratificación y CTS, y Vacaciones (Acumulado/Gozados/Agendados/Saldo/Próximo).",
+   "🐛 Ahorros e Intereses: la tarjeta activa del carrusel se estiraba a la altura de la más alta del grupo, dejando un hueco vacío adentro (un estilo de alineación pensado para la vista de escritorio se colaba al celular). Ahora cada tarjeta se ajusta a su propio contenido.",
+   "🐛 Los puntos de navegación del carrusel de Créditos → Gráficos y del carrusel de widgets de Mi Resumen no se veían (quedaban ocultos por un detalle de CSS) aunque el deslizado funcionaba bien; ya son visibles en ambos."
+  ]
+ },
  {
   "v": "v2.80.40",
   "fecha": "15/12/26",
