@@ -5330,8 +5330,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.41';
-const APP_VERSION_DATE = '15/12/26 - 21:51'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.42';
+const APP_VERSION_DATE = '15/12/26 - 22:50'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -23636,6 +23636,17 @@ function renderDashboard(){
   }
 
   renderDashDebts();
+  // Los "cascarones" del carrusel de Mi Resumen se miden y fijan su alto
+  // ANTES de llenarse con datos (renderDashboardWidgets corre primero,
+  // "cascarones antes de llenarlos con datos") — si algún widget crece
+  // recién al llenarse (ej. el sparkline SVG de Disponible/Ahorro, que se
+  // dibuja más abajo en esta misma función), el alto del carrusel quedaba
+  // fijado más chico de lo que el contenido final necesita, cortando esa
+  // parte (se notaba sobre todo con el sparkline) hasta que el usuario
+  // deslizaba una vez (el scroll sí dispara un recálculo). Se recalcula acá,
+  // al final, ya con todo el contenido puesto, para que se vea completo
+  // desde el primer render.
+  document.querySelectorAll('.dash-widgets-carousel').forEach(elC=>cwAjustarAltoCarrusel_(elC.id,480));
 }
 
 // ── DASHBOARD: Deudas Mayores + Préstamos por Cobrar ──
@@ -37225,6 +37236,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.42",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🐛 El carrusel de Mi Resumen (sobre todo \"Disponible actual\" y \"Ahorro Total\", que muestran un gráfico de tendencia) a veces se veía con la tarjeta cortada al entrar a la pantalla, y recién se corregía sola al deslizar una vez. El alto se calculaba antes de dibujar el gráfico; ahora se recalcula una vez más al terminar de cargar los datos."
+  ]
+ },
  {
   "v": "v2.80.41",
   "fecha": "15/12/26",
