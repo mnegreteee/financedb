@@ -932,6 +932,15 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
   .main-grid::-webkit-scrollbar{display:none}
   .main-grid>.card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
   #main-grid-dots{display:flex}
+  /* Ahorro Soles / Ahorro Dólares — en celular (carrusel) el monto grande
+     pasa a ir a la izquierda y el detalle (vs. mes anterior, equivalencia,
+     proyección TREA) a la derecha en vez de debajo, para que esta tarjeta
+     no quede mucho más alta que las demás del carrusel. .card-hrow/
+     .card-hside no tienen regla base (fuera de esta media query): sin
+     ella son simples <div> en bloque, así que en escritorio/tablet no
+     cambia nada (siguen apiladas verticalmente como siempre). */
+  .card-hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .card-hside{text-align:right;flex-shrink:0;min-width:0}
   .budget-grid{grid-template-columns:1fr;}
   .compare-grid{grid-template-columns:1fr;}
   /* Tablas */
@@ -2557,17 +2566,25 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div class="card c-purple">
       <div class="card-label">Ahorro Soles</div>
-      <div class="card-value money" id="sum-ahorro-soles">S/ 0.00</div>
-      <div class="card-sub" id="sub-ahorro-soles">cuenta ahorro</div>
-      <div class="card-equiv money" id="equiv-ahorro-soles"></div>
-      <div class="card-sub money" id="proj-interes-soles" style="display:none;color:var(--teal)"></div>
+      <div class="card-hrow">
+        <div class="card-value money" id="sum-ahorro-soles">S/ 0.00</div>
+        <div class="card-hside">
+          <div class="card-sub" id="sub-ahorro-soles">cuenta ahorro</div>
+          <div class="card-equiv money" id="equiv-ahorro-soles"></div>
+          <div class="card-sub money" id="proj-interes-soles" style="display:none;color:var(--teal)"></div>
+        </div>
+      </div>
     </div>
     <div class="card c-amber">
       <div class="card-label">Ahorro Dólares</div>
-      <div class="card-value money" id="sum-ahorro-dolar">$ 0.00</div>
-      <div class="card-sub" id="sub-ahorro-dolar">cuenta ahorro</div>
-      <div class="card-equiv money" id="equiv-ahorro-dolar"></div>
-      <div class="card-sub money" id="proj-interes-dolar" style="display:none;color:var(--teal)"></div>
+      <div class="card-hrow">
+        <div class="card-value money" id="sum-ahorro-dolar">$ 0.00</div>
+        <div class="card-hside">
+          <div class="card-sub" id="sub-ahorro-dolar">cuenta ahorro</div>
+          <div class="card-equiv money" id="equiv-ahorro-dolar"></div>
+          <div class="card-sub money" id="proj-interes-dolar" style="display:none;color:var(--teal)"></div>
+        </div>
+      </div>
     </div>
     <div class="card c-accent">
       <div class="card-label">Total Soles</div>
@@ -5239,8 +5256,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.33';
-const APP_VERSION_DATE = '15/12/26 - 20:35'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.34';
+const APP_VERSION_DATE = '15/12/26 - 20:41'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -37057,6 +37074,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.34",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: 📊 Finanzas → en el carrusel de celular, las tarjetas 'Ahorro Soles' y 'Ahorro Dólares' ahora muestran el monto grande a la izquierda y el detalle (vs. mes anterior, equivalencia, proyección TREA) a la derecha en vez de debajo, para quedar del mismo porte que las demás tarjetas del carrusel. En escritorio no cambia nada."
+  ]
+ },
  {
   "v": "v2.80.33",
   "fecha": "15/12/26",
