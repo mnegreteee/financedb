@@ -401,7 +401,13 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .chart-summary-top3-amt{font-family:var(--mono);font-weight:600;flex-shrink:0;}
 .chart-summary-top3-delta{font-size:9px;flex-shrink:0;width:52px;text-align:right;}
 @media(max-width:900px){.chart-summary{grid-template-columns:repeat(2,1fr);}.chart-summary-card.wide{grid-column:span 2;}}
-@media(max-width:520px){.chart-summary{grid-template-columns:1fr;}.chart-summary-card.wide{grid-column:span 1;}}
+@media(max-width:520px){
+  .chart-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .chart-summary::-webkit-scrollbar{display:none}
+  .chart-summary>.chart-summary-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  .chart-summary-card.wide{grid-column:span 1;}
+  #chart-summary-dots{display:flex}
+}
 
 /* ── PROGRESS BARS ── */
 .progress-bar-wrap{background:var(--bg3);border-radius:4px;height:5px;overflow:hidden;margin-top:5px;}
@@ -939,7 +945,10 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
      cambia nada (siguen apiladas verticalmente como siempre). */
   .card-hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
   .card-hside{text-align:right;flex-shrink:0;min-width:0}
-  .budget-grid{grid-template-columns:1fr;}
+  .budget-grid{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .budget-grid::-webkit-scrollbar{display:none}
+  .budget-grid>.budget-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #budget-grid-dots{display:flex}
   .compare-grid{grid-template-columns:1fr;}
   /* Tablas */
   .account-table td,.account-table th{padding:6px 8px;}
@@ -1159,16 +1168,41 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .inv-sort-arrow{margin-left:4px;font-size:9px;color:var(--accent);}
 @media(max-width:900px){.inv-summary-grid{grid-template-columns:repeat(3,1fr)!important;}}
 @media(max-width:700px){.inv-summary-grid{grid-template-columns:repeat(2,1fr)!important;}}
+@media(max-width:600px){
+  /* .inv-summary-grid normalmente nunca llega a 1 columna (se queda en 2
+     columnas apretadas con !important) — para celular se reemplaza por el
+     carrusel en vez de mantener 2 columnas angostas con 6 tarjetas. Se usa
+     el id #inv-summary-grid (no la clase .deuda-summary, que también está en
+     este div) para no tocar la clase compartida con Deudas. */
+  #inv-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #inv-summary-grid::-webkit-scrollbar{display:none}
+  #inv-summary-grid>.deuda-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #inv-summary-grid-dots{display:flex}
+}
 .deuda-sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
 .deuda-sum-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:4px;}
 .deuda-sum-val{font-family:var(--mono);font-size:20px;font-weight:500;}
-@media(max-width:600px){.deuda-grid{grid-template-columns:1fr;}.deuda-summary{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.deuda-grid{grid-template-columns:1fr;}
+  /* Scoped a #deuda-summary-cards (id), no a la clase .deuda-summary: esa
+     misma clase también se usa en Inversiones (línea ~3077, junto con
+     .inv-summary-grid, que es un target APARTE con su propio carrusel —
+     ver más abajo) y ese caso NO debe volverse carrusel aquí. */
+  #deuda-summary-cards{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  #deuda-summary-cards::-webkit-scrollbar{display:none}
+  #deuda-summary-cards>.deuda-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #deuda-summary-cards-dots{display:flex}
+}
 .pf-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
 .pf-sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;border-top:2px solid var(--border2);}
 .pf-sum-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:4px;}
 .pf-sum-val{font-family:var(--mono);font-size:19px;font-weight:500;line-height:1.2;}
 .pf-sum-sub{font-size:10.5px;color:var(--text3);margin-top:4px;}
-@media(max-width:700px){.pf-summary{grid-template-columns:1fr 1fr;}}
+@media(max-width:700px){
+  .pf-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .pf-summary::-webkit-scrollbar{display:none}
+  .pf-summary>.pf-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #pf-resumen-cards-dots{display:flex}
+}
 
 
 /* ══ COMBUSTIBLE ══ */
@@ -1220,7 +1254,12 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .fuel-tramo{border:2px dashed var(--accent);background:rgba(91,141,239,.08);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
 .fuel-vermas{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text3);margin-top:8px;}
 .fuel-highlight{background:rgba(240,165,60,.08)!important;}
-@media(max-width:600px){.fuel-summary{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:600px){
+  .fuel-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .fuel-summary::-webkit-scrollbar{display:none}
+  .fuel-summary>.fuel-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #fs-glp-dots,#fs-gas-dots{display:flex}
+}
 
 
 /* ══ TC TRACKER (Comparador Casas de Cambio) ══ */
@@ -1317,24 +1356,50 @@ body.modo-simple-activo #chatia-btn,body.modo-simple-activo #chatia-panel{displa
 .dm-tipo-opt-title{font-size:13px;font-weight:700;margin-bottom:3px;}
 .dm-tipo-opt-desc{font-size:10px;color:var(--text2);line-height:1.4;}
 .dm-preview-box{background:var(--bg3);border-radius:8px;padding:12px 14px;margin-top:10px;font-size:12px;}
-@media(max-width:600px){.dm-summary{grid-template-columns:1fr 1fr;}.dm-tipo-choice{grid-template-columns:1fr;}}
+@media(max-width:600px){.dm-tipo-choice{grid-template-columns:1fr;}
+  /* Las 3 franjas con clase .dm-summary (detalle de una Deuda Mayor, su
+     panel de "extras" con 1-4 tarjetas, y el resumen combinado de todas
+     las Deudas Mayores) pasan igual a carrusel — comparten la misma clase
+     a propósito, sin ningún caso que deba quedar afuera (a diferencia de
+     #tcx-donuts-grid en Créditos, que sí convive con otro uso de su misma
+     clase que no se tocó). Cada una se wirea con su propio id (ver JS). */
+  .dm-summary{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .dm-summary::-webkit-scrollbar{display:none}
+  .dm-summary>.dm-sum-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #dm-detail-summary-dots,#dm-extra-summary-dots,#dm-total-summary-dots{display:flex}
+}
 /* AFP: 5 tarjetas — en pantalla ancha van en una sola fila; en tablet se
    parten en 2 columnas (así el texto largo como "RENTAB. MENSUAL PROM."
    tiene espacio); en celular, una por fila (si no, el texto se corta,
    como se vio reportado desde el teléfono). */
 .afp-summary-grid{grid-template-columns:repeat(5,1fr);}
 @media(max-width:900px){.afp-summary-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:600px){.afp-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){
+  .afp-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .afp-summary-grid::-webkit-scrollbar{display:none}
+  .afp-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #afp-summary-dots{display:flex}
+}
 /* Ahorros e Intereses: mismo criterio que AFP — 4 tarjetas en una fila en
    pantalla ancha, 2 columnas en tablet, 1 por fila en celular. */
 .ahi-summary-grid{grid-template-columns:repeat(4,1fr);}
 @media(max-width:900px){.ahi-summary-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:600px){.ahi-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){
+  .ahi-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .ahi-summary-grid::-webkit-scrollbar{display:none}
+  .ahi-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #ahi-summary-dots{display:flex}
+}
 /* Lista de Compras: 4 tarjetas desde que se agregó "En camino" — mismo
    criterio de las otras 2 de arriba. */
 .compras-summary-grid{grid-template-columns:repeat(4,1fr);}
 @media(max-width:900px){.compras-summary-grid{grid-template-columns:repeat(2,1fr);}}
-@media(max-width:600px){.compras-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){
+  .compras-summary-grid{display:flex!important;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+  .compras-summary-grid::-webkit-scrollbar{display:none}
+  .compras-summary-grid>.dash-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always}
+  #compras-summary-dots{display:flex}
+}
 /* Lista de Compras — tarjeta con más detalle de días transcurridos y del
    estado del envío (antes solo había una línea de texto con los días y el
    link de seguimiento suelto). Se agrega un bloque de días destacado, una
@@ -2671,7 +2736,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       </div>
       <div class="chart-wrap chart-wrap-fill"><canvas id="main-chart"></canvas></div>
       <div id="chart-legend" style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:var(--text2);flex-wrap:wrap"></div>
-      <div id="chart-summary" class="chart-summary"></div>
+      <div id="chart-summary" class="chart-summary"></div><div class="cw-dots" id="chart-summary-dots"></div>
     </div>
   </div>
 
@@ -2722,6 +2787,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 
   <div class="dash-section-title">🎯 Presupuestos</div>
   <div class="budget-grid" id="budget-grid"></div>
+  <div class="cw-dots" id="budget-grid-dots"></div>
   <div id="budget-empty" class="empty" style="display:none"><div class="empty-icon">🎯</div>Sin categorías de presupuesto.<br>Crea una con el botón de arriba.</div>
 </div>
 </div>
@@ -3029,7 +3095,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <!-- Resumen -->
-  <div class="deuda-summary inv-summary-grid">
+  <div class="deuda-summary inv-summary-grid" id="inv-summary-grid">
     <div class="deuda-sum-card" style="border-top:2px solid var(--accent)">
       <div class="deuda-sum-label">Total invertido</div>
       <div class="deuda-sum-val" id="inv-sum-invertido" style="color:var(--accent)">$ 0.00</div>
@@ -3060,6 +3126,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div style="font-size:10px;color:var(--text3);margin-top:2px">XIRR · considera el tiempo</div>
     </div>
   </div>
+  <div class="cw-dots" id="inv-summary-grid-dots"></div>
 
   <div id="inv-div-strip"></div>
 
@@ -3372,6 +3439,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <div class="dash-split afp-summary-grid" id="afp-summary"></div>
+  <div class="cw-dots" id="afp-summary-dots"></div>
 
   <div class="card" style="padding:16px 20px;margin-bottom:16px;margin-top:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -3498,7 +3566,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <button class="btn btn-primary" style="font-size:11px" onclick="abrirCompraModal()">+ Nuevo</button>
   </div>
 
-  <div class="dash-split compras-summary-grid" id="compras-summary" style="margin-bottom:16px"></div>
+  <div class="dash-split compras-summary-grid" id="compras-summary" style="margin-bottom:16px"></div><div class="cw-dots" id="compras-summary-dots"></div>
 
   <div style="display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
     <div style="display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;flex:1;min-width:0">
@@ -3756,7 +3824,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div id="ahi-sin-cuentas" class="dash-empty" style="display:none">No tienes cuentas de ahorro configuradas todavía. Crea una desde Finanzas → Cuentas.</div>
 
   <div id="ahi-contenido">
-    <div class="dash-split ahi-summary-grid" id="ahi-summary" style="align-items:stretch"></div>
+    <div class="dash-split ahi-summary-grid" id="ahi-summary" style="align-items:stretch"></div><div class="cw-dots" id="ahi-summary-dots"></div>
 
     <div id="ahi-grafico-card" class="card" style="padding:16px 20px;margin-top:16px;margin-bottom:16px">
       <div class="section-header" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
@@ -4325,6 +4393,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="fuel-sum-card" style="border-top-color:var(--red)"><div class="fuel-sum-label">Costo por km</div><div class="fuel-sum-val" id="fs-glp-ckm" style="color:var(--red)">—</div><div class="fuel-sum-sub" id="fs-glp-ckm-sub"></div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--teal)"><div class="fuel-sum-label">Próxima recarga</div><div class="fuel-sum-val" id="fs-glp-prox" style="color:var(--teal);font-size:15px">—</div><div class="fuel-sum-sub" id="fs-glp-prox-sub"></div></div>
     </div>
+    <div class="cw-dots" id="fs-glp-dots"></div>
     <div class="fuel-chart-wrap">
       <div class="fuel-chart-tabs" id="ftabs-glp">
         <button class="fuel-chart-tab active" id="fuel-glp-c-kxg" onclick="setFuelChart('glp',0,this)">KxG</button>
@@ -4374,6 +4443,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="fuel-sum-card" style="border-top-color:var(--red)"><div class="fuel-sum-label">Costo por km</div><div class="fuel-sum-val" id="fs-gas-ckm" style="color:var(--red)">—</div><div class="fuel-sum-sub" id="fs-gas-ckm-sub"></div></div>
       <div class="fuel-sum-card" style="border-top-color:var(--teal)"><div class="fuel-sum-label">Próxima recarga</div><div class="fuel-sum-val" id="fs-gas-prox" style="color:var(--teal);font-size:15px">—</div><div class="fuel-sum-sub" id="fs-gas-prox-sub"></div></div>
     </div>
+    <div class="cw-dots" id="fs-gas-dots"></div>
     <div class="fuel-chart-wrap">
       <div class="fuel-chart-tabs" id="ftabs-gas">
         <button class="fuel-chart-tab active" onclick="setFuelChart('gas',0,this)">KxG</button>
@@ -4442,6 +4512,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="pf-sum-sub" id="pf-sum-venc-sub">Ninguno vencido</div>
     </div>
   </div>
+  <div class="cw-dots" id="pf-resumen-cards-dots"></div>
   <!-- Pagos Frecuentes -->
   <div class="card" style="padding:18px;margin-bottom:22px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -4477,7 +4548,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 
   <!-- Resumen -->
-  <div class="deuda-summary">
+  <div class="deuda-summary" id="deuda-summary-cards">
     <div class="deuda-sum-card" style="border-top:2px solid var(--amber)">
       <div class="deuda-sum-label">Total pendiente</div>
       <div class="deuda-sum-val" id="d-sum-pendiente" style="color:var(--amber)">S/ 0.00</div>
@@ -4491,6 +4562,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="deuda-sum-val" id="d-sum-total" style="color:var(--accent)">S/ 0.00</div>
     </div>
   </div>
+  <div class="cw-dots" id="deuda-summary-cards-dots"></div>
 
   <!-- Filtro -->
   <div style="display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px">
@@ -4555,12 +4627,13 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <button class="btn" style="margin-left:auto;font-size:11px" onclick="deleteDeudaMayor(currentDMId)">🗑 Eliminar</button>
       </div>
 
-      <div class="dm-summary">
+      <div class="dm-summary" id="dm-detail-summary">
         <div class="dm-sum-card" style="border-top:2px solid var(--accent)"><div class="dm-sum-label">Saldo Pendiente</div><div class="dm-sum-val" id="dm-sum-saldo" style="color:var(--accent)">—</div></div>
         <div class="dm-sum-card" style="border-top:2px solid var(--green)"><div class="dm-sum-label">Cuotas Pagadas</div><div class="dm-sum-val" id="dm-sum-pagadas" style="color:var(--green)">—</div></div>
         <div class="dm-sum-card" style="border-top:2px solid var(--amber)"><div class="dm-sum-label">Cuotas Restantes</div><div class="dm-sum-val" id="dm-sum-restantes" style="color:var(--amber)">—</div></div>
         <div class="dm-sum-card" style="border-top:2px solid var(--purple)"><div class="dm-sum-label">Próximo Pago</div><div class="dm-sum-val" id="dm-sum-proximo" style="color:var(--purple);font-size:13px">—</div></div>
       </div>
+      <div class="cw-dots" id="dm-detail-summary-dots"></div>
 
       <div id="dm-extra"></div>
       <div id="dm-pf-link"></div>
@@ -5234,8 +5307,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.36';
-const APP_VERSION_DATE = '15/12/26 - 20:54'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.80.37';
+const APP_VERSION_DATE = '15/12/26 - 21:13'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -10527,6 +10600,7 @@ function renderAhorrosIntereses(){
       <div onclick="event.stopPropagation();toggleAhiDetalleDias()" style="cursor:pointer;font-size:10px;color:var(--accent);margin-top:8px;text-align:center">Ver detalle día por día ▾</div>
     </div>
   `;
+  cwWireCarrusel_('ahi-summary','ahi-summary-dots',600);
   if(document.getElementById('ahi-detalle-dias-card').style.display!=='none') renderAhiDetalleDias();
   renderAhiGrafico(cuenta, sym, saldoActual, treaMes, metodo);
   aplicarAhiGraficoAbierto();
@@ -11367,6 +11441,24 @@ function cwWireCarrusel_(wrapId,dotsId,bp){
   };
   if(!wrap._cwResizeWired){ window.addEventListener('resize',()=>cwAjustarAltoCarrusel_(wrapId,bp)); wrap._cwResizeWired=true; }
   cwAjustarAltoCarrusel_(wrapId,bp);
+}
+// .auto-kpis puede aparecer 0, 1 o varias veces por render (dmTotalesHTML +
+// un dmDetalleHTML por préstamo), y se usa tanto en Auto→Préstamo como en
+// Hogar→Préstamo (mismo helper reutilizado) — en vez de exigir un id fijo
+// por instancia, se recorre el DOM después de cada render y se le crea a
+// cada una su propia franja de puntos (como hermano inmediato, por eso el
+// CSS usa ".auto-kpis+.cw-dots" en vez de un id).
+function cwWireAutoKpis_(){
+  document.querySelectorAll('.auto-kpis').forEach((wrap,i)=>{
+    if(!wrap.id) wrap.id='cw-auto-kpis-'+i;
+    let dots=wrap.nextElementSibling;
+    if(!dots||!dots.classList||!dots.classList.contains('cw-dots')){
+      dots=document.createElement('div'); dots.className='cw-dots';
+      wrap.insertAdjacentElement('afterend',dots);
+    }
+    if(!dots.id) dots.id=wrap.id+'-dots';
+    cwWireCarrusel_(wrap.id,dots.id,640);
+  });
 }
 
 // ── ACCOUNTS TABLES ───────────────────────────────────
@@ -12380,6 +12472,7 @@ function renderChartSummary(){
       <div class="chart-summary-label">${c.label}</div>
       ${c.body}
     </div>`).join('');
+  cwWireCarrusel_('chart-summary','chart-summary-dots',520);
 }
 function renderChart(){
   if(mainChart){mainChart.destroy();mainChart=null;}
@@ -12767,6 +12860,7 @@ function renderInversiones(){
   const xirrEl=document.getElementById('inv-sum-xirr');
   if(xirr===null){ xirrEl.textContent='—'; xirrEl.style.color='var(--text3)'; }
   else { xirrEl.textContent=(xirr>=0?'+':'')+xirr.toFixed(1)+'% anual'; xirrEl.style.color=xirr>=0?'var(--green)':'var(--red)'; }
+  cwWireCarrusel_('inv-summary-grid','inv-summary-grid-dots',600);
 
   renderInvPosicionesTable(r.posiciones);
   renderInvHistorial();
@@ -14692,6 +14786,7 @@ function renderPresupuesto(){
       ${proyHtml}
     </div>`;
   }).join('');
+  cwWireCarrusel_('budget-grid','budget-grid-dots',600);
 }
 
 // ── PROYECCIÓN ────────────────────────────────────────
@@ -23023,21 +23118,31 @@ function renderEditorWidgetsList(){
     const anchoHint=w.visible ? `${(editorDashboardColsTemp/n).toFixed(2)} de ${editorDashboardColsTemp}` : '—';
     return `<div class="editor-widget-row" draggable="true" data-wid="${w.id}"
       ondragstart="ewDragStart(event)" ondragover="ewDragOver(event)" ondrop="ewDrop(event)" ondragend="ewDragEnd(event)"
-      style="display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border)">
+      style="display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <span style="cursor:grab;color:var(--text3);font-size:14px">⠿</span>
-      <label style="flex:1;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin:0">
-        <input type="checkbox" ${w.visible?'checked':''} onchange="ewToggle('${w.id}',this.checked)" style="width:auto;margin:0">
+      <label style="flex:1 1 140px;min-width:140px;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin:0">
+        <input type="checkbox" ${w.visible?'checked':''} onchange="ewToggle('${w.id}',this.checked)" style="width:auto;margin:0;flex-shrink:0">
         ${def.label}
       </label>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
-        <input type="number" min="1" step="1" value="${fila}" oninput="ewSetRow('${w.id}',this.value)" style="width:44px;text-align:center;padding:2px 4px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" title="Numero de fila: los widgets con el mismo numero comparten fila en partes iguales">
-        <span style="font-size:9px;color:var(--text3);white-space:nowrap">fila · ${anchoHint}</span>
-      </div>
-      <button class="ew-arrow-btn" onclick="ewToggleAncho('${w.id}')" style="font-size:10px;padding:3px 7px;white-space:nowrap" title="Alterna entre tamaño normal y grande (el doble de ancho dentro de su fila)">${(w.ancho||1)>=2?'🔳 Grande':'⬜ Normal'}</button>
-      <button class="ew-arrow-btn" onclick="ewToggleCarrusel('${w.id}')" style="font-size:10px;padding:3px 7px;white-space:nowrap" title="Solo afecta en celular: 'Carrusel' lo agrupa en la franja deslizable con sus vecinos; 'Fijo' lo muestra apilado a ancho completo, como antes del carrusel">${w.carrusel===false?'📌 Fijo':'↔️ Carrusel'}</button>
-      <div style="display:flex;flex-direction:column;gap:2px">
-        <button class="ew-arrow-btn" onclick="ewMover(${idx},-1)" ${idx===0?'disabled':''}>▲</button>
-        <button class="ew-arrow-btn" onclick="ewMover(${idx},1)" ${idx===editorWidgetsTemp.length-1?'disabled':''}>▼</button>
+      <!-- Controles por widget: agrupados aparte, con su propio flex-wrap,
+           para que en celular (donde no entran los 4 controles + flechas en
+           una sola línea) bajen en bloque a su propia línea en vez de
+           encimarse con el texto de al lado (bug reportado: el botón de
+           carrusel, al no caber, quedaba con su texto superpuesto a las
+           flechas ▲▼). Ancho y Carrusel pasan a ser SOLO ícono (antes tenían
+           texto "Normal"/"Grande"/"Carrusel"/"Fijo") — el tooltip explica
+           cada uno igual, y así ocupan mucho menos ancho. */
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
+          <input type="number" min="1" step="1" value="${fila}" oninput="ewSetRow('${w.id}',this.value)" style="width:44px;text-align:center;padding:2px 4px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--text2)" title="Numero de fila: los widgets con el mismo numero comparten fila en partes iguales">
+          <span style="font-size:9px;color:var(--text3);white-space:nowrap">fila · ${anchoHint}</span>
+        </div>
+        <button class="ew-arrow-btn" onclick="ewToggleAncho('${w.id}')" style="display:inline-block;width:auto;min-width:30px;font-size:14px;padding:4px 7px" title="${(w.ancho||1)>=2?'Grande (el doble de ancho dentro de su fila) — tocar para volver a Normal':'Normal — tocar para hacerlo Grande (el doble de ancho dentro de su fila)'}">${(w.ancho||1)>=2?'🔳':'⬜'}</button>
+        <button class="ew-arrow-btn" onclick="ewToggleCarrusel('${w.id}')" style="display:inline-block;width:auto;min-width:30px;font-size:14px;padding:4px 7px" title="${w.carrusel===false?'Fijo en celular (apilado a ancho completo, sin swipe) — tocar para que entre al carrusel':'En el carrusel deslizable de celular — tocar para dejarlo Fijo (apilado a ancho completo)'}">${w.carrusel===false?'📌':'↔️'}</button>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <button class="ew-arrow-btn" onclick="ewMover(${idx},-1)" ${idx===0?'disabled':''}>▲</button>
+          <button class="ew-arrow-btn" onclick="ewMover(${idx},1)" ${idx===editorWidgetsTemp.length-1?'disabled':''}>▼</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -23659,7 +23764,18 @@ const HG_FREC_ETQ={1:'Mensual',2:'Cada 2 meses',3:'Cada 3 meses',4:'Cada 4 meses
     .fuel-chart-rango .fuel-chart-tab{padding:2px 7px;font-size:9px}
     .dm-tipo-badge{padding:2px 7px;font-size:8px}
   }
-  @media (max-width:640px){.hg-kpis{grid-template-columns:1fr 1fr}.hg-kpi .v{font-size:17px}.hg-chart{gap:4px}.hg-tbl{font-size:12px}.hg-tbl th,.hg-tbl td{padding:6px 4px}}
+  @media (max-width:640px){
+    /* .hg-kpis se usa en 3 vistas de Hogar (lista, detalle de concepto, detalle
+       de bolsa) y las 3 deben volverse carrusel igual, por eso se edita la
+       regla compartida directamente (sin scoping por id como en #tcx-donuts-grid,
+       que sí necesita excluir una instancia ajena). Cada instancia tiene su
+       propio id (hg-kpis-lista/-detalle/-bolsa) solo para el wiring de JS. */
+    .hg-kpis{display:flex;flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 16px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+    .hg-kpis::-webkit-scrollbar{display:none}
+    .hg-kpis>.hg-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
+    #hg-kpis-lista-dots,#hg-kpis-detalle-dots,#hg-kpis-bolsa-dots{display:flex}
+    .hg-kpi .v{font-size:17px}.hg-chart{gap:4px}.hg-tbl{font-size:12px}.hg-tbl th,.hg-tbl td{padding:6px 4px}
+  }
   `;
   document.head.appendChild(st);
 })();
@@ -23799,15 +23915,17 @@ function renderHogar(){
   if(!HG.mk) HG.mk=mesActualKey();
   if(HG.vista==='detalle'){
     const c=hgEnsure().conceptos.find(x=>x.id===HG.cid);
-    if(c){ root.innerHTML=hgHtmlDetalle(c); return; }
+    if(c){ root.innerHTML=hgHtmlDetalle(c); cwWireCarrusel_('hg-kpis-detalle','hg-kpis-detalle-dots',600); return; }
     HG.vista='lista';
   }
   if(HG.vista==='bolsa'){
     const b=hgEnsure().bolsas.find(x=>x.id===HG.bid);
-    if(b){ root.innerHTML=hgHtmlBolsa(b); return; }
+    if(b){ root.innerHTML=hgHtmlBolsa(b); cwWireCarrusel_('hg-kpis-bolsa','hg-kpis-bolsa-dots',600); return; }
     HG.vista='lista';
   }
   root.innerHTML='<div class="hg-wrap">'+hgHtmlCabecera()+(HG.tab==='proyeccion'?hgHtmlProyeccion():HG.tab==='prestamo'?hgHtmlPrestamo():hgHtmlLista()+hgHtmlCompras())+'</div>';
+  cwWireCarrusel_('hg-kpis-lista','hg-kpis-lista-dots',600);
+  if(HG.tab==='prestamo') cwWireAutoKpis_();
 }
 function hgHtmlPrestamo(){
   const P=hgEnsure().prestamos, dms=state.deudasMayores||[], usados=dmUsadosSecciones(), libres=dms.filter(d=>!usados.has(d.id));
@@ -23900,11 +24018,11 @@ function hgHtmlLista(){
   const eq=hgEquivTotalPen();
   const mensuales=cs.filter(c=>hgFrec(c)===1), periodicos=cs.filter(c=>hgFrec(c)>1);
   const mesesNav=`<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:2px 6px;width:fit-content;margin-bottom:14px"><button class="month-btn" onclick="hgMes(-1)" aria-label="Mes anterior">‹</button><b style="min-width:130px;text-align:center;font-size:14px">${hgMesNombre(mk)}</b><button class="month-btn" onclick="hgMes(1)" aria-label="Mes siguiente">›</button><button class="btn" style="min-height:32px;padding:0 12px;font-size:12px;font-weight:600" onclick="hgHoy()" ${mk===mesActualKey()?'disabled':''} aria-label="Ir al mes actual">Hoy</button></div>`;
-  const kpis=`<div class="hg-kpis">
+  const kpis=`<div class="hg-kpis" id="hg-kpis-lista">
     <div class="hg-kpi"><div class="l">Pagado en el mes</div><div class="v">${M(gsMix(r.pagadoPen,r.pagadoUsd))}</div><div class="s">Solo lo que ya registraste</div></div>
     <div class="hg-kpi"><div class="l">Vs mes anterior</div><div class="v ${hayAnt?(dif>=0?'hg-up':'hg-dn'):''}">${hayAnt?(dif>=0?'▲ ':'▼ ')+M(fmtS(Math.abs(dif))):'—'}</div><div class="s">${hayAnt?((dif/ant.totalPen*100>=0?'+':'-')+Math.abs(dif/ant.totalPen*100).toFixed(1)+'% sobre '+M(fmtS(ant.totalPen))):'Sin pagos registrados el mes anterior'}</div></div>
     <div class="hg-kpi"><div class="l">Por pagar</div><div class="v">${M(fmtS(r.pendTotalPen))}</div><div class="s">${r.pend.length?r.pend.map(p=>escapeHtml(p.c.nombre)).slice(0,3).join(' · ')+(r.pend.length>3?'…':''):'Nada pendiente en este mes'}</div></div>
-    <div class="hg-kpi"><div class="l">Equivalente mensual</div><div class="v">${M(fmtS(eq))}</div><div class="s">Reparte los pagos no mensuales (arbitrios, seguro…) en cada mes</div></div></div>`;
+    <div class="hg-kpi"><div class="l">Equivalente mensual</div><div class="v">${M(fmtS(eq))}</div><div class="s">Reparte los pagos no mensuales (arbitrios, seguro…) en cada mes</div></div></div><div class="cw-dots" id="hg-kpis-lista-dots"></div>`;
   let h=mesesNav+kpis;
   h+=`<div class="hg-sec">Pagos mensuales<small>${mensuales.length}</small></div>`;
   h+= mensuales.length? `<div class="hg-grid">${mensuales.map(c=>hgTarjeta(c,mk)).join('')}</div>` : '<div style="font-size:12px;color:var(--text3);margin-bottom:14px">Ninguno todavía.</div>';
@@ -23962,11 +24080,12 @@ function hgHtmlDetalle(c){
       <button class="btn" onclick="hgModalConcepto('${c.id}')">✏️ Editar</button><button class="btn btn-primary" onclick="hgModalRegistrar('${c.id}')">+ Registrar pago</button></div>
     ${c.pfId&&!pf?'<div class="hg-alert">El pago frecuente enlazado ya no existe. Este concepto sigue funcionando por su cuenta; puedes enlazarlo de nuevo desde ✏️ Editar.</div>':''}
     ${alerta}
-    <div class="hg-kpis">
+    <div class="hg-kpis" id="hg-kpis-detalle">
       <div class="hg-kpi"><div class="l">Promedio</div><div class="v">${lista.length?M(hgFmt(proms,c)):'—'}</div><div class="s">${lista.length} registro${lista.length===1?'':'s'}</div></div>
       <div class="hg-kpi"><div class="l">Más caro</div><div class="v">${mx?M(hgFmt(mx.monto,c)):'—'}</div><div class="s">${mx?hgMesNombre(mx.mk):''}</div></div>
       <div class="hg-kpi"><div class="l">Más barato</div><div class="v">${mn?M(hgFmt(mn.monto,c)):'—'}</div><div class="s">${mn?hgMesNombre(mn.mk):''}</div></div>
       <div class="hg-kpi"><div class="l">Próximo pago</div><div class="v" style="font-size:18px">${px.mk?px.fecha.slice(8,10)+'/'+px.fecha.slice(5,7)+'/'+px.fecha.slice(0,4):'—'}</div><div class="s" style="color:${px.vencido?'var(--red,#f05c5c)':'var(--text3)'}">${cuando}${px.mk?' · ≈ '+M(hgFmt(hgEstimado(c),c)):''}</div></div></div>
+    <div class="cw-dots" id="hg-kpis-detalle-dots"></div>
     ${lista.length? `<div class="hg-box"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px"><b style="flex:1 1 auto">Monto pagado${f>1?' en cada pago':' por mes'}</b><span style="font-size:12px;color:var(--text3)">Pasa el mouse (o toca) una barra · línea punteada = promedio</span></div>
       <div class="hg-chart"><div class="hg-avg" style="bottom:${avgPx}px"></div>${barras}</div>
       <div class="hg-row" style="margin-top:6px">${etqMes}</div>
@@ -24419,12 +24538,13 @@ function hgHtmlBolsa(b){
     <button class="btn" onclick="hgModalBolsa('${b.id}')">Editar presupuesto</button><button class="btn btn-primary" onclick="hgModalCompra('${b.id}')">+ Compra</button></div>
     <div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:2px 6px;width:fit-content;margin-bottom:14px"><button class="month-btn" onclick="hgMes(-1)" aria-label="Mes anterior">‹</button><span style="min-width:130px;text-align:center;font-weight:600;font-size:14px">${hgMesNombre(mk)}</span><button class="month-btn" onclick="hgMes(1)" aria-label="Mes siguiente">›</button><button class="btn" style="min-height:32px;padding:0 12px;font-size:12px;font-weight:600" onclick="hgHoy()" ${mk===mesActualKey()?'disabled':''} aria-label="Ir al mes actual">Hoy</button></div>
     ${aviso}
-    <div class="hg-kpis">
+    <div class="hg-kpis" id="hg-kpis-bolsa">
       <div class="hg-kpi"><div class="l">Gastado en el mes</div><div class="v">${F(gasto)}</div><div class="s">${pres>0?pct.toFixed(0)+'% de '+F(pres):'Sin presupuesto definido'}</div></div>
       <div class="hg-kpi"><div class="l">${gasto>pres&&pres>0?'Excedido':'Te queda'}</div><div class="v" style="color:${pres>0?hgBolsaColor(pct):'inherit'}">${pres>0?F(Math.abs(pres-gasto)):'—'}</div><div class="s">${pres>0&&esActual&&gasto<pres?'≈ '+F((pres-gasto)/restDias)+' por día hasta fin de mes':' '}</div></div>
       <div class="hg-kpi"><div class="l">Esta semana (lun–dom)</div><div class="v">${F(sem)}</div><div class="s">${pres>0?'Guía semanal '+F(guia):' '}</div></div>
       <div class="hg-kpi"><div class="l">Promedio semanal</div><div class="v">${F(hgPromSemanal(b))}</div><div class="s">Últimas 4 semanas completas</div></div>
       <div class="hg-kpi"><div class="l">Vs mes anterior</div><div class="v ${hgVarCls(vAnt)}">${vAnt?hgVarTxt(vAnt):'—'}</div><div class="s">${ant>0?'antes '+F(ant):'Sin datos del mes anterior'}</div></div></div>
+    <div class="cw-dots" id="hg-kpis-bolsa-dots"></div>
     <div class="hg-box"><div class="hg-sec" style="margin-top:0">Semana por semana<small>lunes a domingo</small></div><div style="overflow-x:auto"><table class="hg-tbl"><thead><tr><th>Semana</th><th>Compras</th><th>Gastado</th><th>Guía</th><th>Vs guía</th></tr></thead><tbody>${semanas}</tbody></table></div>
       <div style="font-size:12px;color:var(--text3);margin-top:8px;line-height:1.5">La guía es el presupuesto repartido en semanas (${pres>0?F(guia):'—'}). Una semana que cruza de mes se muestra parcial: cada compra cuenta en el mes de su fecha.</div></div>
     <div class="hg-box"><div class="hg-sec" style="margin-top:0">Compras de ${hgMesNombre(mk)}<small>${compras.length}</small></div><div style="overflow-x:auto"><table class="hg-tbl"><tbody>${lista}</tbody></table></div></div>
@@ -24727,7 +24847,18 @@ const AUTO_BLOQUES={resumen:['auto-resumen'],comb:['fuel-tabs-bar','fuel-section
   .auto-tbl th:first-child,.auto-tbl td:first-child{text-align:left}
   .auto-tbl tr.prox td{background:var(--bg3)}
   .auto-pf{border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;background:var(--bg3)}
-  @media (max-width:640px){.auto-kpis{grid-template-columns:1fr 1fr}.auto-kpi .v{font-size:17px}.auto-tbl{font-size:12px}.auto-tbl th,.auto-tbl td{padding:6px 4px}}
+  @media (max-width:640px){
+    /* .auto-kpis aparece varias veces por página (Auto→Préstamo puede tener
+       varios préstamos + el total; Hogar→Préstamo reutiliza el mismo
+       dmTotalesHTML/dmDetalleHTML) y se regenera entera en cada render, así
+       que se wirea con un helper genérico (cwWireAutoKpis_) que recorre el
+       DOM después de cada render en vez de ids fijos por instancia. */
+    .auto-kpis{display:flex;flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 6px;margin:0 -12px 4px;transition:height .25s ease;touch-action:pan-x;overscroll-behavior-x:contain}
+    .auto-kpis::-webkit-scrollbar{display:none}
+    .auto-kpis>.auto-kpi{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;margin-bottom:0}
+    .auto-kpis+.cw-dots{display:flex}
+    .auto-kpi .v{font-size:17px}.auto-tbl{font-size:12px}.auto-tbl th,.auto-tbl td{padding:6px 4px}
+  }
   `;
   document.head.appendChild(st);
 })();
@@ -25265,6 +25396,7 @@ function autoRenderPrestamo(){
   }
   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${selVincular}${!libres.length?'':''}</div>`;
   el.innerHTML=h;
+  cwWireAutoKpis_();
 }
 function autoVincular(){
   const id=(document.getElementById('auto-sel-dm')||{}).value; if(!id) return;
@@ -27078,6 +27210,7 @@ function renderPFResumenCards(){
   elVencSub.textContent = totalVencidos===0
     ? 'Ninguno vencido'
     : (totalVencidos===1 ? vencidoEjemplo : totalVencidos+' vencidos, el más antiguo: '+vencidoEjemplo);
+  cwWireCarrusel_('pf-resumen-cards','pf-resumen-cards-dots',700);
 }
 
 // Acción principal: registrar el pago/ingreso de este mes. Si el monto es
@@ -27716,6 +27849,7 @@ function renderDeudas(){
   const sp=document.getElementById('d-sum-pendiente'); if(sp) sp.innerHTML=dualHtml(pendientes);
   const sg=document.getElementById('d-sum-pagado');    if(sg) sg.innerHTML=dualHtml(pagados);
   const st=document.getElementById('d-sum-total');     if(st) st.innerHTML=dualHtml(deudasMeDeben);
+  cwWireCarrusel_('deuda-summary-cards','deuda-summary-cards-dots',600);
 
   // ── Filter ────────────────────────────────────────
   ['all','pendiente','pagado'].forEach(f=>{
@@ -28306,6 +28440,9 @@ function switchFuelType(type){
   const gg=document.getElementById('fuel-section-gas');
   if(gs) gs.style.display=type==='glp'?'block':'none';
   if(gg) gg.style.display=type==='gas'?'block':'none';
+  // Mientras una sección está display:none su carrusel mide alto 0 — al
+  // volverse visible hay que re-wirear para que tome el alto real.
+  cwWireCarrusel_(`fs-${type}`,`fs-${type}-dots`,600);
 }
 
 // ── HELPERS ───────────────────────────────────────────
@@ -29631,6 +29768,7 @@ function renderFuelSummary(type, rows){
   // completo (sin filtrar), porque son estimaciones que necesitan una
   // muestra representativa y no solo lo que caiga dentro del periodo visto.
   fuelCostoYProxima(type, rows);
+  cwWireCarrusel_(`fs-${type}`,`fs-${type}-dots`,600);
 }
 
 // Costo por km (lo gastado ÷ km recorridos, solo recargas con ambos datos) y estimación de la próxima recarga
@@ -30992,6 +31130,7 @@ function renderDMDetail(){
   document.getElementById('dm-sum-proximo').textContent = r.proximaFecha
     ? new Date(r.proximaFecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'})
     : '✅ Completado';
+  cwWireCarrusel_('dm-detail-summary','dm-detail-summary-dots',600);
 
   const thead = document.getElementById('dm-detail-thead');
   const tbody = document.getElementById('dm-detail-tbody');
@@ -31626,7 +31765,7 @@ function dmRenderExtras(d){
   const pend=dmNoPagadas(d), pag=(d.cuotas||[]).filter(c=>c.pagado);
   const porPagar=pend.reduce((s,c)=>s+c.monto,0);
   const card=(lab,val,sub,col)=>`<div class="dm-sum-card"><div class="dm-sum-label">${lab}</div><div class="dm-sum-val" style="font-size:14px;${col?'color:'+col:''}">${val}</div>${sub?`<div style="font-size:10px;color:var(--text3);margin-top:2px">${sub}</div>`:''}</div>`;
-  let html='<div class="dm-summary" style="margin-top:-6px">';
+  let html='<div class="dm-summary" id="dm-extra-summary" style="margin-top:-6px">';
   html+=card('Por pagar en cuotas',dmFmt(porPagar,cur),pend.length+' cuotas restantes');
   const extraReal=pag.filter(c=>c.montoReal!==undefined).reduce((s,c)=>s+(c.montoReal-c.monto),0);
   let insight='';
@@ -31637,11 +31776,11 @@ function dmRenderExtras(d){
     html+=card('Interés que aún pagarías',dmFmt(intRest,cur),'de lo que falta por pagar','var(--red)');
     html+=card('Capital ya pagado',dmFmt(capPag,cur),((d.importe>0?capPag/d.importe*100:0).toFixed(0))+'% del préstamo','var(--green)');
     html+=card('Costo total en intereses',dmFmt(intPag+intRest,cur),'pagado '+dmFmt(intPag,cur)+' · TEA ≈ '+tea.toFixed(1)+'%');
-    html+='</div>';
+    html+='</div><div class="cw-dots" id="dm-extra-summary-dots"></div>';
     if(extraReal!==0) html+=`<div style="font-size:11px;color:var(--text3);margin:-6px 0 10px">Seguros/comisiones cobrados de más en cuotas ya pagadas: <b>${dmFmt(extraReal,cur)}</b></div>`;
     const mil=Math.min(1000,r.saldoPendiente/2);
     if(pend.length>1&&mil>=100){ const t=dmCalcAmort(d,mil,'plazo'); if(t.ok&&!t.liquida) insight=`💡 Por cada ${dmFmt(mil,cur)} que amortices ahora (reduciendo plazo) te ahorras ≈ <b>${dmFmt(t.ahorro,cur)}</b> en intereses y terminas <b>${t.restAntes-t.restDespues}</b> cuota${t.restAntes-t.restDespues===1?'':'s'} antes. Mientras antes amortices, más ahorras.`; }
-  } else { html+='</div>'; }
+  } else { html+='</div><div class="cw-dots" id="dm-extra-summary-dots"></div>'; }
   html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">';
   if(d.tipo==='amortizado') html+='<button type="button" class="btn btn-primary" style="font-size:12px" onclick="openDMAmortModal()">💸 Amortizar capital</button>';
   html+='<button type="button" class="btn" style="font-size:12px" onclick="openDMAdelantoModal()">⏩ Adelantar cuotas</button>';
@@ -31650,6 +31789,7 @@ function dmRenderExtras(d){
   html+='</div>';
   if(insight) html+=`<div style="font-size:12px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.5">${insight}</div>`;
   box.innerHTML=html;
+  cwWireCarrusel_('dm-extra-summary','dm-extra-summary-dots',600);
   // simulador
   const sim=document.getElementById('dm-sim'); if(sim) sim.style.display=(d.tipo==='amortizado'&&pend.length>1)?'block':'none';
   dmSimRender();
@@ -31729,12 +31869,13 @@ function dmRenderTotal(){
     const ult=pend.map(c=>c.fecha).filter(Boolean).sort().pop(); if(ult&&ult>libre) libre=ult;
   });
   const fm=(f)=>{ const pen=f('PEN'), usd=f('USD'); return fmtTCMixed(pen,usd); };
-  box.innerHTML=`<div class="dm-summary" style="grid-template-columns:repeat(4,1fr)">
+  box.innerHTML=`<div class="dm-summary" id="dm-total-summary" style="grid-template-columns:repeat(4,1fr)">
     <div class="dm-sum-card" style="border-top:2px solid var(--accent)"><div class="dm-sum-label">Debes en total</div><div class="dm-sum-val" style="font-size:14px;color:var(--accent)">${M(fm(k=>tot[k].s))}</div><div style="font-size:10px;color:var(--text3)">${act.length} deuda${act.length===1?'':'s'} activa${act.length===1?'':'s'}</div></div>
     <div class="dm-sum-card" style="border-top:2px solid var(--amber)"><div class="dm-sum-label">Cuotas de un mes</div><div class="dm-sum-val" style="font-size:14px;color:var(--amber)">${M(fm(k=>tot[k].c))}</div><div style="font-size:10px;color:var(--text3)">próxima cuota de cada deuda</div></div>
     <div class="dm-sum-card" style="border-top:2px solid var(--red)"><div class="dm-sum-label">Interés por pagar</div><div class="dm-sum-val" style="font-size:14px;color:var(--red)">${M(fm(k=>tot[k].i))}</div><div style="font-size:10px;color:var(--text3)">solo préstamos amortizados</div></div>
     <div class="dm-sum-card" style="border-top:2px solid var(--green)"><div class="dm-sum-label">Libre de deudas</div><div class="dm-sum-val" style="font-size:14px;color:var(--green)">${dmFechaCorta(libre)}</div><div style="font-size:10px;color:var(--text3)">con el cronograma actual</div></div>
-  </div>`;
+  </div><div class="cw-dots" id="dm-total-summary-dots"></div>`;
+  cwWireCarrusel_('dm-total-summary','dm-total-summary-dots',600);
 }
 
 
@@ -34180,6 +34321,7 @@ function renderAFP(){
     <div class="dash-kpi ${(pctActual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD %</div><div class="dash-kpi-val">${pctActual===null?'—':M((pctActual>=0?'+':'')+pctActual.toFixed(2)+'%')}</div><div class="dash-kpi-sub">${ultima?'al '+ultima.fecha:'sin datos'}</div></div>
     <div class="dash-kpi ${(rentMensual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTAB. MENSUAL PROM.</div><div class="dash-kpi-val">${rentMensual===null?'—':M((rentMensual>=0?'+':'-')+sym+numFmt(rentMensual))}</div><div class="dash-kpi-sub">${mesesTranscurridos?(pctMensual!==null?M((pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'%')+' · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos'}</div></div>
   `;
+  cwWireCarrusel_('afp-summary','afp-summary-dots',600);
 
   // ── Tabla de APORTES, agrupada por año (encabezado plegable + total anual) ──
   const aportesTbody=document.getElementById('afp-aportes-tbody');
@@ -34628,6 +34770,7 @@ function renderListaCompras(){
     <div class="dash-kpi kpi-green"><div class="dash-kpi-label">ENTREGADOS</div><div class="dash-kpi-val">${entregados.length}</div><div class="dash-kpi-sub money">≈ S/ ${M(numFmt(totalComprado))}</div></div>
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">TOTAL EN LA LISTA</div><div class="dash-kpi-val">${items.length}</div><div class="dash-kpi-sub">artículos</div></div>
   `;
+  cwWireCarrusel_('compras-summary','compras-summary-dots',600);
   ['all','deseado','en_camino','entregado'].forEach(f=>{
     const btn=document.getElementById('cp-filter-'+f);
     if(!btn) return;
@@ -37042,6 +37185,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.37",
+  "fecha": "15/12/26",
+  "cambios": [
+   "🧪 SOLO BETA: se agregó el carrusel horizontal deslizable (en celular) a las tarjetas de resumen de: 🎯 Presupuesto, 🤝 Deudas (resumen general y cada Deuda Mayor), 💡 Pagos y Servicios Frecuentes (dentro de Deudas), ⛽ Combustible (GLP y Gasolina), 💼 Sueldos y AFP, 🏠 Hogar (las 3 vistas: lista, detalle de concepto y detalle de bolsa — reutilizado también en 🚗 Auto → Préstamo, que comparte el mismo bloque), 💰 Ahorros e Intereses, 🛒 Lista de Compras, 📈 Inversiones (resumen de cartera) y 📊 Análisis (tarjetitas sobre el gráfico). ⚖️ Comparativo no se tocó: no tiene tarjetas, así que no aplica el mismo patrón.",
+   "🐛 Arreglo: en el editor de widgets de Mi Resumen, el botón nuevo de Carrusel/Fijo se superponía con las flechas ▲▼ en pantallas angostas. Ahora los controles de cada widget bajan de línea en vez de encimarse, y Ancho/Carrusel pasan a ser solo ícono."
+  ]
+ },
  {
   "v": "v2.80.36",
   "fecha": "15/12/26",
