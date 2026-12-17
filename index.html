@@ -2,7 +2,16 @@
 <html lang="es" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Pedido 17/12/2026: la app se abría "con zoom" cada vez (como PWA
+     instalada en standalone — ver apple-mobile-web-app-capable abajo), y
+     había que achicarla a mano después de cada apertura. Causa típica de
+     iOS/WebKit en modo standalone: sin un maximum-scale fijo, Safari puede
+     relanzar la página en la última escala que quedó aplicada (de un
+     pellizco anterior, o del auto-zoom al enfocar un campo con fuente
+     chica) en vez de resetear siempre a 1.0. Fijar min/maximum-scale=1 +
+     user-scalable=no evita que la página pueda quedar en otra escala que
+     no sea 1:1, así ya no hay "zoom guardado" que deshacer a mano. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
 <title>Top secret🤫</title>
 <!-- PWA: instalable en la pantalla de inicio. Ícono y nombre deliberadamente
      neutros/genéricos, igual que el título de la pestaña, para no delatar
@@ -5347,8 +5356,8 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.6';
-const APP_VERSION_DATE = '16/12/26 - 09:05'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION = 'v2.93.7';
+const APP_VERSION_DATE = '17/12/26 - 08:30'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
@@ -37284,6 +37293,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.7",
+  "fecha": "17/12/26",
+  "cambios": [
+   "🔍 Arreglado el zoom \"pegado\" al abrir la app instalada en el celular — antes se abría con zoom y había que achicarla a mano cada vez; ahora la página queda siempre fija en su escala normal."
+  ]
+ },
  {
   "v": "v2.93.6",
   "fecha": "16/12/26",
