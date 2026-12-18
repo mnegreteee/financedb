@@ -4924,9 +4924,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <!-- 🧪 SOLO BETA: resumen "Movimientos del mes" (opción B del mockup) —
            también persistente, se ve igual en las 3 vistas. -->
       <div id="tc-mov-stats-box"></div>
-      <!-- 🧪 SOLO BETA: estimado de Puntos BBVA acumulados (solo aparece si la
-           tarjeta es BBVA y reconocemos su categoría) — ver buildTCPuntosBBVAHtml. -->
-      <div id="tc-puntos-bbva-box"></div>
       <div id="tc-mov-view-container"></div>
 
       <!-- Selection total sticky bar -->
@@ -5357,9 +5354,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.47';
-const APP_VERSION_DATE = '17/12/26 - 16:10'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📌 Puntos BBVA: ahora se puede "Ajustar al saldo real" (el número que ves en tu App BBVA) como punto de partida, para que el estimado no dependa de reconstruir todo el historial.';
+const APP_VERSION = 'v2.80.45';
+const APP_VERSION_DATE = '17/12/26 - 08:30'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✅ Nuevo en Resumen Global de Tarjetas: filtro "Ver" (Total / Mi deuda / A reponer) para ver la deuda sin contar lo que alguien te repone, o solo esa parte. Incluye el fix de "Meses con pendiente de pago" para que respete ese filtro.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -6047,7 +6044,7 @@ function tiempoRelativo(ts){
   const d=new Date(ts);
   return d.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
 }
-const ACTIVIDAD_ICONOS={movimiento:'💵',tc_consumo:'💳',transferencia:'🔄',deuda:'🤝',deuda_compensacion:'⚖️',deuda_item:'🧾',tc_operacion:'💱',pago_frecuente:'💡',combustible_gasto:'⛽',categoria:'🏷️',pago_frecuente_nuevo:'💡',descuento_pendiente:'💸',evento:'📅',inversion:'📈',servicio:'🧾',servicio_pago:'✅',servicio_pago_info:'↩️',combustible_registro:'⛽',km_manual:'🚗',km_manual_editado:'✏️',km_manual_eliminado:'🗑️',cuenta_fusionada:'🏦',cuenta_tipo_cambiado:'🏦',cuenta_banco_cambiado:'🏦',banco_renombrado:'🏦',cuenta_renombrada:'🏦',cuenta_oculta_manual:'🙈',cuenta_forzada_visible:'👁️',pago_frecuente_oculto:'🙈',pago_frecuente_visible:'👁️',tc_consumo_reparado:'🛠️',tc_cuotas_renombradas:'✏️',hogar_prestamo_editado:'🏡',hogar_bolsa_nueva:'🛍️',hogar_bolsa_editada:'🛍️',hogar_bolsa_eliminada:'🛍️',hogar_compra_eliminada:'🛒',hogar_registro_editado:'🏡',hogar_registro_eliminado:'🏡',auto_prestamo_editado:'🚗',auto_repuesto_nuevo:'🔧',auto_repuesto_editado:'🔧',auto_repuesto_eliminado:'🔧',mantenimiento_registro_eliminado:'🧰',deuda_mayor_pf_vinculado:'🔗',deuda_mayor_cuota_fecha:'📅',deuda_mayor_monto_real:'💰',compra_marcada_comprado:'🛒',tc_consumo_convertido_cuotas:'🧩',cuotas_reposicion_vinculada:'🔗',cuotas_reposicion_desvinculada:'🔓',puntos_bbva_canje:'💎',puntos_bbva_canje_eliminado:'💎',puntos_bbva_ancla:'📌',puntos_bbva_ancla_quitada:'📌',
+const ACTIVIDAD_ICONOS={movimiento:'💵',tc_consumo:'💳',transferencia:'🔄',deuda:'🤝',deuda_compensacion:'⚖️',deuda_item:'🧾',tc_operacion:'💱',pago_frecuente:'💡',combustible_gasto:'⛽',categoria:'🏷️',pago_frecuente_nuevo:'💡',descuento_pendiente:'💸',evento:'📅',inversion:'📈',servicio:'🧾',servicio_pago:'✅',servicio_pago_info:'↩️',combustible_registro:'⛽',km_manual:'🚗',km_manual_editado:'✏️',km_manual_eliminado:'🗑️',cuenta_fusionada:'🏦',cuenta_tipo_cambiado:'🏦',cuenta_banco_cambiado:'🏦',banco_renombrado:'🏦',cuenta_renombrada:'🏦',cuenta_oculta_manual:'🙈',cuenta_forzada_visible:'👁️',pago_frecuente_oculto:'🙈',pago_frecuente_visible:'👁️',tc_consumo_reparado:'🛠️',tc_cuotas_renombradas:'✏️',hogar_prestamo_editado:'🏡',hogar_bolsa_nueva:'🛍️',hogar_bolsa_editada:'🛍️',hogar_bolsa_eliminada:'🛍️',hogar_compra_eliminada:'🛒',hogar_registro_editado:'🏡',hogar_registro_eliminado:'🏡',auto_prestamo_editado:'🚗',auto_repuesto_nuevo:'🔧',auto_repuesto_editado:'🔧',auto_repuesto_eliminado:'🔧',mantenimiento_registro_eliminado:'🧰',deuda_mayor_pf_vinculado:'🔗',deuda_mayor_cuota_fecha:'📅',deuda_mayor_monto_real:'💰',compra_marcada_comprado:'🛒',tc_consumo_convertido_cuotas:'🧩',cuotas_reposicion_vinculada:'🔗',cuotas_reposicion_desvinculada:'🔓',
   tarjeta_nueva:'💳',tarjeta_editada:'💳',tarjeta_eliminada:'💳',
   meta_nueva:'🎯',meta_editada:'🎯',meta_eliminada:'🎯',
   inversion_editada:'📈',inversion_eliminada:'📈',
@@ -19609,120 +19606,6 @@ function getAllTCMovs(tid){
   return Object.values(t.movs).flat();
 }
 
-// ── 💎 Puntos BBVA (estimado) — SOLO BETA ───────────────────────────────
-// Pedido 17/12/2026: Miguel compartió el Reglamento oficial de Puntos BBVA
-// (PDF) y pidió que la app le estime cuántos puntos debería ganar por cada
-// consumo, según esas reglas. Es un ESTIMADO, no un reflejo del saldo real
-// del banco: BBVA puede cambiar el factor, aplicar campañas/multiplicadores
-// puntuales, o descontar puntos por motivos que esta app no puede ver — lo
-// real siempre está en la Banca por Internet / App BBVA.
-//
-// Regla de acumulación (reglamento, vigente desde el 10/04/2024): por cada
-// S/4 de compra (o su equivalente en dólares), según la categoría de la
-// tarjeta: Bfree/Oro/Clásica=1, Platinum=1.25, Signature/Black=1.5,
-// Infinite=1.75, Special Edition=2. Los puntos de CADA consumo se truncan a
-// entero por separado (no se suma primero y se trunca al final) — ej. el
-// propio reglamento: S/38 con factor 1.5 → 38/4×1.5=14.25 → 14 puntos.
-const BBVA_PUNTOS_FACTORES=[
-  {re:/special\s*edition/, factor:2},
-  {re:/infinite/, factor:1.75},
-  {re:/signature|black/, factor:1.5},
-  {re:/platinum/, factor:1.25},
-  {re:/bfree|\boro\b|clasic/, factor:1}, // "clasica"/"clásica" sin tilde tras normalizar
-];
-// Factor de puntos (puntos por cada S/4) de una tarjeta, o null si no aplica:
-// no es BBVA, o es BBVA pero no reconocemos su campo "Categoría" (en ese caso
-// no se muestra nada — mejor no estimar que inventar un número).
-function bbvaPuntosFactor(t){
-  if(!t || !t.banco) return null;
-  if(!normalizarBusqueda(t.banco).includes('bbva')) return null;
-  const cat=normalizarBusqueda(t.cat||'');
-  if(!cat) return null;
-  const hit=BBVA_PUNTOS_FACTORES.find(f=>f.re.test(cat));
-  return hit?hit.factor:null;
-}
-// Exclusiones "básicas" que SÍ podemos detectar con los datos que ya guarda
-// la app (sin pedir ningún campo nuevo al registrar un consumo): compras a
-// cuotas SIN intereses (el beneficio "Pagos sin intereses" del banco, que el
-// reglamento excluye explícitamente desde el 10/04/2024). Otras exclusiones
-// del reglamento (disposición de efectivo, pago de impuestos/servicios
-// públicos, pagos a otros bancos, consumos en casinos/inversión) no se pueden
-// distinguir de forma confiable de un consumo normal con los datos actuales,
-// así que no se intentan — por eso esto es un estimado, no un cálculo exacto.
-function bbvaPuntosConsumoExcluido(m){
-  return !!(m && m.grupoCuotaId && m.conIntereses===false);
-}
-// Puntos estimados de UN consumo (ya truncado a entero, como hace el banco).
-// Los montos en USD se convierten a su equivalente en soles con el tipo de
-// cambio (compra) que ya usa la app, para aplicar el mismo umbral de S/4.
-// Montos en 0 o negativos (devoluciones) no suman ni restan puntos — no
-// intentamos reproducir la reversión de puntos que hace el banco en ese caso.
-function bbvaPuntosDeConsumo(m, factor){
-  if(!m || bbvaPuntosConsumoExcluido(m)) return 0;
-  const monto=Number(m.monto)||0;
-  if(monto<=0) return 0;
-  const montoPEN = m.currency==='USD' ? monto*(state.tc?.compra||3.42) : monto;
-  return Math.floor((montoPEN/4)*factor);
-}
-// Resumen de Puntos BBVA de una tarjeta: generados (suma de todos los
-// consumos elegibles) menos lo que el usuario registró como canjeado a mano
-// (t.puntosBBVACanjes). Null si la tarjeta no aplica.
-//
-// Ajuste al saldo real (t.puntosBBVAAncla = {fecha,puntos}): como el
-// historial de la app casi nunca va a cuadrar exacto con el saldo real del
-// banco (campañas, multiplicadores, exclusiones que no podemos ver, o
-// consumos de antes de empezar a registrar todo acá), el usuario puede
-// "anclar" el estimado a lo que ve en su App BBVA en una fecha dada. Desde
-// ahí, solo se suman los consumos y se restan los canjes CON FECHA
-// POSTERIOR a esa ancla — los anteriores ya están reflejados en el número
-// que el usuario confirmó, así que contarlos de nuevo sería duplicarlos.
-function bbvaPuntosResumen(t){
-  const factor=bbvaPuntosFactor(t);
-  if(factor==null) return null;
-  const ancla=t.puntosBBVAAncla||null;
-  let generadosDesdeAncla=0;
-  getAllTCMovs(t.id).forEach(m=>{
-    if(ancla && !((m.fecha||'')>ancla.fecha)) return; // ya contado en el ancla
-    generadosDesdeAncla+=bbvaPuntosDeConsumo(m,factor);
-  });
-  const canjes=t.puntosBBVACanjes||[];
-  const canjesRelevantes=canjes.filter(c=>!ancla || (c.fecha||'')>ancla.fecha);
-  const canjeado=canjesRelevantes.reduce((a,c)=>a+(Number(c.puntos)||0),0);
-  const base=ancla?(Number(ancla.puntos)||0):0;
-  const generados=base+generadosDesdeAncla;
-  return {factor, ancla, generados, generadosDesdeAncla, canjeado, disponible:Math.max(0,generados-canjeado), canjes, canjesRelevantes};
-}
-// Fija (o corrige) el ancla: "hoy tengo N puntos reales, según mi App BBVA".
-// Reemplaza cualquier ancla anterior. Los consumos/canjes con fecha anterior
-// o igual a hoy dejan de sumarse/restarse por separado (ya están incluidos
-// en N) — el estimado vuelve a crecer desde este número hacia adelante.
-function ajustarSaldoRealPuntosBBVA(tarjetaId){
-  const t=getTarjeta(tarjetaId); if(!t) return;
-  const r=bbvaPuntosResumen(t); if(!r) return;
-  const actual=r.ancla?`Tu último ajuste fue el ${r.ancla.fecha} con ${r.ancla.puntos} puntos.`:'Aún no has hecho ningún ajuste — el estimado viene calculando desde cero.';
-  const pStr=prompt(`¿Cuántos Puntos BBVA tienes AHORA MISMO según tu App BBVA?\n${actual}\n\nDesde hoy, el estimado solo sumará consumos nuevos y restará canjes nuevos a partir de este número.`,'');
-  if(pStr===null) return;
-  const puntos=parseInt(pStr,10);
-  if(isNaN(puntos)||puntos<0){ alert('Ingresa un número de puntos válido (0 o más).'); return; }
-  const hoy=todayLocalISO();
-  t.puntosBBVAAncla={fecha:hoy, puntos};
-  logActividad('puntos_bbva_ancla', `💎 Ajustaste el saldo de Puntos BBVA en ${t.banco}${t.cat?' '+t.cat:''} a ${puntos} puntos (según tu App BBVA)`, {tarjetaId, puntos});
-  saveState();
-  if(currentTCId===tarjetaId) renderTCDetail();
-  toast(`Saldo ajustado a ${puntos} Puntos BBVA`);
-}
-// Quita el ancla — vuelve a calcular el estimado desde cero (todo el
-// historial de consumos), por si el usuario se equivocó al ajustar.
-function quitarAnclaPuntosBBVA(tarjetaId){
-  const t=getTarjeta(tarjetaId); if(!t||!t.puntosBBVAAncla) return;
-  if(!confirm('¿Quitar el ajuste de saldo real? El estimado volverá a calcularse desde cero, con todo el historial de consumos.')) return;
-  delete t.puntosBBVAAncla;
-  logActividad('puntos_bbva_ancla_quitada', `💎 Se quitó el ajuste de saldo de Puntos BBVA en ${t.banco}${t.cat?' '+t.cat:''}`, {tarjetaId});
-  saveState();
-  if(currentTCId===tarjetaId) renderTCDetail();
-  toast('Ajuste quitado — el estimado vuelve a calcularse desde cero');
-}
-
 // ── DETAIL VIEW ──────────────────────────────────────
 function openTCDetail(tid, forceMonthKey){
   currentTCId=tid;
@@ -20038,72 +19921,6 @@ function buildTCMovStatsHtml(movs){
       </div>
     </div>`;
 }
-// 🧪 SOLO BETA: caja de "💎 Puntos BBVA (estimado)" — solo se dibuja si la
-// tarjeta es BBVA y reconocemos su categoría (ver bbvaPuntosFactor). Vive en
-// su propio contenedor persistente (#tc-puntos-bbva-box), igual que las de
-// arriba, para que se vea igual en las 3 vistas de consumos.
-const BBVA_PUNTOS_FACTOR_NOMBRE={2:'Special Edition',1.75:'Infinite',1.5:'Signature/Black',1.25:'Platinum',1:'Bfree/Oro/Clásica'};
-function buildTCPuntosBBVAHtml(t){
-  const r=bbvaPuntosResumen(t);
-  if(!r) return '';
-  const nombreFactor=BBVA_PUNTOS_FACTOR_NOMBRE[r.factor]||('x'+r.factor);
-  return `<div class="tc-grouped-stats" style="margin-top:8px">
-      <div class="tc-grouped-stat">
-        <div class="tc-grouped-stat-label">💎 Puntos BBVA disponibles (estimado)</div>
-        <div class="tc-grouped-stat-val" style="color:var(--accent)">${M(numFmtSigned(r.disponible,0))}</div>
-      </div>
-      <div class="tc-grouped-stat">
-        <div class="tc-grouped-stat-label">Acumulados / Canjeados</div>
-        <div class="tc-grouped-stat-val" style="font-size:13px;color:var(--text2)">${M(numFmtSigned(r.generados,0))} / ${M(numFmtSigned(r.canjeado,0))}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;padding:0 4px;flex-wrap:wrap">
-        <button class="btn" style="font-size:11px" onclick="registrarCanjePuntosBBVA('${t.id}')">➖ Registrar canje</button>
-        <button class="btn" style="font-size:11px" onclick="ajustarSaldoRealPuntosBBVA('${t.id}')">📌 ${r.ancla?'Reajustar':'Ajustar'} al saldo real</button>
-        ${r.canjes.length?`<span style="font-size:11px;color:var(--accent);cursor:pointer" onclick="verCanjesPuntosBBVA('${t.id}')">Ver ${r.canjes.length} canje${r.canjes.length===1?'':'s'}</span>`:''}
-      </div>
-      ${r.ancla?`<div style="font-size:10px;color:var(--text3);padding:2px 4px 0;width:100%">📌 Ajustado el ${r.ancla.fecha} a ${r.ancla.puntos} pts (confirmado en tu App BBVA) + ${r.generadosDesdeAncla} generados desde entonces − ${r.canjeado} canjeados desde entonces. <span style="color:var(--accent);cursor:pointer" onclick="quitarAnclaPuntosBBVA('${t.id}')">Quitar ajuste</span></div>`:''}
-      <div style="font-size:10px;color:var(--text3);padding:2px 4px 0;width:100%">Factor ${nombreFactor} (${r.factor} pts por cada S/4) · Estimado según el reglamento oficial de BBVA — el banco puede aplicar campañas, multiplicadores o ajustes que esta app no ve.${r.ancla?'':' Usa «Ajustar al saldo real» para sincronizarlo con tu App BBVA.'}</div>
-    </div>`;
-}
-// Registrar un canje (uso) de Puntos BBVA — resta del acumulado estimado.
-// Con prompt(), igual que el resto de ediciones rápidas de la app (ej.
-// renombrar cuenta, cambiar saldo).
-function registrarCanjePuntosBBVA(tarjetaId){
-  const t=getTarjeta(tarjetaId); if(!t) return;
-  const r=bbvaPuntosResumen(t); if(!r) return;
-  const pStr=prompt(`¿Cuántos Puntos BBVA canjeaste? (disponibles ahora: ${r.disponible})`,'');
-  if(pStr===null) return;
-  const puntos=parseInt(pStr,10);
-  if(!puntos||puntos<=0){ alert('Ingresa un número de puntos válido (mayor a 0).'); return; }
-  const nota=(prompt('¿En qué los canjeaste? (opcional — ej. "Pago de membresía", "Viajes Despegar")','')||'').trim();
-  if(!t.puntosBBVACanjes) t.puntosBBVACanjes=[];
-  const canje={id:'pbc'+Date.now(), fecha:todayLocalISO(), puntos, nota};
-  t.puntosBBVACanjes.push(canje);
-  logActividad('puntos_bbva_canje', `💎 Canjeaste ${puntos} Puntos BBVA en ${t.banco}${t.cat?' '+t.cat:''}${nota?' — '+nota:''}`, {tarjetaId, canjeId:canje.id, puntos});
-  saveState();
-  if(currentTCId===tarjetaId) renderTCDetail();
-  toast(`Canje de ${puntos} Puntos BBVA registrado`);
-}
-// Ver / eliminar canjes ya registrados de una tarjeta (lista simple por
-// prompt — no amerita un modal nuevo para una lista corta y ocasional).
-function verCanjesPuntosBBVA(tarjetaId){
-  const t=getTarjeta(tarjetaId); if(!t) return;
-  const canjes=t.puntosBBVACanjes||[];
-  if(!canjes.length){ alert('Aún no registraste ningún canje en esta tarjeta.'); return; }
-  const ordenados=canjes.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
-  const lineas=ordenados.map((c,i)=>`${i+1}. ${c.fecha} — ${c.puntos} pts${c.nota?' ('+c.nota+')':''}`);
-  const idx=prompt(`Canjes registrados en ${t.banco}${t.cat?' '+t.cat:''}:\n\n${lineas.join('\n')}\n\nEscribe el número de línea para ELIMINAR ese canje, o deja en blanco para cerrar.`,'');
-  if(!idx) return;
-  const n=parseInt(idx,10);
-  const elegido=ordenados[n-1];
-  if(!elegido){ alert('Número inválido.'); return; }
-  if(!confirm(`¿Eliminar el canje de ${elegido.puntos} pts del ${elegido.fecha}${elegido.nota?' ('+elegido.nota+')':''}?`)) return;
-  t.puntosBBVACanjes=canjes.filter(c=>c.id!==elegido.id);
-  logActividad('puntos_bbva_canje_eliminado', `💎 Canje de ${elegido.puntos} Puntos BBVA eliminado (${t.banco}${t.cat?' '+t.cat:''})`, {tarjetaId, puntos:elegido.puntos});
-  saveState();
-  if(currentTCId===tarjetaId) renderTCDetail();
-  toast('Canje eliminado');
-}
 function buildTCMovGroupedHtml(movs, cardCur){
   const pendientes=movs.filter(m=>!m.pagado);
   const pagados=movs.filter(m=>m.pagado);
@@ -20231,11 +20048,6 @@ function renderTCDetail(){
   // recuadro de arriba (respeta la búsqueda activa), también persistente.
   const movStatsBoxEl=document.getElementById('tc-mov-stats-box');
   if(movStatsBoxEl) movStatsBoxEl.innerHTML=buildTCMovStatsHtml(filteredMovs);
-  // 🧪 SOLO BETA: estimado de Puntos BBVA — usa TODOS los consumos de la
-  // tarjeta (no solo los del mes en pantalla), así que no depende de
-  // filteredMovs ni de tcSearchQuery.
-  const puntosBoxEl=document.getElementById('tc-puntos-bbva-box');
-  if(puntosBoxEl) puntosBoxEl.innerHTML=buildTCPuntosBBVAHtml(t);
 
   // ── Selector de vista: tabla (clasica) / tarjetas / agrupado por estado.
   // Se guarda en state.tcConsumosView para que quede igual la proxima vez
@@ -37479,20 +37291,6 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
- {
-  "v": "v2.80.47",
-  "fecha": "17/12/26",
-  "cambios": [
-   "🧪 SOLO BETA: 💎 Puntos BBVA → botón «📌 Ajustar al saldo real»: escribes cuántos puntos tienes AHORA según tu App BBVA, y desde ese momento el estimado solo suma consumos y resta canjes nuevos a partir de ese número — ya no hace falta que el cálculo reconstruya desde cero todo tu historial (que de todos modos nunca iba a cuadrar exacto, por campañas y exclusiones que la app no puede ver). Se puede reajustar cuando quieras, y «Quitar ajuste» vuelve al cálculo desde cero."
-  ]
- },
- {
-  "v": "v2.80.46",
-  "fecha": "17/12/26",
-  "cambios": [
-   "🧪 SOLO BETA: 💎 Puntos BBVA (estimado) — en el detalle de una tarjeta cuyo banco es BBVA y cuya Categoría reconocemos (Bfree, Oro, Clásica, Platinum, Signature, Black, Infinite o Special Edition), ahora se muestra el estimado de puntos acumulados según el Reglamento oficial de Puntos BBVA: S/4 de consumo × el factor de esa categoría, truncado a entero por cada consumo. Se puede 'Registrar canje' para restar los puntos que ya usaste (pago de membresía, Viajes, Puntos Delivery, etc.), ver el historial de canjes y eliminarlos si fue un error. Es un estimado informativo — no reemplaza el saldo real de tu App BBVA, ya que el banco puede aplicar campañas, multiplicadores u otros ajustes que esta app no puede ver."
-  ]
- },
  {
   "v": "v2.80.45",
   "fecha": "17/12/26",
