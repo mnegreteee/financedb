@@ -3732,6 +3732,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="section-title" style="flex-shrink:0">🔔 Aprobaciones</div>
     <div style="display:flex;gap:6px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;flex:1;min-width:0">
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosImportantesModal()">📬 Correos importantes</button>
+      <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirMisBancosModal()">🏦 Mis bancos</button>
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirCorreosIgnoradosModal()">🚫 Correos ignorados</button>
       <button class="config-action-btn neutral" style="font-size:10px;flex-shrink:0" onclick="abrirAutoTarjetaModal()">🤖 Registro automático</button>
       <button id="btn-vaciar-pendientes" class="config-action-btn danger" style="font-size:10px;display:none;flex-shrink:0" onclick="vaciarTodosPendientes()">🗑 Vaciar todos</button>
@@ -5354,9 +5355,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.46';
-const APP_VERSION_DATE = '18/12/26 - 09:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '👤 Dashboard: los widgets "Deuda tarjetas" y "A pagar" ya no muestran una línea aparte "Sin reposición" — ahora su propio número principal se adapta al toggle "Sin reposición" del Patrimonio Neto.';
+const APP_VERSION = 'v2.80.47';
+const APP_VERSION_DATE = '18/12/26 - 23:00'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🏦 Aprobaciones: nuevo "Mis bancos" (agrega remitentes sin parser propio) y "🧠 Enseñar" en los correos no reconocidos (para que el bot deje de adivinar).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -5559,6 +5560,7 @@ let state={
   tcTracker:[],            // [{id,fecha,rates:{empresaId:{compra,venta}}}]
   deudasMayores:[],        // [{id,tipo,nombre,currency,...,cuotas:[]}]
   correosIgnorados:[],     // [{id,remitente,clave,asunto,ts}] correos que NO quiero en Aprobaciones/Telegram
+  misBancos:[],            // [{id,nombre,remitente,activo}] bancos sin parser que el script debe buscar igual (Aprobaciones → 🏦 Mis bancos)
   autoRegistroTarjeta:{activo:false,montoTope:100}, // registro automático de consumos de tarjeta (ver bankEmailWebhook): {activo, montoTope (misma cifra en S/ y $)}
   lugaresGuardados:[],     // [{id,nombre,lat,lng,dir}] marcadores: casa, trabajo, etc.
   repuestos:[],            // [{id,nombre,codigo,desc,tienda,precio,nota,mantId}] repuestos y códigos del auto
@@ -35089,6 +35091,7 @@ function renderAprobacionesBanco(){
         <div class="pb-actions">
           <button class="config-action-btn danger" style="font-size:10px" onclick="eliminarPendiente('${p.id}')">🗑 Eliminar</button>
           <button class="config-action-btn neutral" style="font-size:10px" onclick="ignorarCorreoPendiente('${p.id}')" title="No volver a mostrar correos como este">🚫 Ignorar</button>
+          <button class="config-action-btn neutral" style="font-size:10px" onclick="abrirEnsenarPendienteModal('${p.id}')" title="Que los próximos correos iguales se registren solos">🧠 Enseñar</button>
           <button class="btn btn-primary" style="font-size:11px;padding:6px 12px" onclick="abrirAprobarPendienteModal('${p.id}')">✏ Editar / Cuotas</button>
         </div>
       </div>`;
@@ -35659,6 +35662,111 @@ function guardarCorreosImportantes(){
   saveState();
   cerrarCorreosImportantesModal();
   toast('✅ Guardado — el script lo toma en su próxima revisión (máx. 10 min)');
+}
+// ── 🏦 Mis bancos: remitentes de banco sin parser propio, agregados desde
+// la app (Aprobaciones → 🏦 Mis bancos). El script los pide junto con
+// "Correos importantes" (mismo endpoint 'config') y los busca igual, pero
+// siempre caen a "no reconocido" — ver obtenerMisBancos_ en CorreoBanco.gs.
+let _mbEdit=[];
+function abrirMisBancosModal(){
+  _mbEdit=(Array.isArray(state.misBancos)?state.misBancos:[]).map(x=>({...x}));
+  mbRender();
+  document.getElementById('mb-overlay').classList.add('open');
+}
+function cerrarMisBancosModal(){ document.getElementById('mb-overlay').classList.remove('open'); }
+function mbLeerDOM(){
+  document.querySelectorAll('#mb-list [data-mb]').forEach(card=>{
+    const i=+card.dataset.mb; const it=_mbEdit[i]; if(!it) return;
+    it.nombre=card.querySelector('.mb-nombre').value;
+    it.remitente=card.querySelector('.mb-remitente').value;
+    it.activo=card.querySelector('.mb-activo').checked;
+  });
+}
+function mbRender(){
+  const cont=document.getElementById('mb-list');
+  if(!_mbEdit.length){ cont.innerHTML='<div class="dash-empty" style="margin:0">No hay bancos agregados. Agrega uno con el botón de abajo.</div>'; return; }
+  const inp='style="width:100%;font-size:12px;padding:7px 9px;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text)"';
+  cont.innerHTML=_mbEdit.map((it,i)=>`
+    <div data-mb="${i}" style="background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:10px 12px">
+      <input class="mb-nombre" ${inp} placeholder="Apodo (ej. Billetera Plin)" maxlength="40" value="${escapeHtml(it.nombre||'')}" style="margin-bottom:8px">
+      <input class="mb-remitente" ${inp} placeholder="Correo del remitente (ej. avisos@miapp.com)" maxlength="120" value="${escapeHtml(it.remitente||'')}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px">
+        <label style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px"><input type="checkbox" class="mb-activo" style="width:auto;margin:0" ${it.activo!==false?'checked':''}> Activo</label>
+        <button class="config-action-btn danger" style="font-size:10px" onclick="mbEliminar(${i})">🗑 Quitar</button>
+      </div>
+    </div>`).join('');
+}
+function mbAgregar(){ mbLeerDOM(); _mbEdit.push({id:'mb-'+Date.now(),nombre:'',remitente:'',activo:true}); mbRender(); }
+function mbEliminar(i){ mbLeerDOM(); _mbEdit.splice(i,1); mbRender(); }
+function guardarMisBancos(){
+  mbLeerDOM();
+  const limpio=[];
+  for(const it of _mbEdit){
+    const remitente=(it.remitente||'').trim().toLowerCase();
+    const nombre=(it.nombre||'').trim();
+    if(!remitente && !nombre) continue;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(remitente)){ alert('Revisa el correo de "'+(nombre||'sin nombre')+'": debe ser una dirección válida (ej. avisos@miapp.com).'); return; }
+    if(!nombre){ alert('Ponle un apodo a '+remitente+' (es lo que vas a ver como "banco" en Aprobaciones).'); return; }
+    limpio.push({id:it.id||('mb-'+Date.now()+limpio.length), nombre:nombre.slice(0,40), remitente:remitente.slice(0,120), activo:it.activo!==false});
+  }
+  const antes=state.misBancos;
+  state.misBancos=limpio;
+  logActividad('mis_bancos_editado', `Mis bancos actualizado (${limpio.length} banco${limpio.length===1?'':'s'})`, {snapshotAntes:antes===undefined?null:antes});
+  saveState();
+  cerrarMisBancosModal();
+  toast('✅ Guardado — el script lo toma en su próxima revisión (máx. 10 min)');
+}
+// ── 🧠 Enseñar: para un pendiente "no reconocido", guarda una regla
+// (remitente+asunto → tipo + cuenta/tarjeta) que se aplica sola a los
+// próximos correos iguales — ver aplicarEnsenanza_ en index.js. Llama al
+// mismo endpoint que avisarBotPendientes (accion:'ensenar').
+let _pbensId=null;
+function abrirEnsenarPendienteModal(id){
+  const p=pendientesBanco.find(x=>x.id===id);
+  if(!p) return;
+  if(!p.remitente || !p.asunto){ toast('Este aviso no trae remitente o asunto, así que no se puede enseñar.','error'); return; }
+  _pbensId=id;
+  document.getElementById('pbens-remitente').textContent=p.remitente;
+  document.getElementById('pbens-asunto').textContent=p.asunto;
+  document.getElementById('pbens-tipo').value='gasto';
+  document.getElementById('pbens-metodo').value='cuenta';
+  const cuentas=cuentasDeMoneda('PEN').concat(cuentasDeMoneda('USD'));
+  document.getElementById('pbens-cuenta').innerHTML=optsCuentas(cuentas);
+  const tarjetas=state.tarjetas||[];
+  document.getElementById('pbens-tarjeta').innerHTML=tarjetas.map(t=>`<option value="${t.id}">${escapeHtml(t.banco)}${t.cat?' '+escapeHtml(t.cat):''}</option>`).join('');
+  onEnsenarMetodoChange();
+  document.getElementById('pbens-overlay').classList.add('open');
+}
+function cerrarEnsenarPendienteModal(){ document.getElementById('pbens-overlay').classList.remove('open'); _pbensId=null; }
+function onEnsenarMetodoChange(){
+  const metodo=document.getElementById('pbens-metodo').value;
+  document.getElementById('pbens-cuenta-wrap').style.display = metodo==='cuenta' ? 'block' : 'none';
+  document.getElementById('pbens-tarjeta-wrap').style.display = metodo==='tarjeta' ? 'block' : 'none';
+}
+async function guardarEnsenanzaPendiente(){
+  if(!_pbensId) return;
+  const id=_pbensId;
+  const tipoMovimiento=document.getElementById('pbens-tipo').value==='ingreso'?'ingreso':'gasto';
+  const metodo=document.getElementById('pbens-metodo').value;
+  const cuentaHint = metodo==='cuenta' ? document.getElementById('pbens-cuenta').value : '';
+  const tarjetaId = metodo==='tarjeta' ? document.getElementById('pbens-tarjeta').value : '';
+  const tarjetaHint = tarjetaId ? (()=>{ const t=getTarjeta(tarjetaId); return t?(t.banco+(t.cat?' '+t.cat:'')):''; })() : '';
+  const btn=document.getElementById('pbens-btn-guardar');
+  try{
+    btn.disabled=true; btn.textContent='Guardando…';
+    const user=firebase.auth().currentUser; if(!user) throw new Error('No hay sesión');
+    const idToken=await user.getIdToken();
+    const r=await fetch(AVISO_PENDIENTE_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:JSON.stringify({accion:'ensenar',pendienteId:id,tipoMovimiento,cuentaHint,tarjetaHint})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok || data.success===false) throw new Error((data&&data.error)||('HTTP '+r.status));
+    cerrarEnsenarPendienteModal();
+    toast(data.completo===false ? '🧠 Aprendido — pero no pude leer el monto de este correo: complétalo con ✏️ Editar.' : '🧠 Aprendido — los próximos correos iguales se registrarán solos con esto.', 'success');
+  }catch(e){
+    console.warn('guardarEnsenanzaPendiente:', e);
+    toast('No se pudo guardar: '+e.message,'error');
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='Guardar'; }
+  }
 }
 // Avisa al bot de Telegram (ver avisarPendienteDesdeApp en index.js) para que
 // el aviso con botones de estos pendientes se borre (accion 'eliminado') o se
@@ -37281,6 +37389,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.47",
+  "fecha": "18/12/26",
+  "cambios": [
+   "🏦 Aprobaciones → nuevo botón \"Mis bancos\": agrega un apodo + el correo de un remitente de banco que todavía no tiene un parser propio en el script de Gmail. El script lo busca igual que a los demás (cada 10 min), pero siempre cae a \"no reconocido\" — la IA del bot intenta leerlo y, si repite el mismo tipo de error, usa \"🧠 Enseñar\" (ver abajo) para que deje de adivinar.",
+   "🧠 Aprobaciones → nuevo botón \"Enseñar\" en los correos \"no reconocidos\": guarda una regla (por remitente + asunto) con el tipo de movimiento y la cuenta/tarjeta a la que va, para que los próximos correos iguales se registren solos con eso — ya existía por Telegram, ahora también desde la app."
+  ]
+ },
  {
   "v": "v2.80.46",
   "fecha": "18/12/26",
@@ -41602,6 +41718,47 @@ if(state.projGoals){
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
       <button class="btn" onclick="cerrarCorreosImportantesModal()">Cancelar</button>
       <button class="btn btn-primary" onclick="guardarCorreosImportantes()">Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="mb-overlay" onclick="if(event.target===this)cerrarMisBancosModal()">
+  <div class="modal" style="width:480px;max-width:96vw;max-height:90vh;overflow:auto">
+    <div class="modal-title"><span>🏦 Mis bancos</span><button class="modal-close" onclick="cerrarMisBancosModal()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.5">Agrega un banco que no tiene un parser propio en el script — solo escribe un apodo y la dirección de correo desde la que te llegan sus avisos. El script los va a buscar igual que los demás, pero SIEMPRE van a caer a "no reconocido" (la IA del bot intenta leerlos, y si corrige mal algo que se repite, usa 🧠 Enseñar para que deje de adivinar). El script lee esta lista solo, en su revisión de cada 10 minutos.</div>
+    <div id="mb-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px"></div>
+    <button class="config-action-btn neutral" style="font-size:11px" onclick="mbAgregar()">+ Agregar banco</button>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" onclick="cerrarMisBancosModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMisBancos()">Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="pbens-overlay" onclick="if(event.target===this)cerrarEnsenarPendienteModal()">
+  <div class="modal modal-sm" style="width:420px;max-width:96vw">
+    <div class="modal-title"><span>🧠 Enseñar este formato</span><button class="modal-close" onclick="cerrarEnsenarPendienteModal()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px;line-height:1.5">Los próximos correos con este mismo remitente y asunto se registrarán con lo que elijas acá — ya no se le va a preguntar a la IA para esa parte.</div>
+    <div style="font-size:11px;color:var(--text2);margin-bottom:12px;background:var(--bg3);border-radius:8px;padding:8px 10px">
+      <div>✉️ <span id="pbens-remitente"></span></div>
+      <div style="margin-top:2px">📌 "<span id="pbens-asunto"></span>"</div>
+    </div>
+    <div class="field"><label>Tipo de movimiento</label>
+      <select id="pbens-tipo" onchange="onEnsenarMetodoChange()">
+        <option value="gasto">💸 Gasto</option>
+        <option value="ingreso">💰 Ingreso</option>
+      </select>
+    </div>
+    <div class="field"><label>¿A dónde va?</label>
+      <select id="pbens-metodo" onchange="onEnsenarMetodoChange()">
+        <option value="cuenta">🏦 Cuenta</option>
+        <option value="tarjeta">💳 Tarjeta</option>
+        <option value="">➖ Ninguna (la elijo yo al aprobar)</option>
+      </select>
+    </div>
+    <div class="field" id="pbens-cuenta-wrap"><label>Cuenta</label><select id="pbens-cuenta"></select></div>
+    <div class="field" id="pbens-tarjeta-wrap"><label>Tarjeta</label><select id="pbens-tarjeta"></select></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn" onclick="cerrarEnsenarPendienteModal()">Cancelar</button>
+      <button class="btn btn-primary" id="pbens-btn-guardar" onclick="guardarEnsenanzaPendiente()">Guardar</button>
     </div>
   </div>
 </div>
