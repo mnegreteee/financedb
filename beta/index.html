@@ -5355,9 +5355,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.47';
-const APP_VERSION_DATE = '18/12/26 - 23:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🏦 Aprobaciones: nuevo "Mis bancos" (agrega remitentes sin parser propio) y "🧠 Enseñar" en los correos no reconocidos (para que el bot deje de adivinar).';
+const APP_VERSION = 'v2.80.48';
+const APP_VERSION_DATE = '19/12/26 - 20:26'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📊 Top 10 Comercios ahora agrupa por comercio real, no por descripción exacta — las cuotas de una compra financiada ("SONY — Cuota 1/12", "— Cuota 2/12"...) ya no ocupan varios puestos del ranking por separado, se suman en uno solo.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -21929,6 +21929,13 @@ function tcxMovsParaMes(mk,filtroT){
   });
   return out;
 }
+// Agrupa por COMERCIO real, no por la descripción exacta de cada consumo — una compra a cuotas
+// genera una descripción distinta por cada cuota ("SONY — Cuota 1/12", "SONY — Cuota 2/12"...), así
+// que sin esto cada cuota ocupaba su propio puesto en "Top 10 Comercios" en vez de sumarse en uno
+// solo. Mismo patrón de recorte ya usado en el resto de la app (ver "nombreBase" en editar cuotas).
+function tcxNombreComercio_(desc){
+  return (desc||'Sin descripción').trim().replace(/ — Cuota \d+\/\d+$/,'');
+}
 function tcxRenderBarTop10(movsFiltrados){
   const canvasEl=document.getElementById('tcx-bar-top10');
   const badgesEl=document.getElementById('tcx-bar-top10-badges');
@@ -21936,7 +21943,7 @@ function tcxRenderBarTop10(movsFiltrados){
   if(!canvasEl) return;
   const items=movsFiltrados;
   const byDesc={};
-  items.forEach(x=>{ const key=(x.mov.desc||'Sin descripción').trim(); byDesc[key]=(byDesc[key]||0)+x.montoPen; });
+  items.forEach(x=>{ const key=tcxNombreComercio_(x.mov.desc); byDesc[key]=(byDesc[key]||0)+x.montoPen; });
   const top=Object.entries(byDesc).sort((a,b)=>b[1]-a[1]).slice(0,10);
   if(!top.length){ canvasEl.style.display='none'; const e=document.getElementById('tcx-bar-top10-empty'); if(e) e.style.display='block'; if(badgesEl) badgesEl.innerHTML=''; return; }
   { const e=document.getElementById('tcx-bar-top10-empty'); if(e) e.style.display='none'; }
@@ -21958,7 +21965,7 @@ function tcxRenderBarTop10(movsFiltrados){
     else{
       const prevItems=tcxMovsParaMes(tcxMesAnteriorKey(filtroM),filtroT);
       const prevByDesc={};
-      prevItems.forEach(x=>{ const key=(x.mov.desc||'Sin descripción').trim(); prevByDesc[key]=(prevByDesc[key]||0)+x.montoPen; });
+      prevItems.forEach(x=>{ const key=tcxNombreComercio_(x.mov.desc); prevByDesc[key]=(prevByDesc[key]||0)+x.montoPen; });
       const filas=top.map(([d,v])=>{
         const prevV=prevByDesc[d]||0;
         let chip='';
@@ -37389,6 +37396,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.48",
+  "fecha": "19/12/26",
+  "cambios": [
+   "📊 Tarjetas → Gráficos → \"Top 10 Comercios\" ahora agrupa por comercio real en vez de por la descripción exacta de cada consumo: una compra financiada en cuotas (ej. \"SONY — Cuota 1/12\", \"— Cuota 2/12\"...) ya no ocupaba varios puestos del ranking por separado, impidiendo ver otros comercios reales — ahora todas sus cuotas se suman bajo un solo nombre de comercio."
+  ]
+ },
  {
   "v": "v2.80.47",
   "fecha": "18/12/26",
