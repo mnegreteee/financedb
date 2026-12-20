@@ -2722,6 +2722,18 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <div class="tc-leg" id="tc-leg"></div>
         <div class="tc-cv"><canvas id="tc-chart"></canvas><div id="tc-chart-empty" style="display:none"></div></div>
       </div>
+      <div style="margin-top:14px">
+        <div class="gs-cab" id="tc-sunat-hist-cab" role="button" tabindex="0" onclick="toggleHistoricoTcSunat()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHistoricoTcSunat()}">
+          <div class="section-title" style="margin:0;font-size:12px"><span class="gs-chev" id="tc-sunat-hist-chev">▾</span> 📜 Histórico SUNAT</div>
+        </div>
+        <div id="tc-sunat-hist-body" style="margin-top:8px;max-height:220px;overflow-y:auto;display:none">
+          <table style="width:100%;font-size:11px;border-collapse:collapse" id="tc-sunat-hist-table">
+            <thead><tr style="color:var(--text3);text-align:left"><th style="padding:3px 4px">Fecha</th><th style="padding:3px 4px;text-align:right">Compra</th><th style="padding:3px 4px;text-align:right">Venta</th></tr></thead>
+            <tbody id="tc-sunat-hist-tbody"></tbody>
+          </table>
+          <div id="tc-sunat-hist-empty" style="display:none;color:var(--text3);font-size:11px;padding:8px 0">Todavía no hay histórico de SUNAT registrado — se va llenando solo, un día a la vez, con la lectura automática de las 9am.</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -5355,9 +5367,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.49';
-const APP_VERSION_DATE = '20/12/26 - 10:15'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🏦 El tipo de cambio automático ahora usa el oficial de SUNAT como base cuando el Comparador de TC está vacío (se actualiza solo todos los días) — si registras una casa de cambio ahí, esa sigue teniendo prioridad sobre SUNAT, igual que antes.';
+const APP_VERSION = 'v2.80.50';
+const APP_VERSION_DATE = '20/12/26 - 10:27'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📜 Nuevo: en Tipo de Cambio, un apartado plegable "Histórico SUNAT" con todas las lecturas diarias que el bot va guardando (fecha, compra, venta).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -10980,6 +10992,44 @@ function updateTCDisplay(){
     }
   }
   try{ renderTCChart(); }catch(e){ console.warn('Gráfico TC:',e); }
+  try{ renderHistoricoTcSunat(); }catch(e){ console.warn('Histórico SUNAT:',e); }
+}
+// 📜 Histórico SUNAT — lista de todas las lecturas diarias que el bot (vía
+// /tc-sunat, ver dbfinance-bot) fue guardando en state.tc.tcSunatHistorial
+// (más reciente primero, tope de 400 días puesto por el propio bot). Solo
+// lectura: esta tabla no permite editar ni borrar entradas desde la app.
+function renderHistoricoTcSunat(){
+  aplicarContraidoHistoricoTcSunat();
+  const tbody=document.getElementById('tc-sunat-hist-tbody');
+  if(!tbody) return;
+  const tabla=document.getElementById('tc-sunat-hist-table');
+  const vacio=document.getElementById('tc-sunat-hist-empty');
+  const hist=(state.tc && Array.isArray(state.tc.tcSunatHistorial)) ? state.tc.tcSunatHistorial : [];
+  if(!hist.length){
+    if(tabla) tabla.style.display='none';
+    if(vacio) vacio.style.display='block';
+    return;
+  }
+  if(tabla) tabla.style.display='';
+  if(vacio) vacio.style.display='none';
+  tbody.innerHTML=hist.map(h=>{
+    const fechaFmt=new Date(h.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    return `<tr><td style="padding:3px 4px;color:var(--text2)">${fechaFmt}</td><td style="padding:3px 4px;text-align:right;font-family:var(--mono)">${Number(h.compra).toFixed(4)}</td><td style="padding:3px 4px;text-align:right;font-family:var(--mono)">${Number(h.venta).toFixed(4)}</td></tr>`;
+  }).join('');
+}
+function historicoTcSunatContraido(){
+  try{ return localStorage.getItem('miguel_tc_sunat_hist_col')!=='0'; }catch(e){ return true; } // contraído por defecto
+}
+function toggleHistoricoTcSunat(){
+  try{ localStorage.setItem('miguel_tc_sunat_hist_col', historicoTcSunatContraido()?'0':'1'); }catch(e){ console.warn('No se pudo guardar la preferencia:', e&&e.message); }
+  aplicarContraidoHistoricoTcSunat();
+}
+function aplicarContraidoHistoricoTcSunat(){
+  const col=historicoTcSunatContraido();
+  const body=document.getElementById('tc-sunat-hist-body'), chev=document.getElementById('tc-sunat-hist-chev'), cab=document.getElementById('tc-sunat-hist-cab');
+  if(body) body.style.display=col?'none':'';
+  if(chev) chev.classList.toggle('c', col);
+  if(cab){ cab.setAttribute('aria-expanded', String(!col)); cab.title=col?'Expandir':'Contraer'; }
 }
 // ── Gráfico "Mejor tipo de cambio" (tarjeta Tipo de Cambio) ──
 // Serie = el mejor compra / mejor venta de CADA día registrado en el Comparador de TC
@@ -37409,6 +37459,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.50",
+  "fecha": "20/12/26",
+  "cambios": [
+   "📜 Tipo de Cambio → nuevo apartado plegable \"Histórico SUNAT\": muestra todas las lecturas diarias (fecha, compra, venta) que el robot programado va guardando automáticamente. Está cerrado por defecto — clic para abrirlo."
+  ]
+ },
  {
   "v": "v2.80.49",
   "fecha": "20/12/26",
