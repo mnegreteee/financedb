@@ -2434,6 +2434,18 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 </div>
 
+<div class="modal-overlay" id="tc-sunat-hist-overlay" onclick="if(event.target===this)cerrarHistoricoTcSunat()">
+  <div class="modal" style="width:360px;max-height:70vh;overflow-y:auto">
+    <div class="modal-title"><span>📜 Histórico SUNAT</span><button class="modal-close" onclick="cerrarHistoricoTcSunat()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Tipo de cambio OFICIAL de SUNAT, una lectura por día — la guarda sola un robot programado, todos los días a las 9am.</div>
+    <table style="width:100%;font-size:11px;border-collapse:collapse" id="tc-sunat-hist-table">
+      <thead><tr style="color:var(--text3);text-align:left"><th style="padding:3px 4px">Fecha</th><th style="padding:3px 4px;text-align:right">Compra</th><th style="padding:3px 4px;text-align:right">Venta</th></tr></thead>
+      <tbody id="tc-sunat-hist-tbody"></tbody>
+    </table>
+    <div id="tc-sunat-hist-empty" style="display:none;color:var(--text3);font-size:11px;padding:8px 0">Todavía no hay histórico de SUNAT registrado — se va llenando solo, un día a la vez, con la lectura automática de las 9am.</div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="editor-widgets-overlay" onclick="if(event.target===this)cerrarEditorWidgets()">
   <div class="modal" style="width:420px;max-height:80vh;overflow-y:auto">
     <div class="modal-title"><span>✏️ Personalizar Resumen</span><button class="modal-close" onclick="cerrarEditorWidgets()">✕</button></div>
@@ -2721,18 +2733,6 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <div class="tc-ch-h"><span class="tc-ch-k">Mejor tipo de cambio</span><span class="tc-chips" id="tc-chips"><span data-n="7" onclick="setTCRango(7)">7d</span><span data-n="30" class="on" onclick="setTCRango(30)">30d</span><span data-n="90" onclick="setTCRango(90)">90d</span><span data-n="0" onclick="setTCRango(0)">Todo</span></span></div>
         <div class="tc-leg" id="tc-leg"></div>
         <div class="tc-cv"><canvas id="tc-chart"></canvas><div id="tc-chart-empty" style="display:none"></div></div>
-      </div>
-      <div style="margin-top:14px">
-        <div class="gs-cab" id="tc-sunat-hist-cab" role="button" tabindex="0" onclick="toggleHistoricoTcSunat()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHistoricoTcSunat()}">
-          <div class="section-title" style="margin:0;font-size:12px"><span class="gs-chev" id="tc-sunat-hist-chev">▾</span> 📜 Histórico SUNAT</div>
-        </div>
-        <div id="tc-sunat-hist-body" style="margin-top:8px;max-height:220px;overflow-y:auto;display:none">
-          <table style="width:100%;font-size:11px;border-collapse:collapse" id="tc-sunat-hist-table">
-            <thead><tr style="color:var(--text3);text-align:left"><th style="padding:3px 4px">Fecha</th><th style="padding:3px 4px;text-align:right">Compra</th><th style="padding:3px 4px;text-align:right">Venta</th></tr></thead>
-            <tbody id="tc-sunat-hist-tbody"></tbody>
-          </table>
-          <div id="tc-sunat-hist-empty" style="display:none;color:var(--text3);font-size:11px;padding:8px 0">Todavía no hay histórico de SUNAT registrado — se va llenando solo, un día a la vez, con la lectura automática de las 9am.</div>
-        </div>
       </div>
     </div>
   </div>
@@ -3071,6 +3071,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:10px">
     <div class="tct-empresa-mgmt" id="tct-empresa-chips"></div>
     <div style="display:flex;gap:8px">
+      <button class="btn" style="font-size:11px" onclick="abrirHistoricoTcSunat()">📜 Histórico SUNAT</button>
       <button class="btn" style="font-size:11px" onclick="addTCEmpresa()">+ Casa de cambio</button>
       <button class="btn btn-primary" style="font-size:11px" onclick="addTCTrackerRow()">+ Nueva fecha</button>
     </div>
@@ -5367,9 +5368,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.50';
-const APP_VERSION_DATE = '20/12/26 - 10:27'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📜 Nuevo: en Tipo de Cambio, un apartado plegable "Histórico SUNAT" con todas las lecturas diarias que el bot va guardando (fecha, compra, venta).';
+const APP_VERSION = 'v2.80.51';
+const APP_VERSION_DATE = '20/12/26 - 10:38'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📜 El "Histórico SUNAT" se mudó de Tipo de Cambio (tarjeta chica) al Comparador de TC, como un botón que abre una ventana — así no ocupa espacio fijo en el resumen.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -10992,14 +10993,21 @@ function updateTCDisplay(){
     }
   }
   try{ renderTCChart(); }catch(e){ console.warn('Gráfico TC:',e); }
-  try{ renderHistoricoTcSunat(); }catch(e){ console.warn('Histórico SUNAT:',e); }
 }
-// 📜 Histórico SUNAT — lista de todas las lecturas diarias que el bot (vía
+// 📜 Histórico SUNAT — modal con todas las lecturas diarias que el bot (vía
 // /tc-sunat, ver dbfinance-bot) fue guardando en state.tc.tcSunatHistorial
-// (más reciente primero, tope de 400 días puesto por el propio bot). Solo
-// lectura: esta tabla no permite editar ni borrar entradas desde la app.
+// (más reciente primero, tope de 400 días puesto por el propio bot). Se
+// abre desde el botón "📜 Histórico SUNAT" en el Comparador de TC — solo
+// lectura, no permite editar ni borrar entradas desde acá.
+function abrirHistoricoTcSunat(){
+  renderHistoricoTcSunat();
+  document.getElementById('tc-sunat-hist-overlay').classList.add('open');
+}
+function cerrarHistoricoTcSunat(){
+  const el=document.getElementById('tc-sunat-hist-overlay');
+  if(el) el.classList.remove('open');
+}
 function renderHistoricoTcSunat(){
-  aplicarContraidoHistoricoTcSunat();
   const tbody=document.getElementById('tc-sunat-hist-tbody');
   if(!tbody) return;
   const tabla=document.getElementById('tc-sunat-hist-table');
@@ -11016,20 +11024,6 @@ function renderHistoricoTcSunat(){
     const fechaFmt=new Date(h.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
     return `<tr><td style="padding:3px 4px;color:var(--text2)">${fechaFmt}</td><td style="padding:3px 4px;text-align:right;font-family:var(--mono)">${Number(h.compra).toFixed(4)}</td><td style="padding:3px 4px;text-align:right;font-family:var(--mono)">${Number(h.venta).toFixed(4)}</td></tr>`;
   }).join('');
-}
-function historicoTcSunatContraido(){
-  try{ return localStorage.getItem('miguel_tc_sunat_hist_col')!=='0'; }catch(e){ return true; } // contraído por defecto
-}
-function toggleHistoricoTcSunat(){
-  try{ localStorage.setItem('miguel_tc_sunat_hist_col', historicoTcSunatContraido()?'0':'1'); }catch(e){ console.warn('No se pudo guardar la preferencia:', e&&e.message); }
-  aplicarContraidoHistoricoTcSunat();
-}
-function aplicarContraidoHistoricoTcSunat(){
-  const col=historicoTcSunatContraido();
-  const body=document.getElementById('tc-sunat-hist-body'), chev=document.getElementById('tc-sunat-hist-chev'), cab=document.getElementById('tc-sunat-hist-cab');
-  if(body) body.style.display=col?'none':'';
-  if(chev) chev.classList.toggle('c', col);
-  if(cab){ cab.setAttribute('aria-expanded', String(!col)); cab.title=col?'Expandir':'Contraer'; }
 }
 // ── Gráfico "Mejor tipo de cambio" (tarjeta Tipo de Cambio) ──
 // Serie = el mejor compra / mejor venta de CADA día registrado en el Comparador de TC
@@ -37459,6 +37453,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.51",
+  "fecha": "20/12/26",
+  "cambios": [
+   "📜 \"Histórico SUNAT\" se mudó de Tipo de Cambio (tarjeta chica del resumen) al Comparador de TC: ahora es un botón que abre una ventana con la tabla, en vez de un apartado plegable fijo."
+  ]
+ },
  {
   "v": "v2.80.50",
   "fecha": "20/12/26",
