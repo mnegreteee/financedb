@@ -5355,9 +5355,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.48';
-const APP_VERSION_DATE = '19/12/26 - 20:26'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📊 Top 10 Comercios ahora agrupa por comercio real, no por descripción exacta — las cuotas de una compra financiada ("SONY — Cuota 1/12", "— Cuota 2/12"...) ya no ocupan varios puestos del ranking por separado, se suman en uno solo.';
+const APP_VERSION = 'v2.80.49';
+const APP_VERSION_DATE = '20/12/26 - 10:15'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🏦 El tipo de cambio automático ahora usa el oficial de SUNAT como base cuando el Comparador de TC está vacío (se actualiza solo todos los días) — si registras una casa de cambio ahí, esa sigue teniendo prioridad sobre SUNAT, igual que antes.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -10934,14 +10934,25 @@ function getLatestTCReference(){
   };
 }
 function updateTCDisplay(){
-  // Modo automático: si hay data en el Comparador de TC, el TC global se
-  // recalcula solo con el mejor compra/venta de la fecha más reciente ahí
-  // registrada. Si el usuario edita el valor a mano (editTC/saveTC), el modo
-  // pasa a 'manual' y este bloque deja de sobreescribirlo hasta que el
-  // usuario mismo reactive el modo automático.
-  let ref=null;
+  // Modo automático — prioridad en 2 niveles:
+  //  1. Si hay data en el Comparador de TC (casas de cambio reales que registraste),
+  //     el TC global se recalcula con el mejor compra/venta de la fecha más reciente
+  //     ahí registrada — SUNAT no entra al juego mientras esto exista.
+  //  2. Si el Comparador de TC está vacío, se usa como base el tipo de cambio OFICIAL
+  //     de SUNAT (state.tc.tcSunat), que un bot programado (GitHub Actions, ver
+  //     dbfinance-bot) actualiza solo cada mañana vía /tc-sunat.
+  // Si el usuario edita el valor a mano (editTC/saveTC), el modo pasa a 'manual' y
+  // este bloque deja de sobreescribirlo hasta que el usuario mismo reactive el modo
+  // automático.
+  let ref=null, fuente=null;
   if(state.tc.mode!=='manual'){
     ref=getLatestTCReference();
+    if(ref){
+      fuente='comparador';
+    } else if(state.tc.tcSunat && state.tc.tcSunat.compra && state.tc.tcSunat.venta){
+      ref={fecha:state.tc.tcSunat.fecha, compra:state.tc.tcSunat.compra, venta:state.tc.tcSunat.venta};
+      fuente='sunat';
+    }
     if(ref && (state.tc.compra!==ref.compra || state.tc.venta!==ref.venta)){
       state.tc.compra=ref.compra;
       state.tc.venta=ref.venta;
@@ -10955,13 +10966,15 @@ function updateTCDisplay(){
 
   const modeEl=document.getElementById('tc-mode-info');
   if(modeEl){
-    if(state.tc.mode!=='manual' && ref){
-      const fechaFmt=new Date(ref.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    const fechaFmt=ref?new Date(ref.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
+    if(state.tc.mode!=='manual' && fuente==='comparador'){
       modeEl.innerHTML=`🔄 Automático · datos del ${fechaFmt}<br>`+
         `<span style="color:${ref.compraEmpresa.color}">${ref.compraEmpresa.nombre}</span> mejor compra · `+
         `<span style="color:${ref.ventaEmpresa.color}">${ref.ventaEmpresa.nombre}</span> mejor venta`;
+    } else if(state.tc.mode!=='manual' && fuente==='sunat'){
+      modeEl.innerHTML=`🔄 Automático · SUNAT (oficial) del ${fechaFmt}<br>Agrega una casa de cambio en el Comparador para usar un mejor precio`;
     } else if(state.tc.mode!=='manual' && !ref){
-      modeEl.innerHTML='🔄 Automático · aún sin datos en el Comparador de TC';
+      modeEl.innerHTML='🔄 Automático · aún sin datos en el Comparador de TC ni de SUNAT';
     } else {
       modeEl.innerHTML='✏️ Manual · <span class="tc-editable" onclick="setTCAuto()">volver a automático</span>';
     }
@@ -37396,6 +37409,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.49",
+  "fecha": "20/12/26",
+  "cambios": [
+   "🏦 Tipo de cambio automático: cuando el Comparador de TC no tiene ninguna casa de cambio registrada, ahora se usa como base el tipo de cambio OFICIAL de SUNAT en vez de quedarse con el último valor guardado — se actualiza solo, todos los días a las 9am, vía un robot programado. En cuanto registres una casa de cambio en el Comparador, esa vuelve a tener prioridad sobre SUNAT, exactamente como funcionaba antes."
+  ]
+ },
  {
   "v": "v2.80.48",
   "fecha": "19/12/26",
