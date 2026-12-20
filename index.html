@@ -2448,6 +2448,16 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   </div>
 </div>
 
+<div class="modal-overlay" id="tc-alerta-venta-overlay" onclick="if(event.target===this)cerrarAlertaVentaTC()">
+  <div class="modal" style="width:340px">
+    <div class="modal-title"><span>🔔 Alerta de Tipo de Cambio</span><button class="modal-close" onclick="cerrarAlertaVentaTC()">✕</button></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">Si está activa, te avisamos por Telegram todos los días a las 9am (junto con la lectura de SUNAT) mientras el tipo de cambio de VENTA siga por debajo de este monto — se revisa tanto el oficial de SUNAT como el mejor precio que tengas registrado en el Comparador.</div>
+    <label style="display:flex;align-items:center;gap:6px;margin-bottom:12px;font-size:13px;cursor:pointer"><input type="checkbox" id="tc-alerta-venta-activa" style="width:auto"> Activar alerta</label>
+    <div class="field"><label>Avisarme si baja de (S/)</label><input type="number" id="tc-alerta-venta-umbral" step="0.01" min="0" placeholder="3.40"></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="guardarAlertaVentaTC()">Guardar</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="editor-widgets-overlay" onclick="if(event.target===this)cerrarEditorWidgets()">
   <div class="modal" style="width:420px;max-height:80vh;overflow-y:auto">
     <div class="modal-title"><span>✏️ Personalizar Resumen</span><button class="modal-close" onclick="cerrarEditorWidgets()">✕</button></div>
@@ -3074,6 +3084,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="tct-empresa-mgmt" id="tct-empresa-chips"></div>
     <div style="display:flex;gap:8px">
       <button class="btn" style="font-size:11px" onclick="abrirHistoricoTcSunat()">📜 Histórico SUNAT</button>
+      <button class="btn" style="font-size:11px" onclick="abrirAlertaVentaTC()">🔔 Alerta</button>
       <button class="btn" style="font-size:11px" onclick="addTCEmpresa()">+ Casa de cambio</button>
       <button class="btn btn-primary" style="font-size:11px" onclick="addTCTrackerRow()">+ Nueva fecha</button>
     </div>
@@ -5370,9 +5381,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.12';
-const APP_VERSION_DATE = '20/12/26 - 10:41'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '📜 Nuevo en el Comparador de TC: botón "Histórico SUNAT" que abre una ventana con todas las lecturas diarias (fecha, compra, venta) que el robot programado va guardando automáticamente.';
+const APP_VERSION = 'v2.93.13';
+const APP_VERSION_DATE = '20/12/26 - 11:15'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔔 Nuevo en el Comparador de TC: botón "Alerta" para que te avisemos por Telegram todos los días que el tipo de cambio de venta (SUNAT o tu Comparador) baje del monto que configures.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -11026,6 +11037,35 @@ function renderHistoricoTcSunat(){
     const fechaFmt=new Date(h.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
     return `<tr><td style="padding:3px 4px;color:var(--text2)">${fechaFmt}</td><td style="padding:3px 4px;text-align:right;font-family:var(--mono)">${Number(h.compra).toFixed(4)}</td><td style="padding:3px 4px;text-align:right;font-family:var(--mono)">${Number(h.venta).toFixed(4)}</td></tr>`;
   }).join('');
+}
+// 🔔 Alerta de venta — configurable acá, se guarda en tc.alertaVenta
+// ({activa, umbral}) y la revisa el robot diario de SUNAT (tcSunatWebhook en
+// dbfinance-bot): si el venta oficial de SUNAT o el mejor venta del
+// Comparador de TC bajan de ese monto, avisa por Telegram — todos los días
+// que siga bajo, no solo la primera vez que cruza. Solo en tu app (no en la
+// de Nathy): el aviso siempre llega nada más a tu Telegram.
+function abrirAlertaVentaTC(){
+  const a=(state.tc && state.tc.alertaVenta) || {};
+  document.getElementById('tc-alerta-venta-activa').checked=!!a.activa;
+  document.getElementById('tc-alerta-venta-umbral').value=(a.umbral!=null && !isNaN(a.umbral))?a.umbral:'';
+  document.getElementById('tc-alerta-venta-overlay').classList.add('open');
+}
+function cerrarAlertaVentaTC(){
+  const el=document.getElementById('tc-alerta-venta-overlay');
+  if(el) el.classList.remove('open');
+}
+function guardarAlertaVentaTC(){
+  const activa=document.getElementById('tc-alerta-venta-activa').checked;
+  const umbral=parseFloat(document.getElementById('tc-alerta-venta-umbral').value);
+  if(activa && (isNaN(umbral) || umbral<=0)){
+    alert('Ingresa un monto válido mayor a 0 para activar la alerta.');
+    return;
+  }
+  if(!state.tc) state.tc={};
+  state.tc.alertaVenta={activa, umbral: isNaN(umbral)?null:umbral};
+  saveState();
+  cerrarAlertaVentaTC();
+  toast(activa ? `🔔 Alerta activada: te avisamos si baja de S/ ${umbral.toFixed(2)}` : '🔕 Alerta desactivada');
 }
 // ── Gráfico "Mejor tipo de cambio" (tarjeta Tipo de Cambio) ──
 // Serie = el mejor compra / mejor venta de CADA día registrado en el Comparador de TC
@@ -37455,6 +37495,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.13",
+  "fecha": "20/12/26",
+  "cambios": [
+   "🔔 Comparador de TC → nuevo botón \"Alerta\": activa un umbral de tipo de cambio de venta y te avisamos por Telegram todos los días que siga por debajo, revisando tanto el oficial de SUNAT como el mejor precio de tu Comparador."
+  ]
+ },
  {
   "v": "v2.93.12",
   "fecha": "20/12/26",
