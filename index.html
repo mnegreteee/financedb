@@ -5381,9 +5381,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.15';
-const APP_VERSION_DATE = '20/12/26 - 21:08'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🪙 AFP → tarjeta "RENTABILIDAD" con toggle Total/Mensual/Anual (CAGR), nueva columna "Anualizada" en Saldos registrados y nueva tarjeta "NÚMERO DE APORTES".';
+const APP_VERSION = 'v2.93.16';
+const APP_VERSION_DATE = '21/12/26 - 13:50'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Tipo de Cambio (modo automático) → ya no le da prioridad ciega al Comparador de TC aunque esté vencido: ahora compara fechas y usa la más reciente entre el Comparador y SUNAT.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -10981,24 +10981,31 @@ function getLatestTCReference(){
   };
 }
 function updateTCDisplay(){
-  // Modo automático — prioridad en 2 niveles:
-  //  1. Si hay data en el Comparador de TC (casas de cambio reales que registraste),
-  //     el TC global se recalcula con el mejor compra/venta de la fecha más reciente
-  //     ahí registrada — SUNAT no entra al juego mientras esto exista.
-  //  2. Si el Comparador de TC está vacío, se usa como base el tipo de cambio OFICIAL
-  //     de SUNAT (state.tc.tcSunat), que un bot programado (GitHub Actions, ver
-  //     dbfinance-bot) actualiza solo cada mañana vía /tc-sunat.
+  // Modo automático — compara la FECHA más reciente entre dos fuentes y usa
+  // esa (antes el Comparador de TC ganaba siempre que tuviera algún dato,
+  // aunque estuviera vencido frente a un SUNAT más nuevo):
+  //  1. Comparador de TC (casas de cambio reales que registraste a mano, página 💱 TC).
+  //  2. El tipo de cambio OFICIAL de SUNAT (state.tc.tcSunat), que un bot
+  //     programado (GitHub Actions, ver dbfinance-bot) actualiza solo cada
+  //     mañana vía /tc-sunat.
+  // En empate de fecha (mismo día), gana el Comparador — sigue siendo más
+  // específico (una casa de cambio real) que el oficial.
   // Si el usuario edita el valor a mano (editTC/saveTC), el modo pasa a 'manual' y
   // este bloque deja de sobreescribirlo hasta que el usuario mismo reactive el modo
   // automático.
   let ref=null, fuente=null;
   if(state.tc.mode!=='manual'){
-    ref=getLatestTCReference();
-    if(ref){
-      fuente='comparador';
-    } else if(state.tc.tcSunat && state.tc.tcSunat.compra && state.tc.tcSunat.venta){
-      ref={fecha:state.tc.tcSunat.fecha, compra:state.tc.tcSunat.compra, venta:state.tc.tcSunat.venta};
-      fuente='sunat';
+    const refComparador=getLatestTCReference();
+    const refSunat=(state.tc.tcSunat && state.tc.tcSunat.compra && state.tc.tcSunat.venta)
+      ? {fecha:state.tc.tcSunat.fecha, compra:state.tc.tcSunat.compra, venta:state.tc.tcSunat.venta}
+      : null;
+    if(refComparador && refSunat){
+      if(refSunat.fecha > refComparador.fecha){ ref=refSunat; fuente='sunat'; }
+      else { ref=refComparador; fuente='comparador'; }
+    } else if(refComparador){
+      ref=refComparador; fuente='comparador';
+    } else if(refSunat){
+      ref=refSunat; fuente='sunat';
     }
     if(ref && (state.tc.compra!==ref.compra || state.tc.venta!==ref.venta)){
       state.tc.compra=ref.compra;
@@ -37604,6 +37611,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.16",
+  "fecha": "21/12/26",
+  "cambios": [
+   "🐛 Tipo de Cambio (modo automático) → la tarjeta del dashboard le daba prioridad ciega al Comparador de TC con tal de que tuviera algún dato registrado, aunque estuviera vencido frente a un SUNAT más reciente. Ahora compara las fechas de ambas fuentes y usa la más nueva (en empate de fecha, sigue ganando el Comparador)."
+  ]
+ },
  {
   "v": "v2.93.15",
   "fecha": "20/12/26",
