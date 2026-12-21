@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.56';
-const APP_VERSION_DATE = '20/12/26 - 21:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🪙 AFP → las tarjetas "RENTAB. ANUALIZADA" y "RENTAB. MENSUAL PROM." se fusionaron en una sola, con un botón para cambiar entre vista Mensual y Anual (igual que el toggle S/↔$ de Total Ahorros).';
+const APP_VERSION = 'v2.80.57';
+const APP_VERSION_DATE = '20/12/26 - 21:05'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🪙 AFP → la tarjeta "RENTABILIDAD %" se fusionó también en la tarjeta con toggle: ahora dice Total | Mensual | Anual, en vez de tener su propia tarjeta aparte.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34588,34 +34588,47 @@ function renderAFP(){
   const rentMensual = (rentabilidadTotal!==null && mesesTranscurridos) ? rentabilidadTotal/mesesTranscurridos : null;
   const pctMensual = (pctActual!==null && mesesTranscurridos) ? pctActual/mesesTranscurridos : null;
   const pctAnualizado = ultima ? ultima.pctAnualizado : null;
-  // Tarjeta combinada: una sola tarjeta con un toggle Mensual/Anual (mismo
-  // patrón visual que el filtro de moneda de Gastos, .gs-seg) en vez de dos
-  // tarjetas separadas — "anual" muestra el CAGR (interés compuesto), "mensual"
-  // el promedio simple de siempre (reparte la rentabilidad total entre los
-  // meses transcurridos, sin componer).
-  const esAnual = afpRentVista==='anual';
-  const rentValTxt = esAnual
-    ? (pctAnualizado===null?'—':M((pctAnualizado>=0?'+':'')+pctAnualizado.toFixed(2)+'%'))
-    : (rentMensual===null?'—':M((rentMensual>=0?'+':'-')+sym+numFmt(rentMensual)));
-  const rentSubTxt = esAnual
-    ? ('CAGR'+(mesesTranscurridos?' · en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):''))
-    : (mesesTranscurridos?(pctMensual!==null?M((pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'%')+' · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos');
-  const rentColorCls = (esAnual?(pctAnualizado||0):(rentMensual||0))>=0?'kpi-green':'kpi-red';
+  // Tarjeta combinada: una sola tarjeta con un toggle Total/Mensual/Anual
+  // (mismo patrón visual que el filtro de moneda de Gastos, .gs-seg) en vez
+  // de tres tarjetas separadas — "total" es el % acumulado a la fecha del
+  // último saldo (lo que antes era la tarjeta "RENTABILIDAD %"), "mensual"
+  // el promedio simple (reparte la rentabilidad total entre los meses
+  // transcurridos, sin componer), "anual" el CAGR (interés compuesto).
+  const vistasRent={
+    total:{
+      val: pctActual===null?'—':M((pctActual>=0?'+':'')+pctActual.toFixed(2)+'%'),
+      sub: ultima?'al '+ultima.fecha:'sin datos',
+      signo: pctActual||0
+    },
+    mensual:{
+      val: rentMensual===null?'—':M((rentMensual>=0?'+':'-')+sym+numFmt(rentMensual)),
+      sub: mesesTranscurridos?(pctMensual!==null?M((pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'%')+' · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos',
+      signo: rentMensual||0
+    },
+    anual:{
+      val: pctAnualizado===null?'—':M((pctAnualizado>=0?'+':'')+pctAnualizado.toFixed(2)+'%'),
+      sub: 'CAGR'+(mesesTranscurridos?' · en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):''),
+      signo: pctAnualizado||0
+    }
+  };
+  const vRent=vistasRent[afpRentVista]||vistasRent.total;
+  const rentColorCls = vRent.signo>=0?'kpi-green':'kpi-red';
+  const btnRent=(key,label)=>`<button type="button" class="${afpRentVista===key?'on':''}" style="font-size:9px;padding:2px 7px" onclick="afpSetRentVista('${key}')">${label}</button>`;
   document.getElementById('afp-summary').innerHTML=`
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${M(sym+numFmt(saldoActual))}</div><div class="dash-kpi-sub">${serie.length} saldo${serie.length===1?'':'s'} registrado${serie.length===1?'':'s'}</div></div>
     <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">TOTAL APORTADO</div><div class="dash-kpi-val">${M(sym+numFmt(totalAportado))}</div><div class="dash-kpi-sub">${aportes.length} aporte${aportes.length===1?'':'s'} registrado${aportes.length===1?'':'s'}</div></div>
     <div class="dash-kpi ${(rentabilidadTotal||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD TOTAL</div><div class="dash-kpi-val">${rentabilidadTotal===null?'—':M((rentabilidadTotal>=0?'+':'-')+sym+numFmt(rentabilidadTotal))}</div><div class="dash-kpi-sub">saldo − aportado</div></div>
-    <div class="dash-kpi ${(pctActual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD %</div><div class="dash-kpi-val">${pctActual===null?'—':M((pctActual>=0?'+':'')+pctActual.toFixed(2)+'%')}</div><div class="dash-kpi-sub">${ultima?'al '+ultima.fecha:'sin datos'}</div></div>
     <div class="dash-kpi ${rentColorCls}">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
         <div class="dash-kpi-label" style="margin-bottom:0">RENTABILIDAD</div>
         <div class="gs-seg" style="padding:1px;gap:1px" onclick="event.stopPropagation()">
-          <button type="button" class="${!esAnual?'on':''}" style="font-size:9px;padding:2px 8px" onclick="afpSetRentVista('mensual')">Mensual</button>
-          <button type="button" class="${esAnual?'on':''}" style="font-size:9px;padding:2px 8px" onclick="afpSetRentVista('anual')">Anual</button>
+          ${btnRent('total','Total')}
+          ${btnRent('mensual','Mensual')}
+          ${btnRent('anual','Anual')}
         </div>
       </div>
-      <div class="dash-kpi-val">${rentValTxt}</div>
-      <div class="dash-kpi-sub">${rentSubTxt}</div>
+      <div class="dash-kpi-val">${vRent.val}</div>
+      <div class="dash-kpi-sub">${vRent.sub}</div>
     </div>
   `;
   cwWireCarrusel_('afp-summary','afp-summary-dots',600);
@@ -37591,6 +37604,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.57",
+  "fecha": "20/12/26",
+  "cambios": [
+   "🪙 SOLO BETA: AFP → \"RENTABILIDAD %\" ya no es una tarjeta aparte: se unió a la tarjeta con toggle, que ahora tiene 3 opciones (Total | Mensual | Anual) en vez de 2."
+  ]
+ },
  {
   "v": "v2.80.56",
   "fecha": "20/12/26",
