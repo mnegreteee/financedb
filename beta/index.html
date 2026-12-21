@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.53';
-const APP_VERSION_DATE = '20/12/26 - 20:25'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '💡 "Por cobrar"/"Por pagar" (arriba de Pagos y Ingresos Frecuentes) ahora estima con el promedio de tus últimos 3 registros reales los pagos/ingresos "Variable" que SÍ tienen historial, en vez de dejarlos fuera del total.';
+const APP_VERSION = 'v2.80.54';
+const APP_VERSION_DATE = '20/12/26 - 20:30'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 "Pendientes" (recuadro arriba de Pagos y Ingresos Frecuentes) contaba de más un pago/ingreso semestral (ej. Gratificación) ya registrado este mes — se corrigió.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -27333,11 +27333,23 @@ function renderPFResumenCards(){
     totalActivos++;
 
     // ¿Corresponde registrar algo de este pago/ingreso AHORA (este mes/ciclo)?
+    // SOLO BETA — bug encontrado al revisar por qué "Pendientes" no coincidía
+    // con la cantidad de botones "Registrar pago/ingreso" visibles: para un
+    // semestral, "yaPagado" de arriba se calcula con el periodoKey del
+    // PRÓXIMO periodo SIN registrar (getPFProximoPeriodoSemestral) — por
+    // definición esa función nunca devuelve un periodo ya registrado, así que
+    // "yaPagado" salía SIEMPRE false para cualquier semestral activo, aunque
+    // el mes actual ya estuviera registrado (ej. Gratificación mostraba "✅
+    // Recibido este mes" en la lista principal pero igual sumaba 1 a
+    // "Pendientes" acá). El mismo chequeo que SÍ usa la lista principal para
+    // la insignia "Recibido/Pagado este mes" es más simple y directo:
+    // pf.pagosRegistrados[mk] (el mes ACTUAL, no el próximo sin registrar).
     let pendiente=false;
     if(finalizado){ pendiente=false; }
     else if(esSemestral){
       const mesNumS=parseInt(mk.split('-')[1],10);
-      pendiente=(pf.meses||[]).includes(mesNumS) && !yaPagado;
+      const yaPagadoEsteMes=!!(pf.pagosRegistrados && pf.pagosRegistrados[mk]);
+      pendiente=(pf.meses||[]).includes(mesNumS) && !yaPagadoEsteMes;
     } else {
       pendiente=!yaPagado;
     }
@@ -37534,6 +37546,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.54",
+  "fecha": "20/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: \"Pendientes\" (recuadro arriba de Pagos y Ingresos Frecuentes) contaba de más un pago/ingreso semestral (ej. Gratificación, CTS) ya registrado este mes — el chequeo de \"ya pagado\" usaba por error el periodo del PRÓXIMO ciclo sin registrar en vez del mes actual, así que un semestral recién registrado (mostrado como \"✅ Recibido este mes\" en la lista) igual se sumaba a \"Pendientes\". Encontrado al revisar por qué el contador no coincidía con la cantidad de botones \"Registrar pago/ingreso\" visibles."
+  ]
+ },
  {
   "v": "v2.80.53",
   "fecha": "20/12/26",
