@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.52';
-const APP_VERSION_DATE = '20/12/26 - 11:09'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔔 Nuevo en el Comparador de TC: botón "Alerta" para que te avisemos por Telegram todos los días que el tipo de cambio de venta (SUNAT o tu Comparador) baje del monto que configures.';
+const APP_VERSION = 'v2.80.53';
+const APP_VERSION_DATE = '20/12/26 - 20:25'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '💡 "Por cobrar"/"Por pagar" (arriba de Pagos y Ingresos Frecuentes) ahora estima con el promedio de tus últimos 3 registros reales los pagos/ingresos "Variable" que SÍ tienen historial, en vez de dejarlos fuera del total.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -9886,6 +9886,27 @@ function ultimoMontoRegistradoPF(pf, y, m){
     if(reg && typeof reg.monto==='number') return reg.monto;
   }
   return null;
+}
+// SOLO BETA: promedio de los últimos "nMuestras" montos REALES registrados de
+// un pago/ingreso frecuente "Variable" (ej. Sueldo con bono variable) — mismo
+// criterio tolerante a huecos que ultimoMontoRegistradoPF de arriba (busca
+// hacia atrás hasta 12 meses en vez de limitarse al mes inmediato anterior),
+// pero en vez de quedarse con el primero que encuentra junta hasta nMuestras
+// y los promedia. null si no hay ningún registro real en los últimos 12 meses
+// (ahí sí no hay forma de estimar nada). Se usa en renderPFResumenCards para
+// que un "Variable" con historial SÍ aporte un número a "Por cobrar"/"Por
+// pagar" en vez de quedar completamente fuera del total solo por no tener un
+// monto fijo configurado.
+function promedioMontoRegistradoPF(pf, y, m, nMuestras){
+  if(!pf.pagosRegistrados) return null;
+  const vals=[]; let yy=y, mm=m;
+  for(let i=0;i<12 && vals.length<nMuestras;i++){
+    mm--; if(mm<0){ mm=11; yy--; }
+    const reg=pf.pagosRegistrados[tcMonthKey(yy,mm)];
+    if(reg && typeof reg.monto==='number') vals.push(reg.monto);
+  }
+  if(!vals.length) return null;
+  return vals.reduce((s,v)=>s+v,0)/vals.length;
 }
 // ══════════════════════════════════════════════════════
 //  HORAS DE TU TIEMPO — cuánto de tu jornada de trabajo cuesta un gasto
@@ -27293,8 +27314,8 @@ function renderPFResumenCards(){
   const hoyPF=new Date();
 
   let totalActivos=0, totalPendientes=0, totalVencidos=0;
-  let porCobrar={PEN:0,USD:0}, nIngConMonto=0, nIngVariable=0;
-  let porPagar={PEN:0,USD:0}, nGasConMonto=0, nGasVariable=0;
+  let porCobrar={PEN:0,USD:0}, nIngConMonto=0, nIngEstimado=0, nIngVariable=0;
+  let porPagar={PEN:0,USD:0}, nGasConMonto=0, nGasEstimado=0, nGasVariable=0;
   let vencidoEjemplo=null;
 
   activos.forEach(pf=>{
@@ -27338,20 +27359,29 @@ function renderPFResumenCards(){
     }
     if(vencido){ totalVencidos++; if(!vencidoEjemplo) vencidoEjemplo=pf.nombre; }
 
-    // Monto: solo suma si es determinable (fijo, o base+descuentos ya con el
-    // descuento aplicado) — un monto "Variable" (ej. Sueldo) no tiene un
-    // número hasta que lo registras, así que no se suma, solo se cuenta.
-    let montoNum=null;
+    // Monto: se suma si es determinable (fijo, o base+descuentos ya con el
+    // descuento aplicado). Un monto "Variable" (ej. Sueldo con bono variable)
+    // no tiene un número configurado, pero SI ya tiene historial de montos
+    // reales registrados, SOLO BETA: se estima con el promedio de los
+    // últimos 3 registros reales (promedioMontoRegistradoPF, tolera huecos) en
+    // vez de dejarlo fuera del total — se cuenta aparte (nIngEstimado/
+    // nGasEstimado) para que el subtítulo deje claro que es una estimación,
+    // no un monto confirmado. Solo si NUNCA se registró nada real (sin
+    // historial) se queda sin aportar número, igual que antes.
+    let montoNum=null, esEstimado=false;
     if(pf.tipoMonto==='fijo') montoNum=Number(pf.montoFijo)||0;
     else if(pf.tipoMonto==='base_descuentos'){
       const pend=(pf.descuentosPendientes||[]).reduce((s,d)=>s+d.monto,0);
       montoNum=Math.max(0,(Number(pf.montoFijo)||0)-pend);
+    } else {
+      const prom=promedioMontoRegistradoPF(pf, hoyPF.getFullYear(), hoyPF.getMonth(), 3);
+      if(prom!==null){ montoNum=prom; esEstimado=true; }
     }
     const cur=pf.currency==='USD'?'USD':'PEN';
     if(esIngreso){
-      if(montoNum!==null){ porCobrar[cur]+=montoNum; nIngConMonto++; } else nIngVariable++;
+      if(montoNum!==null){ porCobrar[cur]+=montoNum; if(esEstimado) nIngEstimado++; else nIngConMonto++; } else nIngVariable++;
     } else {
-      if(montoNum!==null){ porPagar[cur]+=montoNum; nGasConMonto++; } else nGasVariable++;
+      if(montoNum!==null){ porPagar[cur]+=montoNum; if(esEstimado) nGasEstimado++; else nGasConMonto++; } else nGasVariable++;
     }
   });
 
@@ -27362,15 +27392,26 @@ function renderPFResumenCards(){
     return partes.join(' + ');
   };
 
+  // SOLO BETA: arma el subtítulo de cada recuadro dejando claro cuánto de lo
+  // sumado es un monto confirmado (fijo o base-descuentos) y cuánto es una
+  // estimación por promedio (nEstimado) — antes "nConMonto" solo incluía lo
+  // confirmado y cualquier Variable quedaba agrupado en "sin monto fijo" sin
+  // distinguir si tenía o no historial para estimarlo.
+  const subPF=(nConMonto,nEstimado,nVariable,singular)=>{
+    const plural=singular+'s';
+    if(nConMonto===0 && nEstimado===0 && nVariable===0) return null;
+    const total=nConMonto+nEstimado;
+    let txt=total+' '+(total===1?singular:plural)+' pendiente'+(total===1?'':'s');
+    if(nEstimado>0) txt+=' ('+nEstimado+' estimado'+(nEstimado===1?'':'s')+' por promedio)';
+    if(nVariable>0) txt+=' · '+nVariable+' variable'+(nVariable===1?'':'s')+' sin historial';
+    return txt;
+  };
+
   elCobrarVal.innerHTML=fmtMix(porCobrar);
-  elCobrarSub.textContent = nIngConMonto===0 && nIngVariable===0
-    ? 'Sin ingresos pendientes'
-    : (nIngConMonto+' ingreso'+(nIngConMonto===1?'':'s')+' pendiente'+(nIngConMonto===1?'':'s')+(nIngVariable>0?' · '+nIngVariable+' variable'+(nIngVariable===1?'':'s')+' sin monto fijo':''));
+  elCobrarSub.textContent = subPF(nIngConMonto,nIngEstimado,nIngVariable,'ingreso') || 'Sin ingresos pendientes';
 
   elPagarVal.innerHTML=fmtMix(porPagar);
-  elPagarSub.textContent = nGasConMonto===0 && nGasVariable===0
-    ? 'Sin gastos pendientes'
-    : (nGasConMonto+' gasto'+(nGasConMonto===1?'':'s')+' pendiente'+(nGasConMonto===1?'':'s')+(nGasVariable>0?' · '+nGasVariable+' variable'+(nGasVariable===1?'':'s')+' sin monto fijo':''));
+  elPagarSub.textContent = subPF(nGasConMonto,nGasEstimado,nGasVariable,'gasto') || 'Sin gastos pendientes';
 
   elPendVal.textContent=totalPendientes;
   elPendSub.textContent='de '+totalActivos+' movimiento'+(totalActivos===1?'':'s')+' de este mes';
@@ -37493,6 +37534,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.53",
+  "fecha": "20/12/26",
+  "cambios": [
+   "💡 SOLO BETA: \"Por cobrar\"/\"Por pagar\" (recuadros arriba de Pagos y Ingresos Frecuentes) — un pago/ingreso \"Variable\" (ej. Sueldo con bono variable) que ya tiene historial real registrado ahora SÍ aporta un número al total, estimado con el promedio de tus últimos 3 registros reales (tolera meses saltados), en vez de quedar completamente fuera solo por no tener un monto fijo configurado. El subtítulo deja claro cuántos son estimados vs. confirmados, y si un Variable nunca se registró (sin historial) sigue sin aportar número, igual que antes."
+  ]
+ },
  {
   "v": "v2.80.52",
   "fecha": "20/12/26",
