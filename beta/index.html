@@ -3541,7 +3541,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="section-title" style="font-size:13px;margin-bottom:10px">Saldos registrados <span style="font-weight:400;color:var(--text3)">(cuando revisas tu AFP — no tiene que ser mensual — agrupados por año)</span></div>
     <div class="table-scroll" style="max-height:420px;overflow-y:auto">
     <table class="account-table" style="width:100%;min-width:560px">
-      <thead><tr><th>Fecha</th><th style="text-align:right">Saldo total</th><th style="text-align:right">Rentabilidad</th><th style="text-align:right">%</th><th></th></tr></thead>
+      <thead><tr><th>Fecha</th><th style="text-align:right">Saldo total</th><th style="text-align:right">Rentabilidad</th><th style="text-align:right">%</th><th style="text-align:right">Anualizada</th><th></th></tr></thead>
       <tbody id="afp-saldos-tbody"></tbody>
     </table>
     </div>
@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.54';
-const APP_VERSION_DATE = '20/12/26 - 20:30'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 "Pendientes" (recuadro arriba de Pagos y Ingresos Frecuentes) contaba de más un pago/ingreso semestral (ej. Gratificación) ya registrado este mes — se corrigió.';
+const APP_VERSION = 'v2.80.55';
+const APP_VERSION_DATE = '20/12/26 - 20:55'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🪙 AFP → nueva columna "Anualizada" (CAGR) en Saldos registrados, y nueva tarjeta "RENTAB. ANUALIZADA" — la rentabilidad total vs. lo aportado, anualizada con interés compuesto.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34289,7 +34289,16 @@ function calcularSerieAFP(){
     const rentabilidad = s.saldoTotal - aportesAcumulados;
     const pct = aportesAcumulados>0 ? (rentabilidad/aportesAcumulados*100) : null;
     const mesesTranscurridos = primeraKeyAporte ? Math.max(1, mesesEntreClaves(primeraKeyAporte, key)) : null;
-    return {...s, aportesAcumulados, rentabilidad, pct, mesesTranscurridos};
+    // Rentabilidad ANUALIZADA (CAGR — Compound Annual Growth Rate): anualiza
+    // el retorno total acumulado (pct) a lo largo de los mesesTranscurridos,
+    // con interés compuesto (no promedio simple):
+    //   CAGR = (saldoTotal / aportesAcumulados) ^ (12 / mesesTranscurridos) − 1
+    // equivalente a (1+pct/100)^(12/meses)−1. Con pocos meses transcurridos
+    // el resultado se estira mucho (es una proyección, no un promedio real
+    // ya observado) — se muestra igual, pero hay que leerlo con cautela
+    // cuando mesesTranscurridos es chico.
+    const pctAnualizado = (pct!==null && mesesTranscurridos) ? (Math.pow(1+pct/100, 12/mesesTranscurridos)-1)*100 : null;
+    return {...s, aportesAcumulados, rentabilidad, pct, mesesTranscurridos, pctAnualizado};
   });
 }
 // Lista de APORTES ordenada cronológicamente (independiente de los saldos).
@@ -34569,11 +34578,13 @@ function renderAFP(){
   const mesesTranscurridos = ultima ? ultima.mesesTranscurridos : null;
   const rentMensual = (rentabilidadTotal!==null && mesesTranscurridos) ? rentabilidadTotal/mesesTranscurridos : null;
   const pctMensual = (pctActual!==null && mesesTranscurridos) ? pctActual/mesesTranscurridos : null;
+  const pctAnualizado = ultima ? ultima.pctAnualizado : null;
   document.getElementById('afp-summary').innerHTML=`
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${M(sym+numFmt(saldoActual))}</div><div class="dash-kpi-sub">${serie.length} saldo${serie.length===1?'':'s'} registrado${serie.length===1?'':'s'}</div></div>
     <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">TOTAL APORTADO</div><div class="dash-kpi-val">${M(sym+numFmt(totalAportado))}</div><div class="dash-kpi-sub">${aportes.length} aporte${aportes.length===1?'':'s'} registrado${aportes.length===1?'':'s'}</div></div>
     <div class="dash-kpi ${(rentabilidadTotal||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD TOTAL</div><div class="dash-kpi-val">${rentabilidadTotal===null?'—':M((rentabilidadTotal>=0?'+':'-')+sym+numFmt(rentabilidadTotal))}</div><div class="dash-kpi-sub">saldo − aportado</div></div>
     <div class="dash-kpi ${(pctActual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD %</div><div class="dash-kpi-val">${pctActual===null?'—':M((pctActual>=0?'+':'')+pctActual.toFixed(2)+'%')}</div><div class="dash-kpi-sub">${ultima?'al '+ultima.fecha:'sin datos'}</div></div>
+    <div class="dash-kpi ${(pctAnualizado||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTAB. ANUALIZADA</div><div class="dash-kpi-val">${pctAnualizado===null?'—':M((pctAnualizado>=0?'+':'')+pctAnualizado.toFixed(2)+'%')}</div><div class="dash-kpi-sub">CAGR${mesesTranscurridos?' · en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):''}</div></div>
     <div class="dash-kpi ${(rentMensual||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTAB. MENSUAL PROM.</div><div class="dash-kpi-val">${rentMensual===null?'—':M((rentMensual>=0?'+':'-')+sym+numFmt(rentMensual))}</div><div class="dash-kpi-sub">${mesesTranscurridos?(pctMensual!==null?M((pctMensual>=0?'+':'')+pctMensual.toFixed(2)+'%')+' · ':'')+'en '+mesesTranscurridos+' mes'+(mesesTranscurridos===1?'':'es'):'sin datos'}</div></div>
   `;
   cwWireCarrusel_('afp-summary','afp-summary-dots',600);
@@ -34622,17 +34633,20 @@ function renderAFP(){
     const filaHeader=`<tr style="cursor:pointer;background:var(--bg3)" onclick="toggleAFPSaldosYear('${anio}')">
       <td style="font-weight:600">${abierto?'▼':'▶'} ${anio} <span style="font-weight:400;color:var(--text3);font-size:11px">(${items.length})</span></td>
       <td class="money" style="text-align:right;font-weight:600">${M(sym+numFmt(ultimoDelAnio.saldoTotal))}</td>
-      <td colspan="3"></td>
+      <td colspan="4"></td>
     </tr>`;
     const filasDetalle = abierto ? items.map(r=>{
       const rentColor = r.rentabilidad===null ? 'var(--text3)' : (r.rentabilidad>=0?'var(--green)':'var(--red)');
       const rentTxt = r.rentabilidad===null ? '—' : M((r.rentabilidad>=0?'+':'-')+sym+numFmt(r.rentabilidad));
       const pctTxt = r.pct===null ? '—' : M((r.pct>=0?'+':'')+r.pct.toFixed(2)+'%');
+      const anualColor = r.pctAnualizado===null ? 'var(--text3)' : (r.pctAnualizado>=0?'var(--green)':'var(--red)');
+      const anualTxt = r.pctAnualizado===null ? '—' : M((r.pctAnualizado>=0?'+':'')+r.pctAnualizado.toFixed(2)+'%');
       return `<tr>
         <td style="padding-left:24px">${fmtFechaCorta(r.fecha)}</td>
         <td class="money" style="text-align:right;font-weight:600">${M(sym+numFmt(r.saldoTotal))}</td>
         <td class="money" style="text-align:right;color:${rentColor}">${rentTxt}</td>
         <td class="money" style="text-align:right;color:${rentColor}">${pctTxt}</td>
+        <td class="money" style="text-align:right;color:${anualColor}" title="CAGR — anualizado con interés compuesto sobre ${r.mesesTranscurridos||0} mes${r.mesesTranscurridos===1?'':'es'}">${anualTxt}</td>
         <td style="text-align:right"><span style="cursor:pointer" onclick="abrirAFPSaldoModal('${r.id}')" title="Editar">✏</span></td>
       </tr>`;
     }).join('') : '';
@@ -37546,6 +37560,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.55",
+  "fecha": "20/12/26",
+  "cambios": [
+   "🪙 SOLO BETA: AFP → la tabla de \"Saldos registrados\" tiene una nueva columna \"Anualizada\": la rentabilidad total vs. lo aportado (lo que ya mostraban \"Rentabilidad\" y \"%\"), pero anualizada con interés compuesto (CAGR), para poder comparar periodos de distinta duración. También se agregó la tarjeta \"RENTAB. ANUALIZADA\" en el resumen de arriba. Con pocos meses de historial el número se ve exagerado (es una proyección, no un promedio real observado) — se vuelve más confiable con más saldos registrados."
+  ]
+ },
  {
   "v": "v2.80.54",
   "fecha": "20/12/26",
