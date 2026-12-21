@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.57';
-const APP_VERSION_DATE = '20/12/26 - 21:05'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🪙 AFP → la tarjeta "RENTABILIDAD %" se fusionó también en la tarjeta con toggle: ahora dice Total | Mensual | Anual, en vez de tener su propia tarjeta aparte.';
+const APP_VERSION = 'v2.80.58';
+const APP_VERSION_DATE = '20/12/26 - 21:08'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🪙 AFP → nueva tarjeta "NÚMERO DE APORTES" (después de Rentabilidad Total) con el total de registros de aportes y el rango de meses que cubren.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34618,6 +34618,7 @@ function renderAFP(){
     <div class="dash-kpi kpi-purple"><div class="dash-kpi-label">SALDO ACTUAL</div><div class="dash-kpi-val">${M(sym+numFmt(saldoActual))}</div><div class="dash-kpi-sub">${serie.length} saldo${serie.length===1?'':'s'} registrado${serie.length===1?'':'s'}</div></div>
     <div class="dash-kpi kpi-blue"><div class="dash-kpi-label">TOTAL APORTADO</div><div class="dash-kpi-val">${M(sym+numFmt(totalAportado))}</div><div class="dash-kpi-sub">${aportes.length} aporte${aportes.length===1?'':'s'} registrado${aportes.length===1?'':'s'}</div></div>
     <div class="dash-kpi ${(rentabilidadTotal||0)>=0?'kpi-green':'kpi-red'}"><div class="dash-kpi-label">RENTABILIDAD TOTAL</div><div class="dash-kpi-val">${rentabilidadTotal===null?'—':M((rentabilidadTotal>=0?'+':'-')+sym+numFmt(rentabilidadTotal))}</div><div class="dash-kpi-sub">saldo − aportado</div></div>
+    <div class="dash-kpi kpi-teal"><div class="dash-kpi-label">NÚMERO DE APORTES</div><div class="dash-kpi-val">${aportes.length}</div><div class="dash-kpi-sub">${aportes.length?'desde '+MONTHS[parseInt(aportes[0].key.split('-')[1],10)-1].slice(0,3)+' '+aportes[0].key.split('-')[0]+' hasta '+MONTHS[parseInt(aportes[aportes.length-1].key.split('-')[1],10)-1].slice(0,3)+' '+aportes[aportes.length-1].key.split('-')[0]:'sin aportes registrados'}</div></div>
     <div class="dash-kpi ${rentColorCls}">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
         <div class="dash-kpi-label" style="margin-bottom:0">RENTABILIDAD</div>
@@ -37604,6 +37605,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.58",
+  "fecha": "20/12/26",
+  "cambios": [
+   "🪙 SOLO BETA: AFP → nueva tarjeta \"NÚMERO DE APORTES\" (justo después de Rentabilidad Total) con el total de registros de aportes y el rango de meses que cubren."
+  ]
+ },
  {
   "v": "v2.80.57",
   "fecha": "20/12/26",
