@@ -5381,9 +5381,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.16';
-const APP_VERSION_DATE = '21/12/26 - 13:50'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Tipo de Cambio (modo automático) → ya no le da prioridad ciega al Comparador de TC aunque esté vencido: ahora compara fechas y usa la más reciente entre el Comparador y SUNAT.';
+const APP_VERSION = 'v2.93.17';
+const APP_VERSION_DATE = '21/12/26 - 21:53'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✨ Tarjetas/Dashboard → tooltips con desglose por tarjeta en "Pendiente" (Resumen Global) y en los KPIs "⚠️ atrasado" y "A pagar" del Dashboard.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -22245,6 +22245,15 @@ function renderTCGlobal(){
   // responde "cuánto gasté en este periodo" sin sumar mes por mes a mano.
   let totDeudaPen=0,totDeudaUsd=0,totPagadoPen=0,totPagadoUsd=0;
   const totPorTarjeta={}; // dCard acumulado de todo el periodo, para el % agregado de la fila de totales
+  const totPendPorTarjeta={}; // pendiente (pen/usd) acumulado de todo el periodo, para el tooltip de la fila de totales
+
+  // Arma el texto del tooltip de "Pendiente" a partir de {id:{pen,usd,banco}} —
+  // solo lista tarjetas con algo pendiente (>0.004 para evitar ruido de redondeo).
+  const pendTooltip=(detalle)=>{
+    const filas=Object.values(detalle).filter(d=>d.pen>0.004||d.usd>0.004);
+    if(!filas.length) return '';
+    return 'Pendiente por tarjeta:\n'+filas.map(d=>d.banco+': '+fmtTCMixed(d.pen,d.usd)).join('\n');
+  };
 
   tbody.innerHTML=sortedMonths.map(mk=>{
     const[y,mo]=mk.split('-');
@@ -22252,19 +22261,27 @@ function renderTCGlobal(){
     let deudaPen=0,deudaUsd=0,pagadoPen=0,pagadoUsd=0;
     const pcts=[];
     const porTarjeta={};
+    const pendPorTarjeta={}; // {id:{pen,usd,banco}} — detalle de ESTE mes, para el tooltip de la celda Pendiente
     tarjetas.forEach(t=>{
       // "Ver" elegido arriba de la tabla: Total (todo) / Mi deuda (sin lo que
       // alguien te repone) / A reponer (solo eso) — ver tcGlobalFiltrarVista.
       const movs=tcGlobalFiltrarVista((t.movs&&t.movs[mk])||[]);
       let dCard=0; // deuda de ESTA tarjeta convertida a soles, solo para el % de la barra
+      let pendPenCard=0,pendUsdCard=0;
       movs.forEach(m=>{
         const cur=m.currency||t.currency||'PEN';
-        if(cur==='USD'){ deudaUsd+=m.monto; if(m.pagado) pagadoUsd+=m.monto; dCard+=m.monto*rate; }
-        else{ deudaPen+=m.monto; if(m.pagado) pagadoPen+=m.monto; dCard+=m.monto; }
+        if(cur==='USD'){ deudaUsd+=m.monto; if(m.pagado) pagadoUsd+=m.monto; else pendUsdCard+=m.monto; dCard+=m.monto*rate; }
+        else{ deudaPen+=m.monto; if(m.pagado) pagadoPen+=m.monto; else pendPenCard+=m.monto; dCard+=m.monto; }
       });
       pcts.push({banco:t.banco,deuda:dCard,color:t.color||'#5b8def'});
       porTarjeta[t.id]=dCard;
       totPorTarjeta[t.id]=(totPorTarjeta[t.id]||0)+dCard;
+      if(pendPenCard>0.004||pendUsdCard>0.004){
+        pendPorTarjeta[t.id]={pen:pendPenCard,usd:pendUsdCard,banco:t.banco};
+        const acc=totPendPorTarjeta[t.id]||{pen:0,usd:0,banco:t.banco};
+        acc.pen+=pendPenCard; acc.usd+=pendUsdCard;
+        totPendPorTarjeta[t.id]=acc;
+      }
     });
     const totalDeudaEnSoles=deudaPen+(deudaUsd*rate); // solo para las barras de %, no se muestra directo
     const pendientePen=deudaPen-pagadoPen, pendienteUsd=deudaUsd-pagadoUsd;
@@ -22275,11 +22292,12 @@ function renderTCGlobal(){
     }).join('');
     chartData.push({mk,mesLabel,porTarjeta,total:totalDeudaEnSoles});
     totDeudaPen+=deudaPen; totDeudaUsd+=deudaUsd; totPagadoPen+=pagadoPen; totPagadoUsd+=pagadoUsd;
+    const pendTitleAttr=pendTooltip(pendPorTarjeta);
     return `<tr>
       <td>${mesLabel}</td>
       <td data-l="Deuda total" style="color:var(--red)">${M(fmtTCMixed(deudaPen,deudaUsd))}</td>
       <td data-l="Pagado" style="color:var(--green)">${M(fmtTCMixed(pagadoPen,pagadoUsd))}</td>
-      <td data-l="Pendiente" style="color:${(pendientePen>0||pendienteUsd>0)?'var(--amber)':'var(--text3)'}">${M(fmtTCMixed(pendientePen,pendienteUsd))}</td>
+      <td data-l="Pendiente" style="color:${(pendientePen>0||pendienteUsd>0)?'var(--amber)':'var(--text3)'}"${pendTitleAttr?` title="${escapeHtml(pendTitleAttr)}"`:''}>${M(fmtTCMixed(pendientePen,pendienteUsd))}</td>
       <td class="tcg-pct">${pctBars||'—'}</td>
     </tr>`;
   }).join('');
@@ -22293,11 +22311,12 @@ function renderTCGlobal(){
     return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:6px;font-size:10px">
       <span style="width:8px;height:8px;border-radius:2px;background:${t.color||'#5b8def'};display:inline-block"></span>${escapeHtml(t.banco)} ${pct}%</span>`;
   }).join('');
+  const totPendTitleAttr=pendTooltip(totPendPorTarjeta);
   tbody.innerHTML+=`<tr class="tc-global-foot">
     <td>Total del periodo</td>
     <td data-l="Deuda total" style="color:var(--red)">${M(fmtTCMixed(totDeudaPen,totDeudaUsd))}</td>
     <td data-l="Pagado" style="color:var(--green)">${M(fmtTCMixed(totPagadoPen,totPagadoUsd))}</td>
-    <td data-l="Pendiente" style="color:${(totPendientePen>0||totPendienteUsd>0)?'var(--amber)':'var(--text3)'}">${M(fmtTCMixed(totPendientePen,totPendienteUsd))}</td>
+    <td data-l="Pendiente" style="color:${(totPendientePen>0||totPendienteUsd>0)?'var(--amber)':'var(--text3)'}"${totPendTitleAttr?` title="${escapeHtml(totPendTitleAttr)}"`:''}>${M(fmtTCMixed(totPendientePen,totPendienteUsd))}</td>
     <td class="tcg-pct">${pctBarsTot||'—'}</td>
   </tr>`;
 
@@ -23468,6 +23487,17 @@ function renderDashboard(){
   let deudaDosMesesSinRepo = 0, deudaDosMesesPenSinRepo = 0, deudaDosMesesUsdSinRepo = 0;
   const siguienteMes = getSiguienteMesCalendario();
   const hoyDash = new Date();
+  // Desglose por tarjeta de "atrasado" y "a pagar" — alimentan el tooltip de
+  // sus respectivos KPIs (mismo criterio que el tooltip de "Pendiente" del
+  // Resumen Global de Tarjetas): {id:{pen,usd,banco}}. "aPagar" se separa en
+  // con/sin reposición porque el toggle "👤 Sin reposición" del Patrimonio
+  // Neto cambia cuál de los dos se muestra en el widget.
+  const atrasadaPorTarjeta = {}, aPagarPorTarjeta = {}, aPagarPorTarjetaSinRepo = {};
+  const acumPorTarjeta = (obj, t, cur, monto) => {
+    const acc = obj[t.id] || {pen:0, usd:0, banco:t.banco};
+    if(cur==='USD') acc.usd += monto; else acc.pen += monto;
+    obj[t.id] = acc;
+  };
   tarjetas.forEach(t => {
     const allMovs   = getAllTCMovs(t.id);
     const toS = m => (m.currency||t.currency)==='USD' ? m.monto*rate : m.monto;
@@ -23488,7 +23518,10 @@ function renderDashboard(){
       const [my, mm] = mk.split('-').map(Number); // mm: 1-indexado (formato tcMonthKey)
       const fechaPago = new Date(my, mm-1, pagoDia, 23,59,59);
       if(hoyDash <= fechaPago) return; // todavía no vence, no cuenta como atrasado
-      (movs||[]).filter(m=>!m.pagado).forEach(m=>{ deudaAtrasada += toS(m); });
+      (movs||[]).filter(m=>!m.pagado).forEach(m=>{
+        deudaAtrasada += toS(m);
+        acumPorTarjeta(atrasadaPorTarjeta, t, (m.currency||t.currency), m.monto);
+      });
     });
     // A pagar este + próximo mes (widget del Dashboard, y mismo criterio que
     // usa el toggle "Este + próx. mes" del Patrimonio Neto): todo lo
@@ -23511,10 +23544,12 @@ function renderDashboard(){
         // mes, se muestra "A pagar próximo mes (Ene)" como antes, en vez de
         // "A pagar (Dic-Ene)" — no tiene sentido mencionar un mes en 0.
         if(mkPeriodo===mkMesActual) pendienteMesActual += toS(m);
+        acumPorTarjeta(aPagarPorTarjeta, t, (m.currency||t.currency), m.monto);
         if(!tcGlobalMovEsRepo(m)){
           deudaDosMesesSinRepo += toS(m);
           if((m.currency||t.currency)==='USD') deudaDosMesesUsdSinRepo += m.monto; else deudaDosMesesPenSinRepo += m.monto;
           if(mkPeriodo===mkMesActual) pendienteMesActualSinRepo += toS(m);
+          acumPorTarjeta(aPagarPorTarjetaSinRepo, t, (m.currency||t.currency), m.monto);
         }
       });
     });
@@ -23676,10 +23711,16 @@ function renderDashboard(){
   const deudaTCPenMostrar   = excluirRepoPat ? deudaTCPenSinRepo   : deudaTCPen;
   const deudaTCUsdMostrar   = excluirRepoPat ? deudaTCUsdSinRepo   : deudaTCUsd;
   setKpi('kpi-deuda-tc', deudaTCTotalMostrar>0?fmtTCMixed(deudaTCPenMostrar,deudaTCUsdMostrar):'S/ 0.00', (deudaTCTotalMostrar>0?tarjetas.length+' tarjeta(s)':'sin deuda pendiente')+(excluirRepoPat?' · 👤 sin reposición':''), deudaTCTotalMostrar>0?'var(--red)':'var(--green)');
+  // Arma el texto de un tooltip "X por tarjeta" a partir de {id:{pen,usd,banco}}
+  // — mismo formato que el tooltip de "Pendiente" del Resumen Global de Tarjetas.
+  const tarjetaTooltip=(titulo, detalle)=>{
+    const filas=Object.values(detalle).filter(d=>d.pen>0.004||d.usd>0.004);
+    return filas.length ? (titulo+':\n'+filas.map(d=>d.banco+': '+fmtTCMixed(d.pen,d.usd)).join('\n')) : '';
+  };
   const atrasadoEl=document.getElementById('kpi-deuda-tc-atrasado');
   if(atrasadoEl){
-    if(deudaAtrasada>0.004){ atrasadoEl.style.display='block'; atrasadoEl.textContent='⚠️ '+fmtS(deudaAtrasada)+' atrasado'; }
-    else { atrasadoEl.style.display='none'; }
+    if(deudaAtrasada>0.004){ atrasadoEl.style.display='block'; atrasadoEl.textContent='⚠️ '+fmtS(deudaAtrasada)+' atrasado'; atrasadoEl.title=tarjetaTooltip('Atrasado por tarjeta', atrasadaPorTarjeta); }
+    else { atrasadoEl.style.display='none'; atrasadoEl.title=''; }
   }
   const pendienteMesActualMostrar = excluirRepoPat ? pendienteMesActualSinRepo : pendienteMesActual;
   const pagarEsteMesMostrar = excluirRepoPat ? deudaDosMesesSinRepo    : deudaDosMeses;
@@ -23690,6 +23731,8 @@ function renderDashboard(){
     ? 'A pagar ('+MONTHS_SHORT[hoyDash.getMonth()]+'-'+MONTHS_SHORT[siguienteMes.pagoMes]+')'
     : 'A pagar próximo mes ('+MONTHS_SHORT[siguienteMes.pagoMes]+')';
   setKpi('kpi-pagar-mes', pagarEsteMesMostrar>0?fmtTCMixed(pagarPenMostrar,pagarUsdMostrar):'S/ 0.00', (pagarEsteMesMostrar>0?'pendiente de pago':'al día 🎉')+(excluirRepoPat?' · 👤 sin reposición':''), pagarEsteMesMostrar>0?'var(--amber)':'var(--green)');
+  const pagarValEl=document.getElementById('kpi-pagar-mes');
+  if(pagarValEl) pagarValEl.title=tarjetaTooltip('A pagar por tarjeta', excluirRepoPat?aPagarPorTarjetaSinRepo:aPagarPorTarjeta);
   setKpi('kpi-inversiones', (invValorPEN>0||invValorUSDNativo>0)?fmtTCMixed(invValorPEN,invValorUSDNativo):'$ 0.00', invResumenFull.ultimaFecha?('al '+fmtFechaCorta(invResumenFull.ultimaFecha)):'sin valorizar', (invValorPEN>0||invValorUSDNativo>0)?'var(--teal)':'var(--text3)');
   setKpi('kpi-afp', afpSerieDash.length?fmtS(afpSaldoDash):'S/ 0.00', afpSerieDash.length?('actualizado '+afpSerieDash[afpSerieDash.length-1].fecha):'sin registros', afpSerieDash.length?'var(--purple)':'var(--text3)');
 
@@ -37611,6 +37654,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.17",
+  "fecha": "21/12/26",
+  "cambios": [
+   "✨ Tarjetas → la columna \"Pendiente\" del Resumen Global de Tarjetas ahora muestra, al pasar el mouse, un tooltip con el desglose de en qué tarjeta(s) específicas está esa deuda pendiente (tanto en cada mes como en la fila de \"Total del periodo\").",
+   "✨ Dashboard → los widgets \"💳 Deuda tarjetas\" (en su línea chica \"⚠️ atrasado\") y \"📅 A pagar\" también muestran, al pasar el mouse, el mismo tipo de desglose por tarjeta."
+  ]
+ },
  {
   "v": "v2.93.16",
   "fecha": "21/12/26",
