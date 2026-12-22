@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.59';
-const APP_VERSION_DATE = '21/12/26 - 13:47'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Tipo de Cambio (modo automático) → ya no le da prioridad ciega al Comparador de TC aunque esté vencido: ahora compara fechas y usa la más reciente entre el Comparador y SUNAT.';
+const APP_VERSION = 'v2.80.60';
+const APP_VERSION_DATE = '21/12/26 - 21:45'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✨ Tarjetas → la celda "Pendiente" del Resumen Global ahora muestra, al pasar el mouse, el desglose de en qué tarjeta(s) está esa deuda pendiente.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -22242,6 +22242,15 @@ function renderTCGlobal(){
   // responde "cuánto gasté en este periodo" sin sumar mes por mes a mano.
   let totDeudaPen=0,totDeudaUsd=0,totPagadoPen=0,totPagadoUsd=0;
   const totPorTarjeta={}; // dCard acumulado de todo el periodo, para el % agregado de la fila de totales
+  const totPendPorTarjeta={}; // pendiente (pen/usd) acumulado de todo el periodo, para el tooltip de la fila de totales
+
+  // Arma el texto del tooltip de "Pendiente" a partir de {id:{pen,usd,banco}} —
+  // solo lista tarjetas con algo pendiente (>0.004 para evitar ruido de redondeo).
+  const pendTooltip=(detalle)=>{
+    const filas=Object.values(detalle).filter(d=>d.pen>0.004||d.usd>0.004);
+    if(!filas.length) return '';
+    return 'Pendiente por tarjeta:\n'+filas.map(d=>d.banco+': '+fmtTCMixed(d.pen,d.usd)).join('\n');
+  };
 
   tbody.innerHTML=sortedMonths.map(mk=>{
     const[y,mo]=mk.split('-');
@@ -22249,19 +22258,27 @@ function renderTCGlobal(){
     let deudaPen=0,deudaUsd=0,pagadoPen=0,pagadoUsd=0;
     const pcts=[];
     const porTarjeta={};
+    const pendPorTarjeta={}; // {id:{pen,usd,banco}} — detalle de ESTE mes, para el tooltip de la celda Pendiente
     tarjetas.forEach(t=>{
       // "Ver" elegido arriba de la tabla: Total (todo) / Mi deuda (sin lo que
       // alguien te repone) / A reponer (solo eso) — ver tcGlobalFiltrarVista.
       const movs=tcGlobalFiltrarVista((t.movs&&t.movs[mk])||[]);
       let dCard=0; // deuda de ESTA tarjeta convertida a soles, solo para el % de la barra
+      let pendPenCard=0,pendUsdCard=0;
       movs.forEach(m=>{
         const cur=m.currency||t.currency||'PEN';
-        if(cur==='USD'){ deudaUsd+=m.monto; if(m.pagado) pagadoUsd+=m.monto; dCard+=m.monto*rate; }
-        else{ deudaPen+=m.monto; if(m.pagado) pagadoPen+=m.monto; dCard+=m.monto; }
+        if(cur==='USD'){ deudaUsd+=m.monto; if(m.pagado) pagadoUsd+=m.monto; else pendUsdCard+=m.monto; dCard+=m.monto*rate; }
+        else{ deudaPen+=m.monto; if(m.pagado) pagadoPen+=m.monto; else pendPenCard+=m.monto; dCard+=m.monto; }
       });
       pcts.push({banco:t.banco,deuda:dCard,color:t.color||'#5b8def'});
       porTarjeta[t.id]=dCard;
       totPorTarjeta[t.id]=(totPorTarjeta[t.id]||0)+dCard;
+      if(pendPenCard>0.004||pendUsdCard>0.004){
+        pendPorTarjeta[t.id]={pen:pendPenCard,usd:pendUsdCard,banco:t.banco};
+        const acc=totPendPorTarjeta[t.id]||{pen:0,usd:0,banco:t.banco};
+        acc.pen+=pendPenCard; acc.usd+=pendUsdCard;
+        totPendPorTarjeta[t.id]=acc;
+      }
     });
     const totalDeudaEnSoles=deudaPen+(deudaUsd*rate); // solo para las barras de %, no se muestra directo
     const pendientePen=deudaPen-pagadoPen, pendienteUsd=deudaUsd-pagadoUsd;
@@ -22272,11 +22289,12 @@ function renderTCGlobal(){
     }).join('');
     chartData.push({mk,mesLabel,porTarjeta,total:totalDeudaEnSoles});
     totDeudaPen+=deudaPen; totDeudaUsd+=deudaUsd; totPagadoPen+=pagadoPen; totPagadoUsd+=pagadoUsd;
+    const pendTitleAttr=pendTooltip(pendPorTarjeta);
     return `<tr>
       <td>${mesLabel}</td>
       <td data-l="Deuda total" style="color:var(--red)">${M(fmtTCMixed(deudaPen,deudaUsd))}</td>
       <td data-l="Pagado" style="color:var(--green)">${M(fmtTCMixed(pagadoPen,pagadoUsd))}</td>
-      <td data-l="Pendiente" style="color:${(pendientePen>0||pendienteUsd>0)?'var(--amber)':'var(--text3)'}">${M(fmtTCMixed(pendientePen,pendienteUsd))}</td>
+      <td data-l="Pendiente" style="color:${(pendientePen>0||pendienteUsd>0)?'var(--amber)':'var(--text3)'}"${pendTitleAttr?` title="${escapeHtml(pendTitleAttr)}"`:''}>${M(fmtTCMixed(pendientePen,pendienteUsd))}</td>
       <td class="tcg-pct">${pctBars||'—'}</td>
     </tr>`;
   }).join('');
@@ -22290,11 +22308,12 @@ function renderTCGlobal(){
     return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:6px;font-size:10px">
       <span style="width:8px;height:8px;border-radius:2px;background:${t.color||'#5b8def'};display:inline-block"></span>${escapeHtml(t.banco)} ${pct}%</span>`;
   }).join('');
+  const totPendTitleAttr=pendTooltip(totPendPorTarjeta);
   tbody.innerHTML+=`<tr class="tc-global-foot">
     <td>Total del periodo</td>
     <td data-l="Deuda total" style="color:var(--red)">${M(fmtTCMixed(totDeudaPen,totDeudaUsd))}</td>
     <td data-l="Pagado" style="color:var(--green)">${M(fmtTCMixed(totPagadoPen,totPagadoUsd))}</td>
-    <td data-l="Pendiente" style="color:${(totPendientePen>0||totPendienteUsd>0)?'var(--amber)':'var(--text3)'}">${M(fmtTCMixed(totPendientePen,totPendienteUsd))}</td>
+    <td data-l="Pendiente" style="color:${(totPendientePen>0||totPendienteUsd>0)?'var(--amber)':'var(--text3)'}"${totPendTitleAttr?` title="${escapeHtml(totPendTitleAttr)}"`:''}>${M(fmtTCMixed(totPendientePen,totPendienteUsd))}</td>
     <td class="tcg-pct">${pctBarsTot||'—'}</td>
   </tr>`;
 
@@ -37612,6 +37631,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.60",
+  "fecha": "21/12/26",
+  "cambios": [
+   "✨ SOLO BETA: Tarjetas → en el Resumen Global, al pasar el mouse sobre el monto de la columna \"Pendiente\" (de cualquier mes, o de la fila \"Total del periodo\"), aparece un tooltip con el desglose de cuánto está pendiente en cada tarjeta específica."
+  ]
+ },
  {
   "v": "v2.80.59",
   "fecha": "21/12/26",
