@@ -2928,6 +2928,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div class="card" style="padding:18px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">Desglose</div></div>
     <div id="cierre-desglose-chips" style="display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;margin-top:2px"></div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);margin-top:12px;cursor:pointer"><input type="checkbox" id="cierre-incluye-ahorro-chk" style="width:auto" onchange="setCierreIncluyeAhorro(this.checked)"> Incluir el ahorro total en "Disponible"</label>
   </div>
 
   <div class="card" style="padding:18px;margin-bottom:14px">
@@ -5379,7 +5380,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.65';
+const APP_VERSION = 'v2.80.66';
 const APP_VERSION_DATE = '23/12/26 - 07:50'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✨ Transferir → "Desde (origen)" ahora solo muestra cuentas con saldo distinto de S/0 (no tiene sentido sacar plata de una cuenta vacía); "Hacia (destino)" se queda igual, mostrando todas, porque sí tiene sentido llenar una cuenta en S/0.';
 
@@ -7752,6 +7753,12 @@ function migrateState(){
   if(!state.inversiones.colores)                        state.inversiones.colores={}; // colores personalizados por símbolo
   if(!state.projGoals)        state.projGoals={soles:20000,dolar:3000};
   if(state.ownerName===undefined) state.ownerName='';
+  // ¿El "Disponible" de la Proyección de Cierre (página Proyección) suma
+  // también el ahorro total, o solo las cuentas operativas? A pedido del
+  // usuario, elegible desde esa misma página (ver renderCierreProyeccion) —
+  // por defecto SÍ incluye ahorro (así el cierre no se ve negativo de más
+  // solo porque la plata está guardada en Ahorro en vez de en una operativa).
+  if(state.cierreIncluyeAhorro===undefined) state.cierreIncluyeAhorro=true;
 }
 
 let _remoteDocExisted = null; // null=desconocido/offline, true=había doc, false=no había doc (cuenta nueva)
@@ -9887,13 +9894,40 @@ function getDisponible(y,m,moneda){
   const s=reconstructSaldoAt(y,m);
   return sumaDisponibleDe(s,moneda);
 }
+// Igual que getDisponible, pero sumando también el ahorro total (cuentas de
+// ahorro, por defecto + personalizadas) — usado SOLO en la Proyección de
+// Cierre (ver calcularProyeccionCierre más abajo): antes esa proyección
+// contaba solo las cuentas operativas, así que si la plata estaba guardada
+// en Ahorro en vez de en una cuenta corriente, el "Disponible" de ese cálculo
+// (y por lo tanto el cierre proyectado) se veía mucho más negativo de lo que
+// en realidad es. El resto de la app (ej. la tarjeta "Disponible" del
+// Dashboard) sigue usando getDisponible normal, sin ahorro — a propósito,
+// esas dos cosas siguen significando lo mismo que antes en todos lados menos acá.
+function getDisponibleConAhorro(y,m,moneda){
+  if(!tieneDatosHasta(y,m)) return null;
+  const s=reconstructSaldoAt(y,m);
+  return sumaDisponibleDe(s,moneda)+sumaAhorroDe(s,moneda);
+}
+// Elige entre las dos de arriba según lo que el usuario haya marcado en la
+// página Proyección ("¿Incluir ahorro en el Disponible del cierre?") — así
+// calcularProyeccionCierre y sus comparaciones (mes anterior, tendencia) no
+// tienen que repetir el if en cada sitio.
+function getDisponibleProyeccion(y,m,moneda){
+  return state.cierreIncluyeAhorro ? getDisponibleConAhorro(y,m,moneda) : getDisponible(y,m,moneda);
+}
+// Mismo criterio que getDisponibleProyeccion, pero para el respaldo "en vivo"
+// (state.cuentas) que se usa cuando el mes aún no tiene snapshot/histórico.
+function sumaDisponibleProyeccionFallback(moneda){
+  const base=sumaDisponibleDe(state.cuentas,moneda);
+  return state.cierreIncluyeAhorro ? base+sumaAhorroDe(state.cuentas,moneda) : base;
+}
 
 // ══════════════════════════════════════════════════════
 //  PROYECCIÓN DE CIERRE DE MES — cuánto vas a tener al final del mes,
 //  considerando lo que ya tienes + lo fijo que aún falta (sueldo, gastos
 //  recurrentes, tarjetas). Fórmula (separada en soles y dólares):
 //
-//    Disponible actual (S/, cuentas operativas)
+//    Disponible actual (S/, cuentas operativas + ahorro total)
 //  + Ingresos fijos pendientes de este mes (pagados a una CUENTA)
 //  − Gastos fijos pendientes de este mes (pagados con una CUENTA)
 //  − Deuda "a pagar" de tarjetas de crédito este mes
@@ -10852,7 +10886,7 @@ function calcularProyeccionCierre(){
   // Mismo cálculo RECONSTRUIDO que usa el dashboard (snapshots + historial)
   // — NO el campo "vivo" de state.cuentas, que puede desincronizarse (ver
   // el mismo problema que ya detectamos con el bot de Telegram).
-  const disponibleActual=getDisponible(y,m) ?? sumaDisponibleDe(state.cuentas);
+  const disponibleActual=getDisponibleProyeccion(y,m) ?? sumaDisponibleProyeccionFallback('PEN');
 
   // Pagos frecuentes pendientes de este mes: mensuales sin registrar, más
   // semestrales (gratificación, CTS...) SOLO cuando el mes actual es uno de
@@ -10935,7 +10969,7 @@ function calcularProyeccionCierre(){
   });
 
   const proyeccionPen=disponibleActual+ingPen-gastoPen-tarjetaPen;
-  const disponibleUsdActual=getDisponible(y,m,'USD') ?? sumaDisponibleDe(state.cuentas,'USD');
+  const disponibleUsdActual=getDisponibleProyeccion(y,m,'USD') ?? sumaDisponibleProyeccionFallback('USD');
   const proyeccionUsd=disponibleUsdActual+ingUsd-gastoUsd-tarjetaUsd; // incluye lo que hay hoy en cuentas operativas en dólares
 
   return {
@@ -15426,6 +15460,8 @@ function renderCierreProyeccion(){
   const fmtN=v=>v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 
   const hoy=new Date();
+  const chkAhorro=document.getElementById('cierre-incluye-ahorro-chk');
+  if(chkAhorro) chkAhorro.checked=!!state.cierreIncluyeAhorro;
   document.getElementById('cierre-titulo').textContent=`📅 Proyección de cierre — ${tcMesesLong()[hoy.getMonth()]} ${hoy.getFullYear()}`;
   document.getElementById('cierre-hero-pen').textContent='S/ '+M(fmtN(c.proyeccionPen));
   document.getElementById('cierre-hero-pen').style.color=c.proyeccionPen>=0?'var(--accent)':'var(--red)';
@@ -15435,7 +15471,7 @@ function renderCierreProyeccion(){
 
   // Comparación vs. cómo cerró el mes pasado (mismo criterio que "Disponible")
   const mesAnt=hoy.getMonth()===0?11:hoy.getMonth()-1, anioAnt=hoy.getMonth()===0?hoy.getFullYear()-1:hoy.getFullYear();
-  const cierreAnterior=getDisponible(anioAnt,mesAnt);
+  const cierreAnterior=getDisponibleProyeccion(anioAnt,mesAnt);
   const vsEl=document.getElementById('cierre-vs-anterior');
   if(cierreAnterior!==null && cierreAnterior>0){
     const pct=((c.proyeccionPen-cierreAnterior)/Math.abs(cierreAnterior))*100;
@@ -15453,7 +15489,7 @@ function renderCierreProyeccion(){
     </div>`;
   const _cdfChev=s=>`<div style="align-self:center;color:var(--text3);font-size:14px;padding:0 2px">${s}</div>`;
   document.getElementById('cierre-desglose-chips').innerHTML=
-    _cdfChip('var(--bg3)','var(--border2)','💰 Disponible','var(--text2)','',c.disponibleActual)
+    _cdfChip('var(--bg3)','var(--border2)',state.cierreIncluyeAhorro?'💰 Disponible + Ahorro':'💰 Disponible','var(--text2)','',c.disponibleActual)
     +_cdfChev('›')
     +_cdfChip('var(--bg3)','var(--border2)','➕ Ingresos',verde,'+',c.ingPen)
     +_cdfChev('›')
@@ -15479,7 +15515,7 @@ function renderCierreProyeccion(){
   const labelsT=[], dataT=[], coloresT=[];
   for(let i=5;i>=0;i--){
     const d=new Date(hoy.getFullYear(),hoy.getMonth()-i,1);
-    const val=getDisponible(d.getFullYear(),d.getMonth());
+    const val=getDisponibleProyeccion(d.getFullYear(),d.getMonth());
     labelsT.push(MONTHS_SHORT[d.getMonth()]);
     dataT.push(val===null?null:+val.toFixed(2));
     coloresT.push(isDark?'#2c2c2a':'#e5e5e5');
@@ -15529,6 +15565,13 @@ function renderCierreProyeccion(){
       `<div style="flex:1;text-align:center;font-size:10px;color:${i===n-1?'var(--text2)':'var(--text3)'};font-weight:${i===n-1?600:400}">${l}</div>`
     ).join('');
   }
+}
+// Checkbox "Incluir el ahorro total en Disponible" de la Proyección de Cierre
+// — a pedido del usuario (antes era fijo, siempre sumaba ahorro).
+function setCierreIncluyeAhorro(checked){
+  state.cierreIncluyeAhorro=!!checked;
+  renderCierreProyeccion();
+  saveState();
 }
 // Meta de ahorro editada a mano: se guarda en state y, al terminar de editar (onchange), en la nube.
 function setProjGoal(guardar){
@@ -37745,6 +37788,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.66",
+  "fecha": "23/12/26",
+  "cambios": [
+   "✨ SOLO BETA: Proyección → \"Disponible\" en la Proyección de Cierre ahora puede incluir también el ahorro total (cuentas de ahorro, no solo operativas), para que el cierre proyectado no se vea negativo de más solo porque la plata está guardada en Ahorro. Es elegible: nuevo check \"Incluir el ahorro total en 'Disponible'\" debajo del Desglose (activado por defecto). La comparación \"vs. mes pasado\" y la Tendencia de 6 meses usan el mismo criterio elegido."
+  ]
+ },
  {
   "v": "v2.80.65",
   "fecha": "23/12/26",
