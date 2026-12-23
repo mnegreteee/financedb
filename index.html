@@ -5381,9 +5381,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.18';
-const APP_VERSION_DATE = '23/12/26 - 07:39'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✨ Dashboard → "Disponible", "Ahorro", "Inversiones" y "Patrimonio Neto" también muestran, al pasar el mouse, el desglose por cuenta/posición/componente. 🐛 Además, Transferir y otros selectores de cuenta ya no ofrecen cuentas "fantasma" (eliminadas), y ya no se rellenan con BCP/BBVA/Efectivo/Ahorro Soles/Ahorro Dólares si se borran todas las cuentas.';
+const APP_VERSION = 'v2.93.19';
+const APP_VERSION_DATE = '23/12/26 - 07:52'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✨ Transferir → "Desde (origen)" ahora solo muestra cuentas con saldo distinto de S/0 (no tiene sentido sacar plata de una cuenta vacía); "Hacia (destino)" se queda igual, mostrando todas, porque sí tiene sentido llenar una cuenta en S/0.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7326,9 +7326,17 @@ function trPoblar(prefO,prefD,preferNuevo){
   const mon=trMoneda(), sym=mon==='USD'?'$':'S/';
   const selO=document.getElementById('tr-origen'), selD=document.getElementById('tr-destino');
   const ks=cuentasDeMoneda(mon);
+  // El ORIGEN (de dónde sale la plata) solo tiene sentido si la cuenta tiene
+  // saldo real — no se puede transferir desde una cuenta en S/0. El DESTINO
+  // sí puede quedarse con la lista completa: llenar una cuenta vacía es
+  // justamente el propósito de muchas transferencias, así que ahí no se filtra.
+  // Si TODAS las cuentas de esa moneda están en S/0, no se deja el selector
+  // vacío — se cae de vuelta a la lista completa.
+  const ksConSaldo=ks.filter(k=>Math.abs(trSaldoDe(k))>0.004);
+  const ksOrigen=ksConSaldo.length?ksConSaldo:ks;
   const opt=k=>`<option value="${escapeHtml(k)}">${escapeHtml(accLabel(k))} — ${sym} ${numFmtSigned(trSaldoDe(k),2)}</option>`;
-  const o=(prefO && ks.includes(prefO))?prefO:(ks[0]||'');
-  selO.innerHTML=ks.map(opt).join('');
+  const o=(prefO && ksOrigen.includes(prefO))?prefO:(ksOrigen[0]||'');
+  selO.innerHTML=ksOrigen.map(opt).join('');
   selO.value=o;
   const banco=o?getBanco(o):'';
   let hD=ks.map(opt).join('');
@@ -37736,6 +37744,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.19",
+  "fecha": "23/12/26",
+  "cambios": [
+   "✨ Transferir → el selector \"Desde (origen)\" ahora solo muestra cuentas con saldo distinto de S/0 — no tiene sentido ofrecer sacar plata de una cuenta vacía. \"Hacia (destino)\" se queda mostrando todas las cuentas, porque sí tiene sentido transferir hacia una cuenta en S/0 (llenarla)."
+  ]
+ },
  {
   "v": "v2.93.18",
   "fecha": "23/12/26",
