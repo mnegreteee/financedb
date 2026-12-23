@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.63';
-const APP_VERSION_DATE = '23/12/26 - 07:12'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Transferir (y otros selectores de cuenta) → ya no ofrecen cuentas "fantasma" (eliminadas o nunca registradas del todo) que ya no aparecen en la página de Cuentas.';
+const APP_VERSION = 'v2.80.64';
+const APP_VERSION_DATE = '23/12/26 - 07:28'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Si en algún momento se llegan a borrar TODAS las cuentas, la app ya no trae de vuelta BCP/BBVA/Efectivo/Ahorro Soles/Ahorro Dólares como relleno — en Gestionar Cuentas invita a crear la primera con "＋ Nueva cuenta", y Transferir pide crear una cuenta antes de continuar.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7096,6 +7096,11 @@ function getAllAccountKeys(){
   // otros selectores (ej. una cuenta eliminada, o un bolsillo que nunca llegó
   // a registrarse bien en customCuentas): ya no aparecían en la página de
   // Cuentas, pero el sistema las seguía ofreciendo como si existieran.
+  // NOTA: si en algún momento se borran TODAS las cuentas (ni una personalizada
+  // ni ninguna de las 5 de antes con saldo registrado), esto a propósito
+  // devuelve un array vacío — NUNCA se vuelve a traer esos 5 nombres como
+  // relleno. La app debe guiar a crear una cuenta nueva (ver openTransferModal
+  // y el mensaje vacío de renderCuentasList), no resucitar cuentas de fábrica.
   const custom=state.customCuentas||{};
   const defaults=['BCP','BBVA','Efectivo','Ahorro Soles','Ahorro Dólares'];
   const existing=new Set(Object.keys(custom));
@@ -7103,7 +7108,6 @@ function getAllAccountKeys(){
     if(k in custom) return; // cubierta por una personalizada con el mismo nombre
     if((state.cuentas||{})[k]!==undefined) existing.add(k);
   });
-  if(!existing.size) defaults.forEach(k=>existing.add(k)); // instalación nueva: todavía sin ninguna cuenta
   return [...existing];
 }
 // ══════════════════════════════════════════════════════
@@ -7348,6 +7352,14 @@ function trPoblar(prefO,prefD,preferNuevo){
 }
 function openTransferModal(destinoSugerido, montoSugerido, origenSugerido, catSugerida){
   const keys=getAllAccountKeys();
+  if(!keys.length){
+    // Sin ninguna cuenta todavía (ej. se borraron todas): no tiene sentido
+    // mostrar Transferir vacío — se pide crear la primera cuenta de una vez,
+    // en vez de traer de vuelta alguna cuenta "de fábrica" como relleno.
+    toast('Primero crea una cuenta para poder transferir.','error');
+    abrirBolsilloModal({onCreated:k=>openTransferModal(destinoSugerido,montoSugerido,k,catSugerida)});
+    return;
+  }
   let mon='PEN';
   if(destinoSugerido && keys.includes(destinoSugerido)) mon=getAccountCurrency(destinoSugerido);
   else if(origenSugerido && keys.includes(origenSugerido)) mon=getAccountCurrency(origenSugerido);
@@ -18142,7 +18154,7 @@ function renderCuentasList(){
       ${miembros.map(filaHTML).join('')}
     </div>`;
   });
-  if(!mostrados) h+=`<div style="color:var(--text3);font-size:12px;padding:8px 0;column-span:all">${q?'Ninguna cuenta coincide con la búsqueda.':'No hay cuentas registradas. Carga el histórico Excel.'}</div>`;
+  if(!mostrados) h+=`<div style="color:var(--text3);font-size:12px;padding:8px 0;column-span:all">${q?'Ninguna cuenta coincide con la búsqueda.':'Todavía no tienes ninguna cuenta registrada. Usa el botón "＋ Nueva cuenta" de arriba para crear la primera.'}</div>`;
   el.innerHTML=h;
   updateAccountSelects();
 }
@@ -37725,6 +37737,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.64",
+  "fecha": "23/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: se quitó por completo el relleno de \"cuentas de fábrica\" (BCP/BBVA/Efectivo/Ahorro Soles/Ahorro Dólares) para cuando no exista ninguna cuenta registrada — ahora, en ese caso, Gestionar Cuentas invita a crear la primera cuenta con \"＋ Nueva cuenta\", y Transferir pide crear una cuenta antes de dejarte continuar, en vez de ofrecer esas 5 cuentas por defecto."
+  ]
+ },
  {
   "v": "v2.80.63",
   "fecha": "23/12/26",
