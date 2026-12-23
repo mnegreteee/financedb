@@ -5379,9 +5379,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.62';
-const APP_VERSION_DATE = '21/12/26 - 22:01'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✨ Dashboard → "Disponible", "Ahorro", "Inversiones" y "Patrimonio Neto" también muestran, al pasar el mouse, el desglose por cuenta/posición/componente.';
+const APP_VERSION = 'v2.80.63';
+const APP_VERSION_DATE = '23/12/26 - 07:12'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Transferir (y otros selectores de cuenta) → ya no ofrecen cuentas "fantasma" (eliminadas o nunca registradas del todo) que ya no aparecen en la página de Cuentas.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7087,8 +7087,23 @@ function getAccountCurrency(k){
   return 'PEN';
 }
 function getAllAccountKeys(){
-  const existing=new Set([...Object.keys(state.cuentas||{}), ...Object.keys(state.customCuentas||{})]);
-  if(!existing.size){['BCP','BBVA','Efectivo','Ahorro Soles','Ahorro Dólares'].forEach(k=>existing.add(k));}
+  // Cuentas "reales": los 5 nombres por defecto (si siguen teniendo una entrada
+  // en state.cuentas, aunque sea en S/0 — igual que decide la página de
+  // Cuentas) más cualquier cuenta personalizada registrada en
+  // state.customCuentas. ANTES esta función también incluía CUALQUIER clave
+  // suelta que apareciera en state.cuentas, sin verificar si seguía siendo una
+  // cuenta "real" — eso dejaba "fantasmas" seleccionables en Transferir y en
+  // otros selectores (ej. una cuenta eliminada, o un bolsillo que nunca llegó
+  // a registrarse bien en customCuentas): ya no aparecían en la página de
+  // Cuentas, pero el sistema las seguía ofreciendo como si existieran.
+  const custom=state.customCuentas||{};
+  const defaults=['BCP','BBVA','Efectivo','Ahorro Soles','Ahorro Dólares'];
+  const existing=new Set(Object.keys(custom));
+  defaults.forEach(k=>{
+    if(k in custom) return; // cubierta por una personalizada con el mismo nombre
+    if((state.cuentas||{})[k]!==undefined) existing.add(k);
+  });
+  if(!existing.size) defaults.forEach(k=>existing.add(k)); // instalación nueva: todavía sin ninguna cuenta
   return [...existing];
 }
 // ══════════════════════════════════════════════════════
@@ -37710,6 +37725,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.63",
+  "fecha": "23/12/26",
+  "cambios": [
+   "🐛 SOLO BETA: Transferir (y cualquier otro selector de cuentas de la app) → corregido un bug donde podía aparecer una cuenta \"fantasma\" como opción seleccionable (ej. una cuenta eliminada, o un bolsillo que quedó a medio registrar) aunque esa cuenta ya no apareciera en la página de Cuentas. Ahora ambos lugares usan exactamente el mismo criterio de \"cuenta real\"."
+  ]
+ },
  {
   "v": "v2.80.62",
   "fecha": "21/12/26",
