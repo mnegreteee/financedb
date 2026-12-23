@@ -5381,9 +5381,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.17';
-const APP_VERSION_DATE = '21/12/26 - 21:53'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✨ Tarjetas/Dashboard → tooltips con desglose por tarjeta en "Pendiente" (Resumen Global) y en los KPIs "⚠️ atrasado" y "A pagar" del Dashboard.';
+const APP_VERSION = 'v2.93.18';
+const APP_VERSION_DATE = '23/12/26 - 07:39'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✨ Dashboard → "Disponible", "Ahorro", "Inversiones" y "Patrimonio Neto" también muestran, al pasar el mouse, el desglose por cuenta/posición/componente. 🐛 Además, Transferir y otros selectores de cuenta ya no ofrecen cuentas "fantasma" (eliminadas), y ya no se rellenan con BCP/BBVA/Efectivo/Ahorro Soles/Ahorro Dólares si se borran todas las cuentas.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -7089,8 +7089,27 @@ function getAccountCurrency(k){
   return 'PEN';
 }
 function getAllAccountKeys(){
-  const existing=new Set([...Object.keys(state.cuentas||{}), ...Object.keys(state.customCuentas||{})]);
-  if(!existing.size){['BCP','BBVA','Efectivo','Ahorro Soles','Ahorro Dólares'].forEach(k=>existing.add(k));}
+  // Cuentas "reales": los 5 nombres por defecto (si siguen teniendo una entrada
+  // en state.cuentas, aunque sea en S/0 — igual que decide la página de
+  // Cuentas) más cualquier cuenta personalizada registrada en
+  // state.customCuentas. ANTES esta función también incluía CUALQUIER clave
+  // suelta que apareciera en state.cuentas, sin verificar si seguía siendo una
+  // cuenta "real" — eso dejaba "fantasmas" seleccionables en Transferir y en
+  // otros selectores (ej. una cuenta eliminada, o un bolsillo que nunca llegó
+  // a registrarse bien en customCuentas): ya no aparecían en la página de
+  // Cuentas, pero el sistema las seguía ofreciendo como si existieran.
+  // NOTA: si en algún momento se borran TODAS las cuentas (ni una personalizada
+  // ni ninguna de las 5 de antes con saldo registrado), esto a propósito
+  // devuelve un array vacío — NUNCA se vuelve a traer esos 5 nombres como
+  // relleno. La app debe guiar a crear una cuenta nueva (ver openTransferModal
+  // y el mensaje vacío de renderCuentasList), no resucitar cuentas de fábrica.
+  const custom=state.customCuentas||{};
+  const defaults=['BCP','BBVA','Efectivo','Ahorro Soles','Ahorro Dólares'];
+  const existing=new Set(Object.keys(custom));
+  defaults.forEach(k=>{
+    if(k in custom) return; // cubierta por una personalizada con el mismo nombre
+    if((state.cuentas||{})[k]!==undefined) existing.add(k);
+  });
   return [...existing];
 }
 // ══════════════════════════════════════════════════════
@@ -7335,6 +7354,14 @@ function trPoblar(prefO,prefD,preferNuevo){
 }
 function openTransferModal(destinoSugerido, montoSugerido, origenSugerido, catSugerida){
   const keys=getAllAccountKeys();
+  if(!keys.length){
+    // Sin ninguna cuenta todavía (ej. se borraron todas): no tiene sentido
+    // mostrar Transferir vacío — se pide crear la primera cuenta de una vez,
+    // en vez de traer de vuelta alguna cuenta "de fábrica" como relleno.
+    toast('Primero crea una cuenta para poder transferir.','error');
+    abrirBolsilloModal({onCreated:k=>openTransferModal(destinoSugerido,montoSugerido,k,catSugerida)});
+    return;
+  }
   let mon='PEN';
   if(destinoSugerido && keys.includes(destinoSugerido)) mon=getAccountCurrency(destinoSugerido);
   else if(origenSugerido && keys.includes(origenSugerido)) mon=getAccountCurrency(origenSugerido);
@@ -18129,7 +18156,7 @@ function renderCuentasList(){
       ${miembros.map(filaHTML).join('')}
     </div>`;
   });
-  if(!mostrados) h+=`<div style="color:var(--text3);font-size:12px;padding:8px 0;column-span:all">${q?'Ninguna cuenta coincide con la búsqueda.':'No hay cuentas registradas. Carga el histórico Excel.'}</div>`;
+  if(!mostrados) h+=`<div style="color:var(--text3);font-size:12px;padding:8px 0;column-span:all">${q?'Ninguna cuenta coincide con la búsqueda.':'Todavía no tienes ninguna cuenta registrada. Usa el botón "＋ Nueva cuenta" de arriba para crear la primera.'}</div>`;
   el.innerHTML=h;
   updateAccountSelects();
 }
@@ -23472,6 +23499,36 @@ function renderDashboard(){
   const ahorroTotalCur  = aS + (aD * (state.tc?.compra||3.45));
   const ahorroTotalPrev = aSp + (aDp* (state.tc?.compra||3.45));
 
+  // Desglose por cuenta — alimentan los tooltips de "Disponible actual" y
+  // "Ahorro total" (mismo criterio que getCuentasOperativasUnicas/sumaAhorroDe,
+  // pero devolviendo el detalle por cuenta en vez de solo el total).
+  const dispPorCuenta = (moneda) => getCuentasOperativasUnicas()
+    .filter(k=>getAccountCurrency(k)===(moneda==='USD'?'USD':'PEN'))
+    .map(k=>({nombre:k, val:(saldoCur||{})[k]||0}))
+    .filter(f=>Math.abs(f.val)>0.004);
+  const ahorroPorCuenta = (moneda) => {
+    const claveDefault = moneda==='USD' ? 'Ahorro Dólares' : 'Ahorro Soles';
+    const customAhorro = Object.entries(state.customCuentas||{}).filter(([,v])=>v.type==='ahorro');
+    const customSet = new Set(customAhorro.map(([k])=>k));
+    const filas=[];
+    if(!customSet.has(claveDefault)){
+      const val=(saldoCur||{})[claveDefault]||0;
+      if(Math.abs(val)>0.004) filas.push({nombre:claveDefault, val});
+    }
+    customAhorro.forEach(([k,v])=>{
+      const esUSD=v.currency==='USD';
+      if((moneda==='USD')===esUSD){
+        const val=(saldoCur||{})[k]||0;
+        if(Math.abs(val)>0.004) filas.push({nombre:k, val});
+      }
+    });
+    return filas;
+  };
+  const cuentaTooltip=(titulo, filasPen, filasUsd)=>{
+    const lineas=[...filasPen.map(f=>f.nombre+': '+fmtSS(f.val)), ...filasUsd.map(f=>f.nombre+': '+fmtDS(f.val))];
+    return lineas.length ? (titulo+':\n'+lineas.join('\n')) : '';
+  };
+
   // ── Deuda tarjetas ────────────────────────────────
   const tarjetas = state.tarjetas || [];
   const rate = state.tc?.venta || 3.45;
@@ -23631,6 +23688,15 @@ function renderDashboard(){
   }
   const pFormulaEl = document.getElementById('dash-patrimonio-formula');
   if(pFormulaEl) pFormulaEl.textContent = 'Disponible + Ahorros' + (invEnPatrimonio?' + Inversiones':'') + (modoDeudaPat==='mes'?' − Deuda tarjetas (este + próx. mes)':' − Deuda tarjetas') + (excluirRepoPat?' (sin 👤 reposición)':'') + (afpEnPatrimonio?' + AFP':'');
+  // Desglose por componente — mismos montos que arriba, ya convertidos a su
+  // aporte final en soles al Patrimonio Neto (respeta los toggles de Inversiones/AFP/modo deuda).
+  if(pEl){
+    const patLineas=['Disponible: '+fmtSS(dispCur), 'Ahorros: '+fmtSS(ahorroTotalCur)];
+    if(invEnPatrimonio) patLineas.push('Inversiones: '+fmtSS(invAporte));
+    patLineas.push((modoDeudaPat==='mes'?'Deuda tarjetas (este + próx. mes)':'Deuda tarjetas')+': -'+fmtS(deudaParaPatrimonio));
+    if(afpEnPatrimonio) patLineas.push('AFP: '+fmtSS(afpAporte));
+    pEl.title='Patrimonio Neto:\n'+patLineas.join('\n');
+  }
   document.querySelectorAll('.dash-patrimonio-modo-btn').forEach(btn=>{
     btn.classList.toggle('active', btn.dataset.modo===modoDeudaPat);
   });
@@ -23685,7 +23751,11 @@ function renderDashboard(){
     return s+(d.currency==='USD'?d.monto*r:d.monto);
   },0);
   setKpi('kpi-disponible', fmtDispDual(dispCur,getDisponible(curY,curM,'USD')||0), 'operativas · ' + MONTHS[curM], dispCur>=0?'var(--accent)':'var(--red)');
+  const dispValEl=document.getElementById('kpi-disponible');
+  if(dispValEl) dispValEl.title=cuentaTooltip('Disponible por cuenta', dispPorCuenta('PEN'), dispPorCuenta('USD'));
   setKpi('kpi-ahorro', fmtTCMixed(aS, aD), 'cuentas de ahorro', (aS<0||aD<0)?'var(--red)':'var(--purple)');
+  const ahorroValEl=document.getElementById('kpi-ahorro');
+  if(ahorroValEl) ahorroValEl.title=cuentaTooltip('Ahorro por cuenta', ahorroPorCuenta('PEN'), ahorroPorCuenta('USD'));
   // Sparklines de los últimos 6 meses — mismo patrón que la Proyección de
   // Cierre usa para su gráfico de tendencia (getDisponible por mes), pero
   // dibujado a mano con SVG en vez de Chart.js, para que quepa dentro de
@@ -23734,6 +23804,18 @@ function renderDashboard(){
   const pagarValEl=document.getElementById('kpi-pagar-mes');
   if(pagarValEl) pagarValEl.title=tarjetaTooltip('A pagar por tarjeta', excluirRepoPat?aPagarPorTarjetaSinRepo:aPagarPorTarjeta);
   setKpi('kpi-inversiones', (invValorPEN>0||invValorUSDNativo>0)?fmtTCMixed(invValorPEN,invValorUSDNativo):'$ 0.00', invResumenFull.ultimaFecha?('al '+fmtFechaCorta(invResumenFull.ultimaFecha)):'sin valorizar', (invValorPEN>0||invValorUSDNativo>0)?'var(--teal)':'var(--text3)');
+  // Desglose por posición — mismo criterio que invGetResumen (solo posiciones
+  // con valorActual conocido cuentan como "valorizado"; el efectivo por
+  // dividendos se muestra aparte, agregado por moneda).
+  const invPosTooltipLineas=invResumenFull.posiciones
+    .filter(p=>p.valorActual!==null && Math.abs(p.valorActual)>0.004)
+    .map(p=>p.simbolo+': '+(p.moneda==='USD'?fmtDS(p.valorActual):fmtSS(p.valorActual)));
+  const invEfePen=(invResumenFull.efectivo||[]).filter(e=>(e.moneda||'USD')==='PEN').reduce((s,e)=>s+e.monto,0);
+  const invEfeUsd=(invResumenFull.efectivo||[]).filter(e=>(e.moneda||'USD')!=='PEN').reduce((s,e)=>s+e.monto,0);
+  if(Math.abs(invEfePen)>0.004) invPosTooltipLineas.push('Efectivo (dividendos): '+fmtSS(invEfePen));
+  if(Math.abs(invEfeUsd)>0.004) invPosTooltipLineas.push('Efectivo (dividendos): '+fmtDS(invEfeUsd));
+  const invValEl=document.getElementById('kpi-inversiones');
+  if(invValEl) invValEl.title=invPosTooltipLineas.length?('Inversiones por posición:\n'+invPosTooltipLineas.join('\n')):'';
   setKpi('kpi-afp', afpSerieDash.length?fmtS(afpSaldoDash):'S/ 0.00', afpSerieDash.length?('actualizado '+afpSerieDash[afpSerieDash.length-1].fecha):'sin registros', afpSerieDash.length?'var(--purple)':'var(--text3)');
 
   // ── Últimos movimientos ────────────────────────────
@@ -37654,6 +37736,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.18",
+  "fecha": "23/12/26",
+  "cambios": [
+   "✨ Dashboard → el mismo tipo de tooltip (desglose al pasar el mouse) se extendió a 4 widgets más: \"💼 Disponible actual\" (por cuenta: BCP, BBVA, Efectivo, personalizadas), \"🏦 Ahorro total\" (por cuenta de ahorro), \"📈 Inversiones\" (por posición/ticker) y \"💎 Patrimonio Neto\" (por componente: Disponible, Ahorros, Inversiones, Deuda tarjetas, AFP).",
+   "🐛 Transferir (y cualquier otro selector de cuentas de la app) → corregido un bug donde podía aparecer una cuenta \"fantasma\" como opción seleccionable (ej. una cuenta eliminada, o un bolsillo que quedó a medio registrar) aunque esa cuenta ya no apareciera en Gestionar Cuentas. Además, si se llegan a borrar TODAS las cuentas, la app ya no trae de vuelta BCP/BBVA/Efectivo/Ahorro Soles/Ahorro Dólares como relleno — Gestionar Cuentas invita a crear la primera con \"＋ Nueva cuenta\", y Transferir pide crear una cuenta antes de continuar."
+  ]
+ },
  {
   "v": "v2.93.17",
   "fecha": "21/12/26",
