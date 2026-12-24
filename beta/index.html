@@ -5380,7 +5380,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.80.66';
+const APP_VERSION = 'v2.80.67';
 const APP_VERSION_DATE = '23/12/26 - 07:50'; // hora de Lima, Perú (UTC-5)
 const APP_VERSION_NOTE = '✨ Transferir → "Desde (origen)" ahora solo muestra cuentas con saldo distinto de S/0 (no tiene sentido sacar plata de una cuenta vacía); "Hacia (destino)" se queda igual, mostrando todas, porque sí tiene sentido llenar una cuenta en S/0.';
 
@@ -6071,7 +6071,7 @@ function tiempoRelativo(ts){
   const d=new Date(ts);
   return d.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
 }
-const ACTIVIDAD_ICONOS={movimiento:'💵',tc_consumo:'💳',transferencia:'🔄',deuda:'🤝',deuda_compensacion:'⚖️',deuda_item:'🧾',tc_operacion:'💱',pago_frecuente:'💡',combustible_gasto:'⛽',categoria:'🏷️',pago_frecuente_nuevo:'💡',descuento_pendiente:'💸',evento:'📅',inversion:'📈',servicio:'🧾',servicio_pago:'✅',servicio_pago_info:'↩️',combustible_registro:'⛽',km_manual:'🚗',km_manual_editado:'✏️',km_manual_eliminado:'🗑️',cuenta_fusionada:'🏦',cuenta_tipo_cambiado:'🏦',cuenta_banco_cambiado:'🏦',banco_renombrado:'🏦',cuenta_renombrada:'🏦',cuenta_oculta_manual:'🙈',cuenta_forzada_visible:'👁️',pago_frecuente_oculto:'🙈',pago_frecuente_visible:'👁️',tc_consumo_reparado:'🛠️',tc_cuotas_renombradas:'✏️',hogar_prestamo_editado:'🏡',hogar_bolsa_nueva:'🛍️',hogar_bolsa_editada:'🛍️',hogar_bolsa_eliminada:'🛍️',hogar_compra_eliminada:'🛒',hogar_registro_editado:'🏡',hogar_registro_eliminado:'🏡',auto_prestamo_editado:'🚗',auto_repuesto_nuevo:'🔧',auto_repuesto_editado:'🔧',auto_repuesto_eliminado:'🔧',mantenimiento_registro_eliminado:'🧰',deuda_mayor_pf_vinculado:'🔗',deuda_mayor_cuota_fecha:'📅',deuda_mayor_monto_real:'💰',compra_marcada_comprado:'🛒',tc_consumo_convertido_cuotas:'🧩',cuotas_reposicion_vinculada:'🔗',cuotas_reposicion_desvinculada:'🔓',
+const ACTIVIDAD_ICONOS={movimiento:'💵',tc_consumo:'💳',transferencia:'🔄',deuda:'🤝',deuda_compensacion:'⚖️',deuda_liquidada_por_movimiento:'🤝',deuda_item:'🧾',tc_operacion:'💱',pago_frecuente:'💡',combustible_gasto:'⛽',categoria:'🏷️',pago_frecuente_nuevo:'💡',descuento_pendiente:'💸',evento:'📅',inversion:'📈',servicio:'🧾',servicio_pago:'✅',servicio_pago_info:'↩️',combustible_registro:'⛽',km_manual:'🚗',km_manual_editado:'✏️',km_manual_eliminado:'🗑️',cuenta_fusionada:'🏦',cuenta_tipo_cambiado:'🏦',cuenta_banco_cambiado:'🏦',banco_renombrado:'🏦',cuenta_renombrada:'🏦',cuenta_oculta_manual:'🙈',cuenta_forzada_visible:'👁️',pago_frecuente_oculto:'🙈',pago_frecuente_visible:'👁️',tc_consumo_reparado:'🛠️',tc_cuotas_renombradas:'✏️',hogar_prestamo_editado:'🏡',hogar_bolsa_nueva:'🛍️',hogar_bolsa_editada:'🛍️',hogar_bolsa_eliminada:'🛍️',hogar_compra_eliminada:'🛒',hogar_registro_editado:'🏡',hogar_registro_eliminado:'🏡',auto_prestamo_editado:'🚗',auto_repuesto_nuevo:'🔧',auto_repuesto_editado:'🔧',auto_repuesto_eliminado:'🔧',mantenimiento_registro_eliminado:'🧰',deuda_mayor_pf_vinculado:'🔗',deuda_mayor_cuota_fecha:'📅',deuda_mayor_monto_real:'💰',compra_marcada_comprado:'🛒',tc_consumo_convertido_cuotas:'🧩',cuotas_reposicion_vinculada:'🔗',cuotas_reposicion_desvinculada:'🔓',
   tarjeta_nueva:'💳',tarjeta_editada:'💳',tarjeta_eliminada:'💳',
   meta_nueva:'🎯',meta_editada:'🎯',meta_eliminada:'🎯',
   inversion_editada:'📈',inversion_eliminada:'📈',
@@ -6195,6 +6195,15 @@ function eliminarActividad(logId){
         dB.monto=(dB.monto||0)+ref.montoCompensado;
         if(ref.bQuedoSaldada){ dB.status='pendiente'; dB.fechaPago=null; dB.cuentaPago=null; }
       }
+    } else if(entry.tipo==='deuda_liquidada_por_movimiento'){
+      // Deshacer un pago/cobro de deuda detectado al registrar un movimiento normal
+      // (ver liquidarDeudaDesdeMovimiento): revierte el movimiento (igual que un
+      // 'movimiento' cualquiera) Y, si esa deuda sigue marcada con ESTE movimiento
+      // como su pago (por si ya se había vuelto a liquidar con otro), la regresa a
+      // pendiente — mismo criterio de seguridad que ya usa 'deuda_compensacion'.
+      _revertirMovOConsumo(ref);
+      const dLiq=(state.deudas||[]).find(x=>x.id===ref.deudaId);
+      if(dLiq && dLiq.movPagoId===ref.movId){ dLiq.status='pendiente'; dLiq.fechaPago=null; dLiq.cuentaPago=null; dLiq.movPagoId=null; }
     } else if(entry.tipo==='deuda_item'){
       const d=(state.deudas||[]).find(x=>x.id===ref.deudaId);
       if(d && Array.isArray(d.items)){
@@ -14546,6 +14555,28 @@ function deudasCargables(currency){
   const cur=currency==='USD'?'USD':'PEN';
   return (state.deudas||[]).filter(d=>(d.direccion||'me_deben')==='me_deben' && d.status==='pendiente' && (d.currency==='USD'?'USD':'PEN')===cur);
 }
+// 🤝 ¿Hay alguna deuda PENDIENTE cuyo monto y moneda calcen con este movimiento, en la
+// dirección que correspondería a un pago/cobro (no a "cargar" un gasto nuevo a la deuda,
+// que es lo que hace deudasCargables de arriba)? Un ingreso calza contra "me deben" (te
+// están pagando); un gasto calza contra "yo debo" (tú le estás pagando a alguien). Solo
+// por monto — nunca por nombre, porque el movimiento no tiene forma de saber quién te
+// transfirió o a quién le transferiste — por eso SIEMPRE se confirma con un diálogo antes
+// de marcarla pagada (ver saveMovimiento).
+function deudasLiquidablesPara(tipoMov,monto,currency){
+  if(tipoMov!=='income' && tipoMov!=='expense') return [];
+  const cur=currency==='USD'?'USD':'PEN';
+  const dir=tipoMov==='income'?'me_deben':'yo_debo';
+  return (state.deudas||[]).filter(d=>d.status==='pendiente' && (d.direccion||'me_deben')===dir && (d.currency==='USD'?'USD':'PEN')===cur && Math.abs((Number(d.monto)||0)-monto)<0.005);
+}
+// Marca una deuda como pagada/cobrada a partir de un movimiento normal que el usuario
+// confirmó que era su pago — mismo efecto que "Confirmar pago/cobro" en la página Deudas
+// (confirmarDeudaPago), pero SIN tocar la cuenta ni crear otro movimiento: el movimiento ya
+// se registró con el flujo normal de saveMovimiento, esto solo deja la deuda marcada.
+function liquidarDeudaDesdeMovimiento(deudaId, movId, fecha, cuenta){
+  const d=(state.deudas||[]).find(x=>x.id===deudaId); if(!d) return;
+  d.status='pagado'; d.fechaPago=fecha; d.cuentaPago=cuenta; d.movPagoId=movId;
+  logActividad('deuda_liquidada_por_movimiento', `${d.direccion==='yo_debo'?'Pago':'Cobro'} de deuda detectado al registrar un movimiento: ${d.nombre}`, {deudaId:d.id, movId});
+}
 // Qué pago frecuente / deuda tiene ya enlazado un gasto (por su id de origen).
 function vinculosPorOrigenWeb(origenId){
   const r={pfId:'',deudaId:''}; if(!origenId) return r;
@@ -14726,11 +14757,23 @@ function saveMovimiento(){
   const note=document.getElementById('f-note').value.trim();
   if(!desc||isNaN(amount)||amount<=0||!date){alert('Completa todos los campos.');return;}
   if(!account||account==='__nuevo__'){alert('Elige una cuenta (o crea una con "＋ Crear…").');return;}
+  let deudaALiquidar=null;
   if(!state.editId){
     const dup=detectarDuplicadoMovimiento(desc,amount,date,currentType);
     if(dup){
       const sym=currency==='USD'?'$':'S/';
       if(!confirm(`⚠️ Ya registraste "${dup.desc}" por ${sym} ${numFmtSigned(amount,2)} ese mismo día${dup.hora?' a las '+dup.hora:''}. ¿Seguro que quieres agregarlo de nuevo (no es sin querer)?`)) return;
+    }
+    // 🤝 ¿Este monto calza con una deuda pendiente que te está pagando (ingreso) o que tú
+    // le estás pagando (gasto)? Nunca se asume solo, y nunca si ya elegiste "cargar a
+    // deuda" arriba (eso es para lo contrario: agrandar la deuda con un gasto nuevo).
+    const dselLiq=document.getElementById('f-deuda');
+    if(currentType!=='ahorro' && !(dselLiq && dselLiq.value)){
+      const candsLiq=deudasLiquidablesPara(currentType,amount,currency);
+      for(const c of candsLiq){
+        const esIngresoLiq=currentType==='income';
+        if(confirm(`🤝 ${currency==='USD'?'$':'S/'} ${numFmtSigned(amount,2)} — ¿es el ${esIngresoLiq?'cobro':'pago'} de la deuda de "${c.nombre}"?`)){ deudaALiquidar=c; break; }
+      }
     }
   }
   let _old=null, _oldSnapshot=null;
@@ -14790,6 +14833,7 @@ function saveMovimiento(){
   const sym=currency==='USD'?'$':'S/';
   if(esNuevoMov){
     logActividad('movimiento', `${desc} — ${sym} ${numFmtSigned(amount,2)} (${account})`, {movId:mov.id});
+    if(deudaALiquidar) liquidarDeudaDesdeMovimiento(deudaALiquidar.id, mov.id, date, account);
   } else {
     logActividad('movimiento_editado', `Editado: ${desc} — ${sym} ${numFmtSigned(amount,2)} (${account})`, {movId:mov.id, movimientoAntes:_oldSnapshot, parId:_parId, parAntes:_parSnapshot});
   }
@@ -37788,6 +37832,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.80.67",
+  "fecha": "24/12/26",
+  "cambios": [
+   "✨ SOLO BETA: al registrar un ingreso o un gasto, si el monto y la moneda calzan con una deuda personal pendiente (alguien te está pagando, o tú le estás pagando a alguien), ahora se pregunta \"¿es el pago/cobro de la deuda de X?\" antes de guardar — si confirmas, esa deuda queda marcada como pagada automáticamente, sin tener que ir a la página Deudas. Es solo por monto (nunca por nombre, que puede no coincidir) y nunca se asume solo: siempre pide confirmación, y se puede deshacer desde Actividad."
+  ]
+ },
  {
   "v": "v2.80.66",
   "fecha": "23/12/26",
