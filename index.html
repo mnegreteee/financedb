@@ -1912,6 +1912,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
       <div class="nav-dropdown-menu" id="navmenu-analisis">
         <button class="nav-dropdown-item" id="nav-presupuesto" onclick="showPage('presupuesto')">🎯 Presupuesto</button>
         <button class="nav-dropdown-item" id="nav-proyeccion" onclick="showPage('proyeccion')">📈 Proyección</button>
+        <button class="nav-dropdown-item" id="nav-provision" onclick="showPage('provision')">🔮 Provisión de gastos</button>
         <button class="nav-dropdown-item" id="nav-comparativo" onclick="showPage('comparativo')">⚖️ Comparativo</button>
         <button class="nav-dropdown-item" id="nav-anio" onclick="showPage('anio')">🗓️ Año Completo</button>
         <button class="nav-dropdown-item" id="nav-mapagastos" onclick="showPage('mapagastos')">🗺️ Mapa de gastos</button>
@@ -2988,6 +2989,42 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     </div>
     <div id="metas-ahorro-list"></div>
   </div>
+</div>
+</div>
+
+<!-- ══ PAGE: PROVISIÓN DE GASTOS ══ -->
+<div class="page" id="page-provision">
+<div class="container">
+  <div class="month-nav"><h1>🔮 Provisión de gastos</h1></div>
+  <div style="font-size:12px;color:var(--text3);margin:-6px 0 14px">Cuándo y cuánto vas a gastar en tus pagos fijos/frecuentes, cuotas de tarjeta ya facturadas y cuotas de deudas mayores — mes por mes, para que nada te agarre por sorpresa.</div>
+
+  <div class="card" style="padding:18px;margin-bottom:14px">
+    <div class="field" style="max-width:260px">
+      <label>Periodo a proyectar</label>
+      <select id="provision-meses-sel" onchange="renderProvisionGastos()">
+        <option value="3">Próximos 3 meses</option>
+        <option value="6" selected>Próximos 6 meses</option>
+        <option value="12">Próximo año (12 meses)</option>
+        <option value="24">Próximos 24 meses</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card" style="padding:20px;margin-bottom:14px">
+    <div class="section-header"><div class="section-title">💧 Liquidez hoy</div></div>
+    <div class="money" id="provision-liquidez-hoy" style="font-family:var(--mono);font-size:30px;font-weight:700;color:var(--accent)">S/ 0.00</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px">Mismo "Disponible" que usa 📈 Proyección de cierre de mes (cuentas operativas<span id="provision-ahorro-nota"></span>).</div>
+  </div>
+
+  <div id="provision-alerta" style="margin-bottom:14px"></div>
+
+  <div class="card" style="padding:18px;margin-bottom:14px">
+    <div class="section-header"><div class="section-title">Resumen del periodo</div></div>
+    <div id="provision-resumen-chips" style="display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;margin-top:2px"></div>
+    <div id="provision-estimados-nota" style="font-size:11px;color:var(--text3);margin-top:10px"></div>
+  </div>
+
+  <div id="provision-meses-lista"></div>
 </div>
 </div>
 
@@ -5382,9 +5419,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.22';
-const APP_VERSION_DATE = '25/12/26 - 18:35'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✨ Pagos frecuentes: ahora puedes programar un cambio de monto fijo a futuro (ej. un seguro que avisa el nuevo precio con meses de anticipación) sin tener que acordarte de editarlo el día que corresponde.';
+const APP_VERSION = 'v2.93.23';
+const APP_VERSION_DATE = '25/12/26 - 18:46'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✨ Nueva sección 🔮 Provisión de gastos (Análisis): proyecta tus pagos frecuentes, cuotas de tarjeta y de deudas mayores mes por mes, para saber cuándo y cuánto vas a necesitar.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -9657,6 +9694,7 @@ function showPage(name){
   if(name==='servicios')  renderServicios();
   if(name==='presupuesto') renderPresupuesto();
   if(name==='proyeccion') renderProyeccion();
+  if(name==='provision') renderProvisionGastos();
   if(name==='comparativo') renderComparativo();
   if(name==='anio') renderAnioCompleto();
   if(name==='mapagastos') renderMapaGastos();
@@ -10986,6 +11024,204 @@ function calcularProyeccionCierre(){
     disponibleActual, ingPen, ingUsd, gastoPen, gastoUsd, tarjetaPen, tarjetaUsd,
     proyeccionPen, proyeccionUsd, detalle, detalleTarjetas,
   };
+}
+
+// ══════════════════════════════════════════════════════
+//  PROVISIÓN DE GASTOS — pedido 25/12/2026: a diferencia de "Proyección de
+//  cierre de mes" (arriba, SOLO el mes actual), esto proyecta varios meses
+//  hacia adelante (por defecto 6, hasta 24) para saber CUÁNDO vas a gastar
+//  en tus gastos fijos/frecuentes, cuotas de tarjeta ya facturadas y cuotas
+//  de deudas mayores — el mismo cálculo que ya usaba el asistente de IA del
+//  bot de Telegram (asHerrProyeccion_ / comando /flujocaja) puertos aquí
+//  para tener una vista visual persistente en la web, sin depender del chat.
+//
+//  Cada mes acumula: + ingresos esperados − (tarjetas + deudas mayores +
+//  pagos frecuentes pendientes), arrancando del mismo "Disponible" que usa
+//  Proyección de Cierre (cuentas operativas, + ahorro si el toggle está
+//  activado), convertido a un total en soles equivalentes con el tipo de
+//  cambio actual para poder sumar todo en una sola línea.
+// ══════════════════════════════════════════════════════
+function calcularProvisionGastos(nMeses){
+  nMeses=Math.min(24,Math.max(1,parseInt(nMeses,10)||6));
+  const hoy=new Date();
+  const mk0=tcMonthKey(hoy.getFullYear(),hoy.getMonth());
+  const meses=[]; for(let i=0;i<nMeses;i++) meses.push(tcMkAddMonths(mk0,i));
+  const rate=gsRate();
+  const nuevo=()=>({pen:0,usd:0,detalle:{}});
+  const filas=meses.map(mk=>({mes:mk,tarjetas:nuevo(),deudasMayores:nuevo(),pagosFrecuentes:nuevo(),ingresosEsperados:nuevo()}));
+  const add=(bloque,nombre,monto,cur)=>{
+    if(!(monto>0)) return;
+    if(cur==='USD') bloque.usd+=monto; else bloque.pen+=monto;
+    const d=(bloque.detalle[nombre]=bloque.detalle[nombre]||{pen:0,usd:0});
+    if(cur==='USD') d.usd+=monto; else d.pen+=monto;
+  };
+  const idx=mk=>{ if(mk<mk0) return -1; return meses.indexOf(mk); };
+
+  // ── Tarjetas: consumos ya facturados (por mes de pago) aún no pagados ──
+  (state.tarjetas||[]).forEach(t=>{
+    Object.entries(t.movs||{}).forEach(([mk,arr])=>{
+      const i=idx(mk); if(i<0) return;
+      (arr||[]).forEach(mv=>{
+        if(mv.pagado) return;
+        add(filas[i].tarjetas, `${t.banco||''}${t.cat?' '+t.cat:''}`.trim()||'Tarjeta', Number(mv.monto)||0, mv.currency||t.currency||'PEN');
+      });
+    });
+  });
+
+  // ── Deudas mayores: cuotas pendientes por fecha (las que ya están ligadas
+  // a un pago frecuente NO se cuentan aparte, ya se cuentan como ese PF) ──
+  const pfsLigados=new Set((state.deudasMayores||[]).map(d=>d.pfId).filter(Boolean));
+  (state.deudasMayores||[]).forEach(d=>{
+    (d.cuotas||[]).forEach(c=>{
+      if(c.pagado||!c.fecha) return;
+      const [cy,cm]=String(c.fecha).split('-').map(Number);
+      const i=idx(tcMonthKey(cy,cm-1));
+      if(i<0) return;
+      add(filas[i].deudasMayores, d.nombre||'Deuda', Number(c.monto)||0, d.currency||'PEN');
+    });
+  });
+
+  // ── Pagos frecuentes / ingresos esperados — mismo criterio que usa
+  // Proyección de Cierre (arriba) y asHerrProyeccion_ del bot ──
+  const estimados=[];
+  (state.pagosFrecuentes||[]).forEach(pf=>{
+    if(!pf||pf.oculto) return;
+    if(pf.tipo!=='ingreso' && pfsLigados.has(pf.id)) return; // ya cuenta como cuota de su deuda mayor
+    if(pf.metodoPago==='cuenta' && esCuentaDeAhorro(pf.destino)) return;
+    const freq=pf.frecuencia||'mensual';
+    meses.forEach((mk,i)=>{
+      const [y,m]=mk.split('-').map(Number);
+      if(freq==='mensual'){
+        if(!pfActivoEnMes(pf,y,m-1)) return;
+        if(pf.pagosRegistrados&&pf.pagosRegistrados[mk]) return;
+      } else if(freq==='semestral'){
+        if(!(pf.meses||[]).includes(m) || (pf.pagosRegistrados&&pf.pagosRegistrados[mk])) return;
+      } else if(freq==='anual'){
+        if(!pf.fechaAnual || parseInt(String(pf.fechaAnual).slice(5,7),10)!==m || (pf.pagosRegistrados&&pf.pagosRegistrados[String(y)])) return;
+      } else return;
+      let monto, est=false;
+      if(pf.tipoMonto==='base_descuentos') monto=Math.max(0,(Number(pf.montoFijo)||0)-(pf.descuentosPendientes||[]).reduce((s,d)=>s+(Number(d.monto)||0),0));
+      else { monto=montoFijoProyectado(pf,y,m-1); est=pf.tipoMonto==='variable'; }
+      if(est && !estimados.includes(pf.nombre)) estimados.push(pf.nombre);
+      add(pf.tipo==='ingreso'?filas[i].ingresosEsperados:filas[i].pagosFrecuentes, pf.nombre, monto, pf.currency||'PEN');
+    });
+  });
+
+  // ── Punto de partida: el mismo "Disponible" que Proyección de Cierre ──
+  const y0=hoy.getFullYear(), m0=hoy.getMonth();
+  const dispPen=getDisponibleProyeccion(y0,m0,'PEN') ?? sumaDisponibleProyeccionFallback('PEN');
+  const dispUsd=getDisponibleProyeccion(y0,m0,'USD') ?? sumaDisponibleProyeccionFallback('USD');
+  const liquidezHoySolesEq=dispPen+dispUsd*rate;
+
+  let acumOblig=0, acumIng=0;
+  const out=filas.map(f=>{
+    const fin=b=>({
+      soles:asR2(b.pen), dolares:asR2(b.usd), solesEquivalentes:asR2(b.pen+b.usd*rate),
+      detalle:Object.entries(b.detalle).map(([n,v])=>({concepto:n,soles:asR2(v.pen),dolares:asR2(v.usd)})).sort((x,y)=>(y.soles+y.dolares*rate)-(x.soles+x.dolares*rate)),
+    });
+    const t=fin(f.tarjetas), dm=fin(f.deudasMayores), pf=fin(f.pagosFrecuentes), ing=fin(f.ingresosEsperados);
+    const oblig=asR2(t.solesEquivalentes+dm.solesEquivalentes+pf.solesEquivalentes);
+    acumOblig+=oblig; acumIng+=ing.solesEquivalentes;
+    return {mes:f.mes, tarjetas:t, deudasMayores:dm, pagosFrecuentes:pf, totalObligacionesDelMes:oblig, ingresosEsperados:ing, saldoProyectadoAlFinDelMes:asR2(liquidezHoySolesEq+acumIng-acumOblig)};
+  });
+  const totalObl=asR2(out.reduce((s,f)=>s+f.totalObligacionesDelMes,0));
+  const totalIng=asR2(out.reduce((s,f)=>s+f.ingresosEsperados.solesEquivalentes,0));
+  return {
+    hoy:todayLocalISO(), meses:out, liquidezHoySolesEq:asR2(liquidezHoySolesEq),
+    totales:{obligacionesEnElPeriodo:totalObl, ingresosEsperadosEnElPeriodo:totalIng},
+    estimados,
+  };
+}
+function asR2(n){ return Math.round((Number(n)||0)*100)/100; }
+
+// Estado de qué mes está expandido en la vista "Provisión de gastos" (solo
+// UI, no se guarda) — un Set de índices de mes, para poder tener más de uno
+// abierto a la vez.
+let provisionMesesAbiertos=new Set();
+function toggleProvisionMes(i){
+  if(provisionMesesAbiertos.has(i)) provisionMesesAbiertos.delete(i); else provisionMesesAbiertos.add(i);
+  const det=document.getElementById('provision-detalle-'+i), arrow=document.getElementById('provision-arrow-'+i);
+  if(det) det.style.display=provisionMesesAbiertos.has(i)?'block':'none';
+  if(arrow) arrow.textContent=provisionMesesAbiertos.has(i)?'▲':'▼';
+}
+function renderProvisionGastos(){
+  const sel=document.getElementById('provision-meses-sel');
+  const n=parseInt((sel&&sel.value)||'6',10);
+  const r=calcularProvisionGastos(n);
+  const verde=document.documentElement.getAttribute('data-theme')==='dark'?'#4ade80':'#16a34a';
+  const rojo=document.documentElement.getAttribute('data-theme')==='dark'?'#f87171':'#dc2626';
+  const fmtN=v=>Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const sVal=v=>'S/ '+M(fmtN(v));
+
+  document.getElementById('provision-liquidez-hoy').textContent=sVal(r.liquidezHoySolesEq);
+  document.getElementById('provision-liquidez-hoy').style.color=r.liquidezHoySolesEq>=0?'var(--accent)':'var(--red)';
+  document.getElementById('provision-ahorro-nota').textContent=state.cierreIncluyeAhorro?' + ahorro total':'';
+
+  // ── Resumen del periodo ──
+  const saldoFinal=r.meses.length?r.meses[r.meses.length-1].saldoProyectadoAlFinDelMes:r.liquidezHoySolesEq;
+  const _chip=(label,color,valor)=>`<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:10px 12px;flex:1 1 130px;min-width:130px">
+      <div style="font-size:10px;color:var(--text3);white-space:nowrap">${label}</div>
+      <div class="money" style="font-family:var(--mono);font-size:14px;font-weight:700;margin-top:4px;white-space:nowrap;color:${color}">${sVal(valor)}</div>
+    </div>`;
+  document.getElementById('provision-resumen-chips').innerHTML=
+    _chip('➖ Obligaciones del periodo', rojo, r.totales.obligacionesEnElPeriodo)
+    +_chip('➕ Ingresos esperados', verde, r.totales.ingresosEsperadosEnElPeriodo)
+    +_chip('🏁 Saldo al final del periodo', saldoFinal>=0?verde:rojo, saldoFinal);
+  document.getElementById('provision-estimados-nota').textContent=r.estimados.length
+    ? 'ℹ️ De monto variable (se usa el último monto real registrado, o el promedio si nunca se registró): '+r.estimados.join(', ')+'.'
+    : '';
+
+  // ── Alerta: primer mes que se proyecta en negativo ──
+  const alertaEl=document.getElementById('provision-alerta');
+  const primerNegativo=r.meses.find(f=>f.saldoProyectadoAlFinDelMes<0);
+  if(primerNegativo){
+    const [ny,nm]=primerNegativo.mes.split('-').map(Number);
+    alertaEl.innerHTML=`<div class="card" style="padding:16px;border:1px solid var(--red);background:rgba(220,38,38,.08)">
+      <div style="font-weight:700;color:var(--red);font-size:13px">⚠️ Según esta proyección, en ${tcMesesLong()[nm-1]} ${ny} te quedarías con saldo negativo</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px">Proyectado: <b style="color:var(--red)">${sVal(primerNegativo.saldoProyectadoAlFinDelMes)}</b>. Revisa el detalle de ese mes abajo para ver qué lo explica.</div>
+    </div>`;
+  } else alertaEl.innerHTML='';
+
+  // ── Lista mes por mes ──
+  const _catChip=(ic,label,color,valor)=>valor>0?`<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:5px 9px;font-size:11px;white-space:nowrap"><span>${ic}</span><span style="color:var(--text3)">${label}</span><span class="money" style="font-weight:700;color:${color}">${sVal(valor)}</span></span>`:'';
+  document.getElementById('provision-meses-lista').innerHTML=r.meses.map((f,i)=>{
+    const [y,m]=f.mes.split('-').map(Number);
+    const esMesActual=i===0;
+    const neg=f.saldoProyectadoAlFinDelMes<0;
+    const todosDetalle=[
+      ...f.pagosFrecuentes.detalle.map(d=>({ic:'🔁',nombre:d.concepto,pen:d.soles,usd:d.dolares})),
+      ...f.tarjetas.detalle.map(d=>({ic:'💳',nombre:d.concepto,pen:d.soles,usd:d.dolares})),
+      ...f.deudasMayores.detalle.map(d=>({ic:'🏛️',nombre:d.concepto,pen:d.soles,usd:d.dolares})),
+    ];
+    const detalleHtml=todosDetalle.length
+      ? todosDetalle.map(d=>`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);padding:4px 0"><span>${d.ic} ${escapeHtml(d.nombre)}</span><span class="money" style="color:var(--red);font-weight:600">− ${d.pen>0?sVal(d.pen):'$ '+M(fmtN(d.usd))}</span></div>`).join('')
+      : '<div style="font-size:12px;color:var(--text3)">Sin obligaciones pendientes este mes.</div>';
+    const ingresosHtml=f.ingresosEsperados.detalle.length
+      ? f.ingresosEsperados.detalle.map(d=>`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);padding:4px 0"><span>💰 ${escapeHtml(d.concepto)}</span><span class="money" style="color:var(--green);font-weight:600">+ ${d.soles>0?sVal(d.soles):'$ '+M(fmtN(d.dolares))}</span></div>`).join('')
+      : '';
+    return `<div class="card" style="padding:16px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer" onclick="toggleProvisionMes(${i})">
+        <div>
+          <div style="font-weight:700;font-size:13px">${tcMesesLong()[m-1]} ${y}${esMesActual?' <span style="font-weight:400;color:var(--text3);font-size:11px">(este mes)</span>':''}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Obligaciones: <b style="color:var(--red)">${sVal(f.totalObligacionesDelMes)}</b>${f.ingresosEsperados.solesEquivalentes>0?' · Ingresos: <b style="color:var(--green)">'+sVal(f.ingresosEsperados.solesEquivalentes)+'</b>':''}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="money" style="font-family:var(--mono);font-size:15px;font-weight:700;color:${neg?'var(--red)':'var(--accent)'}">${sVal(f.saldoProyectadoAlFinDelMes)}</div>
+          <div style="font-size:10px;color:var(--text3)">saldo proyectado <span id="provision-arrow-${i}">${provisionMesesAbiertos.has(i)?'▲':'▼'}</span></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        ${_catChip('🔁','Frecuentes','var(--red)',f.pagosFrecuentes.solesEquivalentes)}
+        ${_catChip('💳','Tarjetas','var(--red)',f.tarjetas.solesEquivalentes)}
+        ${_catChip('🏛️','Deudas','var(--red)',f.deudasMayores.solesEquivalentes)}
+        ${_catChip('💰','Ingresos','var(--green)',f.ingresosEsperados.solesEquivalentes)}
+      </div>
+      <div id="provision-detalle-${i}" style="display:${provisionMesesAbiertos.has(i)?'block':'none'};margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        ${detalleHtml}
+        ${ingresosHtml}
+      </div>
+    </div>`;
+  }).join('');
 }
 
 // ── RENDER MAIN ───────────────────────────────────────
