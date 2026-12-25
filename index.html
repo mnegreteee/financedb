@@ -5382,9 +5382,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.21';
-const APP_VERSION_DATE = '24/12/26 - 09:04'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✨ Al registrar un ingreso o gasto, si el monto calza con una deuda personal pendiente, se pregunta si es su pago/cobro y la marca pagada al confirmar.';
+const APP_VERSION = 'v2.93.22';
+const APP_VERSION_DATE = '25/12/26 - 18:35'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✨ Pagos frecuentes: ahora puedes programar un cambio de monto fijo a futuro (ej. un seguro que avisa el nuevo precio con meses de anticipación) sin tener que acordarte de editarlo el día que corresponde.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -8898,7 +8898,7 @@ function gsPagosConocidos(y,m,diaHoy){
     if(pf.metodoPago==='cuenta'&&esCuentaDeAhorro(pf.destino)) return;
     let monto;
     if(pf.tipoMonto==='base_descuentos') monto=Math.max(0,(pf.montoFijo||0)-(pf.descuentosPendientes||[]).reduce((s,d)=>s+d.monto,0));
-    else { const u=ultimoMontoRegistradoPF(pf,y,m); monto=u!==null?u:(pf.montoFijo||0); }
+    else monto=montoFijoProyectado(pf,y,m);
     if(!(monto>0)) return;
     const dia=pf.diaPago?pfDiaLimite(pf.diaPago,D):D;
     out.push({nombre:pf.nombre,dia:Math.max(dia,diaHoy),pen:gsPen(monto,pf.currency||'PEN'),cur:pf.currency||'PEN',monto});
@@ -8987,7 +8987,7 @@ function gsRecomendado(dp){
     if(freq==='mensual'){ if(!pfActivoEnMes(pf,y,m)) return; } else if(freq==='semestral'){ if(!(pf.meses||[]).includes(m+1)) return; } else return;
     hayPF=true;
     if(pf.pagosRegistrados&&pf.pagosRegistrados[mk]) return;
-    const u=ultimoMontoRegistradoPF(pf,y,m), monto=u!==null?u:(pf.montoFijo||0);
+    const monto=montoFijoProyectado(pf,y,m);
     // si ya registraste ese ingreso a mano este mes (mismo nombre o monto parecido), no se cuenta dos veces
     const nom=(pf.nombre||'').trim().toLowerCase(), mp=gsPen(monto,pf.currency||'PEN');
     const yaRec=getMovs(y,m).some(x=>x.type==='income'&&!esTransferenciaInterna(x)&&((nom&&(x.desc||'').toLowerCase().includes(nom))||(mp>0&&Math.abs(gsPen(x.amount,x.currency||'PEN')-mp)<=mp*0.05)));
@@ -10039,8 +10039,7 @@ function tarifaPorHoraPEN_(){
   const hoy=new Date();
   let totalPen=0, huboAlguno=false;
   for(const pf of pfs){
-    const u=ultimoMontoRegistradoPF(pf,hoy.getFullYear(),hoy.getMonth());
-    const monto=u!==null?u:(pf.montoFijo||0);
+    const monto=montoFijoProyectado(pf,hoy.getFullYear(),hoy.getMonth());
     if(monto>0){ totalPen+=gsPen(monto,pf.currency||'PEN'); huboAlguno=true; }
   }
   if(!huboAlguno) return null;
@@ -10925,7 +10924,7 @@ function calcularProyeccionCierre(){
       // ÚLTIMO monto real registrado (buscando hacia atrás si hace falta),
       // y solo si nunca se registró nada, se cae al monto fijo configurado.
       const ultimoReal=ultimoMontoRegistradoPF(pf,y,m);
-      monto=ultimoReal!==null?ultimoReal:(pf.montoFijo||0);
+      monto=montoFijoProyectado(pf,y,m);
       esEstimado=(ultimoReal===null);
       // Caso especial: Gratificación/CTS configurados como pago frecuente
       // semestral "variable" (sin monto fijo, porque el monto real depende
@@ -20903,7 +20902,7 @@ function buscarGlobal(query, filtroMes, filtroAnio){
     totalEncontrados:pfMatch.length,
     items:pfMatch.slice(0,30).map(pf=>({
       titulo:pf.nombre, subtitulo:pf.tipo==='ingreso'?'Ingreso frecuente':'Pago frecuente',
-      monto:pf.tipoMonto==='fijo'?pf.montoFijo:null, currency:pf.currency||'PEN',
+      monto:pf.tipoMonto==='fijo'?montoFijoVigente(pf,todayLocalISO()):null, currency:pf.currency||'PEN',
       accion:()=>{ showPage('deudas'); try{ openPagoFrecuenteModal(pf.id); }catch(e){} },
     })),
   });
@@ -25900,7 +25899,7 @@ function wxProximosPagos(){
       if(o.fecha<hoyIso||o.fecha>limIso||o.event.hecho) return;
       const mm=/^auto-pf-(.*)-\d{4}-\d{2}$/.exec(o.event.id||''); const pf=mm?(state.pagosFrecuentes||[]).find(x=>String(x.id)===mm[1]):null;
       let monto=null, cur=(pf&&pf.currency)||'PEN';
-      if(pf){ if(!pf.tipoMonto||pf.tipoMonto==='fijo') monto=Number(pf.montoFijo)||null; else { try{ monto=ultimoMontoRegistradoPF(pf,d.getFullYear(),d.getMonth()); }catch(e){} } }
+      if(pf){ if(!pf.tipoMonto||pf.tipoMonto==='fijo') monto=montoFijoVigente(pf,o.fecha)||null; else { try{ monto=ultimoMontoRegistradoPF(pf,d.getFullYear(),d.getMonth()); }catch(e){} } }
       lista.push({fecha:o.fecha,nombre:o.event.titulo,ing:o.event.tipo==='pf_ingreso',monto,cur});
     });
   });
@@ -26973,6 +26972,8 @@ function openPagoFrecuenteModal(id){
     document.querySelectorAll('.pf-mes-check').forEach(chk=>{ chk.checked=mesesSel.has(parseInt(chk.value,10)); });
     document.getElementById('pf-tipo-monto').value=pf.tipoMonto;
     document.getElementById('pf-monto').value=pf.montoFijo||'';
+    document.getElementById('pf-proximo-monto').value=pf.proximoMonto||'';
+    document.getElementById('pf-proximo-desde').value=pf.proximoMontoDesde||'';
     document.getElementById('pf-currency').value=pf.currency||'PEN';
     document.getElementById('pf-metodo').value=pf.metodoPago;
     if(pf.metodoPago==='cuenta'){ poblarPFCuentas(pf.destino); document.getElementById('pf-cuenta').value=pf.destino; }
@@ -26998,6 +26999,8 @@ function openPagoFrecuenteModal(id){
     document.querySelectorAll('.pf-mes-check').forEach(chk=>{ chk.checked=false; });
     document.getElementById('pf-tipo-monto').value='fijo';
     document.getElementById('pf-monto').value='';
+    document.getElementById('pf-proximo-monto').value='';
+    document.getElementById('pf-proximo-desde').value='';
     document.getElementById('pf-currency').value='PEN';
     poblarPFCuentas();
     document.getElementById('pf-metodo').value='cuenta';
@@ -27045,6 +27048,10 @@ function onPFTipoMontoChange(){
   const tipo=document.getElementById('pf-tipo-monto').value;
   document.getElementById('pf-monto-wrap').style.display=tipo==='variable'?'none':'block';
   document.getElementById('pf-monto-label').textContent=tipo==='base_descuentos'?'Monto base':'Monto fijo';
+  // El monto programado a futuro solo tiene sentido para "fijo" — variable ya
+  // te pregunta el monto cada mes, y "base con descuentos" no tiene un monto
+  // único que programar.
+  document.getElementById('pf-proximo-wrap').style.display=tipo==='fijo'?'grid':'none';
 }
 function onPFFrecuenciaChange(){
   const val=document.getElementById('pf-frecuencia').value;
@@ -27127,6 +27134,11 @@ function savePagoFrecuente(){
   const meses=Array.from(document.querySelectorAll('.pf-mes-check:checked')).map(chk=>parseInt(chk.value,10)).sort((a,b)=>a-b);
   const tipoMonto=document.getElementById('pf-tipo-monto').value;
   const montoFijo=parseFloat(document.getElementById('pf-monto').value)||0;
+  // Monto programado a futuro (opcional, solo para "fijo") — ver montoFijoVigente.
+  const proximoMontoRaw=parseFloat(document.getElementById('pf-proximo-monto').value);
+  const proximoMontoDesdeRaw=document.getElementById('pf-proximo-desde').value||'';
+  const proximoMonto=(tipoMonto==='fijo'&&proximoMontoRaw>0)?proximoMontoRaw:null;
+  const proximoMontoDesde=(tipoMonto==='fijo'&&proximoMontoDesdeRaw)?proximoMontoDesdeRaw:null;
   const currency=document.getElementById('pf-currency').value;
   const metodoPago=tipo==='ingreso'?'cuenta':document.getElementById('pf-metodo').value;
   const destino=metodoPago==='cuenta'?document.getElementById('pf-cuenta').value:document.getElementById('pf-tarjeta').value;
@@ -27139,6 +27151,7 @@ function savePagoFrecuente(){
   if(frecuencia==='semestral' && !meses.length){alert('Selecciona al menos un mes en el que aplica.');return;}
   if(duracionMeses && !mesInicio){alert('Si le pones una duración en meses, primero define el mes de inicio (para saber desde cuándo contar).');return;}
   if((tipoMonto==='fijo'||tipoMonto==='base_descuentos') && montoFijo<=0){alert('Ingresa el monto '+(tipoMonto==='base_descuentos'?'base':'fijo')+'.');return;}
+  if((proximoMontoRaw>0)!==!!proximoMontoDesdeRaw && tipoMonto==='fijo'){alert('Para programar un monto futuro, completa tanto el monto como la fecha desde cuándo aplica (o deja los dos vacíos).');return;}
   if(!destino){alert('Selecciona una cuenta'+(tipo==='gasto'?' o tarjeta':'')+'.');return;}
 
   if(!state.pagosFrecuentes) state.pagosFrecuentes=[];
@@ -27147,11 +27160,13 @@ function savePagoFrecuente(){
     if(pf){
       const antes={...pf}; delete antes.logo;
       Object.assign(pf,{nombre,tipo,frecuencia,mesInicio,duracionMeses,fechaAnual,meses,tipoMonto,montoFijo,currency,metodoPago,destino,categoria,diaPago,textoCorreo});
+      if(proximoMonto&&proximoMontoDesde){ pf.proximoMonto=proximoMonto; pf.proximoMontoDesde=proximoMontoDesde; } else { delete pf.proximoMonto; delete pf.proximoMontoDesde; }
       if(imgSegura(pfLogoTmp)) pf.logo=pfLogoTmp; else delete pf.logo;
       logActividad('pago_frecuente_editado', `Pago frecuente editado: ${nombre}`, {pfId:pf.id, snapshotAntes:antes});
     }
   } else {
     const nuevoPF={id:'pf-'+Date.now(), nombre, tipo, frecuencia, mesInicio, duracionMeses, fechaAnual, meses, tipoMonto, montoFijo, currency, metodoPago, destino, categoria, diaPago, textoCorreo, pagosRegistrados:{}, descuentosPendientes:[]};
+    if(proximoMonto&&proximoMontoDesde) Object.assign(nuevoPF,{proximoMonto,proximoMontoDesde});
     if(imgSegura(pfLogoTmp)) nuevoPF.logo=pfLogoTmp;
     state.pagosFrecuentes.push(nuevoPF);
     if(_pfVincularDM){ const dmv=(state.deudasMayores||[]).find(x=>x.id===_pfVincularDM); if(dmv){ dmv.pfId=nuevoPF.id; const mkAct=mesActualKey(); if(!nuevoPF.pagosRegistrados) nuevoPF.pagosRegistrados={}; (dmv.cuotas||[]).filter(c=>c.pagado).forEach(c=>{ if(dmMesPFDeCuota(nuevoPF,c)===mkAct && !nuevoPF.pagosRegistrados[mkAct]) nuevoPF.pagosRegistrados[mkAct]={monto:Number(c.monto)||0,fecha:c.fecha||todayISO(),viaDM:true}; }); } _pfVincularDM=null; }
@@ -27404,7 +27419,8 @@ function renderPagosFrecuentes(){
     const pendientes=pf.descuentosPendientes||[];
     const totalPendiente=pendientes.reduce((s,d)=>s+d.monto,0);
     let montoLabel;
-    if(pf.tipoMonto==='fijo') montoLabel='<span class="money">'+sym+' '+M(numFmtSigned(pf.montoFijo,2))+'</span>';
+    if(pf.tipoMonto==='fijo') montoLabel='<span class="money">'+sym+' '+M(numFmtSigned(pf.montoFijo,2))+'</span>'
+      +(pf.proximoMonto>0&&pf.proximoMontoDesde?' <span style="font-size:10px;color:var(--text3);white-space:nowrap" title="Se actualiza solo cuando llegue la fecha">📅 '+sym+' '+M(numFmtSigned(pf.proximoMonto,2))+' desde '+tcMesesLong()[parseInt(pf.proximoMontoDesde.slice(5,7),10)-1].slice(0,3).toLowerCase()+' '+pf.proximoMontoDesde.slice(0,4)+'</span>':'');
     else if(esBaseDesc) montoLabel='<span class="money">Base '+sym+' '+M(numFmtSigned(pf.montoFijo,2))+(pendientes.length?' − '+sym+' '+M(numFmtSigned(totalPendiente,2))+' acumulado = '+sym+' '+M(numFmtSigned(Math.max(0,pf.montoFijo-totalPendiente),2)):' (sin descuentos todavía)')+'</span>';
     else montoLabel='Variable';
     let destinoLabel;
@@ -27608,7 +27624,7 @@ function renderPFResumenCards(){
     // confirmado. Solo si NUNCA se registró nada real (sin historial) se
     // queda sin aportar número, igual que antes.
     let montoNum=null, esEstimado=false;
-    if(pf.tipoMonto==='fijo') montoNum=Number(pf.montoFijo)||0;
+    if(pf.tipoMonto==='fijo') montoNum=montoFijoVigente(pf,todayLocalISO());
     else if(pf.tipoMonto==='base_descuentos'){
       const pend=(pf.descuentosPendientes||[]).reduce((s,d)=>s+d.monto,0);
       montoNum=Math.max(0,(Number(pf.montoFijo)||0)-pend);
@@ -27734,7 +27750,7 @@ function registrarPagoFrecuente(id){
     document.getElementById('pf-desc-monto').value='';
     renderPFDescuentosList();
   } else {
-    document.getElementById('pf-registrar-monto').value=pf.tipoMonto==='fijo' ? pf.montoFijo : '';
+    document.getElementById('pf-registrar-monto').value=pf.tipoMonto==='fijo' ? montoFijoVigente(pf,todayLocalISO()) : '';
   }
   if(esAnual){
     const proximaFecha=getPFProximaFechaAnual(pf);
@@ -27931,6 +27947,13 @@ function ejecutarPagoFrecuente(pf, monto, targetY, targetM, detalle, fechaManual
   }
   if(!pf.pagosRegistrados) pf.pagosRegistrados={};
   pf.pagosRegistrados[mk]=detalle ? {monto, fecha:hoy, montoBase:detalle.montoBase, deducciones:detalle.deducciones} : {monto, fecha:hoy};
+  // 💰📅 Monto programado: si ya se llegó a la fecha desde la que aplica el
+  // nuevo monto (ver montoFijoVigente), se "promueve" ahora que de verdad se
+  // registró un pago en o después de esa fecha — así el campo programado no
+  // queda colgado para siempre una vez que ya entró en vigencia.
+  if(pf.tipoMonto==='fijo' && pf.proximoMonto>0 && pf.proximoMontoDesde && hoy>=pf.proximoMontoDesde){
+    pf.montoFijo=pf.proximoMonto; delete pf.proximoMonto; delete pf.proximoMontoDesde;
+  }
   // Ya se "cerró" el mes con estos descuentos — se limpia lo acumulado para
   // que el próximo mes empiece de cero. Si sobró descuento (superó la base),
   // ese sobrante queda precargado como el primer descuento del próximo mes
@@ -35617,6 +35640,38 @@ function _leerCatPendiente(id){
   return v==='__none__' ? undefined : v;
 }
 
+// 💰📅 Monto fijo "vigente" a una fecha — pedido 25/12/2026: cuando ya sabes
+// que un pago frecuente FIJO va a cambiar de precio en el futuro (ej. un
+// seguro que avisa el nuevo precio en oct/nov para el año siguiente), se
+// puede programar con proximoMonto/proximoMontoDesde (ver modal de Pagos
+// Frecuentes) SIN tocar montoFijo todavía. Esta función resuelve, para
+// cualquier fecha dada, cuál es el monto que de verdad corresponde: si ya
+// se llegó o pasó proximoMontoDesde, es proximoMonto; si no, sigue siendo
+// montoFijo de toda la vida. Se usa tanto para el match de un aviso del
+// banco (pfEvaluarPendienteApp, abajo) como para la proyección. Una vez que
+// se REGISTRA un pago con fecha >= proximoMontoDesde, ejecutarPagoFrecuente
+// "promueve" el monto (monto Fijo = proximoMonto) y limpia estos 2 campos
+// — así no queda un cambio programado colgado para siempre una vez que ya
+// entró en vigencia.
+function montoFijoVigente(pf, fechaISO){
+  if(pf && pf.proximoMonto>0 && pf.proximoMontoDesde && String(fechaISO||'')>=String(pf.proximoMontoDesde)) return Number(pf.proximoMonto);
+  return Number(pf&&pf.montoFijo)||0;
+}
+// Igual que montoFijoVigente, pero para PROYECTAR cuánto va a costar un
+// pago/ingreso frecuente FIJO en un mes (y,m) que todavía no se registra:
+// si para ese mes ya aplica un monto programado, se usa ese (sin importar
+// qué se pagó el mes pasado); si no, se prefiere el último monto REAL
+// registrado (más confiable que montoFijo si quedó desactualizado), y si
+// tampoco hay historial, se cae a montoFijo tal cual — mismo criterio que
+// ya usaban estos cálculos antes de que existiera el monto programado.
+function montoFijoProyectado(pf, y, m){
+  if(pf && pf.tipoMonto==='fijo' && pf.proximoMonto>0 && pf.proximoMontoDesde){
+    const mk=y+'-'+String(m+1).padStart(2,'0');
+    if(mk>=pf.proximoMontoDesde.slice(0,7)) return Number(pf.proximoMonto);
+  }
+  const u=ultimoMontoRegistradoPF(pf,y,m);
+  return u!==null?u:(Number(pf&&pf.montoFijo)||0);
+}
 // ── 💡 Pagos/ingresos frecuentes vs. avisos del banco (Aprobaciones) ──
 // Mismas reglas que el bot (autoRegistrarPagoFrecuenteDesdeCorreo_): FIJO = mismo monto (y el "Texto del correo" si lo tiene);
 // VARIABLE = el "Texto del correo" aparece en la descripción. `motivo` = qué impide reconocerlo/registrarlo solo;
@@ -35636,7 +35691,8 @@ function pfEvaluarPendienteApp(p, destinoElegido){
   return (state.pagosFrecuentes||[]).filter(pf=>(pf.tipo==='ingreso')===esIngreso).map(pf=>{
     const palabras=String(pf.textoCorreo||'').split(/[,;\n]/).map(_normTexto).filter(w=>w.length>=3);
     const textoCalza=palabras.some(w=>descNorm.includes(w));
-    const montoIgual=pf.tipoMonto==='fijo'&&Math.round(Number(pf.montoFijo)*100)===Math.round(monto*100);
+    const montoFijoVig=montoFijoVigente(pf,p.fecha);
+    const montoIgual=pf.tipoMonto==='fijo'&&Math.round(montoFijoVig*100)===Math.round(monto*100);
     const relevante=pf.tipoMonto==='fijo'?(palabras.length?textoCalza:montoIgual):(palabras.length>0&&textoCalza);
     const out={pf,mk,relevante,motivo:null,bloqueo:false};
     if(!relevante) return out;
@@ -35646,7 +35702,7 @@ function pfEvaluarPendienteApp(p, destinoElegido){
     if(pf.tipoMonto!=='fijo'&&pf.tipoMonto!=='variable') return fail('es "base con descuentos" (regístralo desde Pagos frecuentes para aplicar los descuentos)',true);
     if(!pfActivoEnMes(pf,y,mo-1)) return fail('no le corresponde '+mk+' (fuera de su duración)',true);
     if(pf.pagosRegistrados&&pf.pagosRegistrados[mk]) return fail('ya figura como pagado en '+mk,true);
-    if(pf.tipoMonto==='fijo'&&!montoIgual) return fail('su monto fijo es '+sym+' '+numFmt(pf.montoFijo)+' y el aviso trae '+sym+' '+numFmt(monto));
+    if(pf.tipoMonto==='fijo'&&!montoIgual) return fail('su monto fijo es '+sym+' '+numFmt(montoFijoVig)+' y el aviso trae '+sym+' '+numFmt(monto));
     if(!pf.destino) return fail('no tiene cuenta o tarjeta configurada',true);
     const porTarjeta=!esIngreso&&pf.metodoPago!=='cuenta';
     const porTexto=palabras.length>0&&textoCalza;
@@ -42040,6 +42096,10 @@ if(state.projGoals){
       <div class="field"><label>Moneda</label>
         <select id="pf-currency" onchange="poblarPFCuentas()"><option value="PEN">Soles (S/)</option><option value="USD">Dólares ($)</option></select>
       </div>
+    </div>
+    <div class="field-row" id="pf-proximo-wrap" style="display:none">
+      <div class="field"><label>Próximo monto programado <span style="font-size:10px;color:var(--text3)">(opcional — si ya sabes que va a subir/bajar, ej. un seguro que avisa el nuevo precio con meses de anticipación)</span></label><input id="pf-proximo-monto" type="number" step="0.01" placeholder="0.00"></div>
+      <div class="field"><label>Vigente desde</label><input id="pf-proximo-desde" type="date"></div>
     </div>
     <div class="field" id="pf-metodo-wrap"><label>Método de pago</label>
       <select id="pf-metodo" onchange="onPFMetodoChange()">
