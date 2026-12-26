@@ -3002,6 +3002,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="field" style="max-width:260px">
       <label>Periodo a proyectar</label>
       <select id="provision-periodo-sel" onchange="renderProvisionGastos()">
+        <optgroup label="Automático">
+          <option value="alcance">🔮 Hasta donde alcance tu liquidez</option>
+        </optgroup>
         <optgroup label="Cantidad de meses desde hoy">
           <option value="m3">Próximos 3 meses</option>
           <option value="m6" selected>Próximos 6 meses</option>
@@ -11069,6 +11072,24 @@ function calcularProyeccionCierre(){
 // se devuelve para mostrar — mesesCalcular (todo) vs. mesesMostrar (subset).
 function calcularProvisionGastos(opts){
   opts=opts||{};
+  // ── "Hasta donde alcance": el periodo se autoajusta al número de meses que
+  // dice "Esa liquidez te alcanza para N meses" más abajo, en vez de uno fijo
+  // elegido a mano — así se puede VER mes por mes esos N meses (incluido el
+  // que se proyecta en negativo, si lo hay) en vez de solo leer el número
+  // suelto. Paso 1: una ventana de referencia (12 meses) para estimar el
+  // promedio mensual real de obligaciones, con los MISMOS filtros (sin
+  // reposición, los 4 checkboxes de Liquidez hoy) que ya estén puestos en
+  // pantalla — calcularProvisionGastos los lee directo de `state`, así que no
+  // hace falta pasárselos de nuevo. Paso 2: se recalcula mostrando esos N
+  // meses completos (sin el tope de 24 que sí aplica al selector manual: acá
+  // el número lo decide la propia liquidez, no una elección arbitraria).
+  if(opts.modo==='alcance'){
+    const ref=calcularProvisionGastos({modo:'meses',nMeses:12});
+    const n=ref.mesesAutonomia===null ? 12 : Math.max(1,Math.min(60,Math.ceil(ref.mesesAutonomia)));
+    const r=calcularProvisionGastos({modo:'meses',nMeses:n,_sinTope:true});
+    r.modoAlcance=true;
+    return r;
+  }
   const hoy=new Date();
   const mk0=tcMonthKey(hoy.getFullYear(),hoy.getMonth());
   const TOPE_INTERNO=60; // tope de seguridad (5 años) para el tramo que sí se calcula aunque no se muestre
@@ -11080,7 +11101,7 @@ function calcularProvisionGastos(opts){
     if(finMk>=mk0){ let mk=mk0; while(mk<=finMk && mesesCalcular.length<TOPE_INTERNO){ mesesCalcular.push(mk); mk=tcMkAddMonths(mk,1); } }
     mesesMostrar=mesesCalcular.filter(mk=>mk.slice(0,4)===String(anio));
   } else {
-    const nMeses=Math.min(24,Math.max(1,parseInt(opts.nMeses,10)||6));
+    const nMeses=opts._sinTope ? Math.max(1,Math.min(TOPE_INTERNO,parseInt(opts.nMeses,10)||6)) : Math.min(24,Math.max(1,parseInt(opts.nMeses,10)||6));
     mesesCalcular=[]; for(let i=0;i<nMeses;i++) mesesCalcular.push(tcMkAddMonths(mk0,i));
     mesesMostrar=mesesCalcular;
   }
@@ -11235,7 +11256,7 @@ function renderProvisionGastos(){
     anioGroup.dataset.poblado='1';
   }
   const val=(sel&&sel.value)||'m6';
-  const opts=val[0]==='y' ? {modo:'anio', anio:parseInt(val.slice(1),10)} : {modo:'meses', nMeses:parseInt(val.slice(1),10)};
+  const opts=val==='alcance' ? {modo:'alcance'} : (val[0]==='y' ? {modo:'anio', anio:parseInt(val.slice(1),10)} : {modo:'meses', nMeses:parseInt(val.slice(1),10)});
   const r=calcularProvisionGastos(opts);
   const verde=document.documentElement.getAttribute('data-theme')==='dark'?'#4ade80':'#16a34a';
   const rojo=document.documentElement.getAttribute('data-theme')==='dark'?'#f87171':'#dc2626';
