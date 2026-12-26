@@ -3011,12 +3011,16 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <optgroup label="Año calendario completo" id="provision-anios-optgroup"></optgroup>
       </select>
     </div>
+    <div style="margin-top:12px">
+      <button type="button" class="dash-patrimonio-repo-btn" id="provision-excluir-repo-chk-btn" title="No contar ni como gasto ni como ingreso las cuotas 👤 que otra persona te repone — no es plata tuya de verdad" onclick="toggleProvisionExcluirRepo()">👤 Sin reposición <input type="checkbox" id="provision-excluir-repo-chk" style="display:none"></button>
+    </div>
   </div>
 
   <div class="card" style="padding:20px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">💧 Liquidez hoy</div></div>
     <div class="money" id="provision-liquidez-hoy" style="font-family:var(--mono);font-size:30px;font-weight:700;color:var(--accent)">S/ 0.00</div>
     <div style="font-size:11px;color:var(--text3);margin-top:4px" id="provision-liquidez-desc"></div>
+    <div style="font-size:12px;color:var(--text2);margin-top:8px;background:var(--bg3);border-radius:10px;padding:8px 10px" id="provision-meses-autonomia"></div>
     <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px">
       <div style="display:flex;flex-direction:column;gap:6px">
         <div style="font-size:11px;font-weight:700;color:var(--text2)">Soles</div>
@@ -5434,9 +5438,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.27';
-const APP_VERSION_DATE = '25/12/26 - 20:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔮 Provisión de gastos: Liquidez hoy ahora tiene 4 checkboxes independientes — disponible y ahorro, por separado para soles y para dólares.';
+const APP_VERSION = 'v2.93.28';
+const APP_VERSION_DATE = '25/12/26 - 20:15'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔮 Provisión de gastos: nuevo toggle 👤 Sin reposición (excluye cuotas que otra persona te repone) y una nueva sección que te dice para cuántos meses te alcanza tu liquidez de hoy.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -11091,12 +11095,20 @@ function calcularProvisionGastos(opts){
   };
   const idx=mk=>{ if(mk<mk0) return -1; return mesesCalcular.indexOf(mk); };
 
+  // ── "👤 Sin reposición": excluir del todo (ni gasto ni ingreso) las cuotas
+  // de tarjeta que otra persona te repone — mismo criterio que ya usa el
+  // Patrimonio Neto (tcGlobalMovEsRepo / cuotasRepoDe). Apagado por defecto,
+  // el comportamiento de siempre, para que a nadie le cambie el número sin
+  // decidirlo.
+  const excluirRepo = !!state.provisionExcluirRepo;
+
   // ── Tarjetas: consumos ya facturados (por mes de pago) aún no pagados ──
   (state.tarjetas||[]).forEach(t=>{
     Object.entries(t.movs||{}).forEach(([mk,arr])=>{
       const i=idx(mk); if(i<0) return;
       (arr||[]).forEach(mv=>{
         if(mv.pagado) return;
+        if(excluirRepo && tcGlobalMovEsRepo(mv)) return;
         add(filas[i].tarjetas, `${t.banco||''}${t.cat?' '+t.cat:''}`.trim()||'Tarjeta', Number(mv.monto)||0, mv.currency||t.currency||'PEN');
       });
     });
@@ -11121,6 +11133,11 @@ function calcularProvisionGastos(opts){
   (state.pagosFrecuentes||[]).forEach(pf=>{
     if(!pf||pf.oculto) return;
     if(pf.tipo!=='ingreso' && pfsLigados.has(pf.id)) return; // ya cuenta como cuota de su deuda mayor
+    // Si "Sin reposición" está activo, el Ingreso que representa la
+    // devolución de esas cuotas tampoco cuenta — ya que su gasto (la cuota
+    // en sí) tampoco se está contando arriba. Si no se excluyera también
+    // este ingreso, se vería como una ganancia neta que en realidad no existe.
+    if(excluirRepo && pf.tipo==='ingreso' && cuotasRepoDePF(pf.id)) return;
     if(pf.metodoPago==='cuenta' && esCuentaDeAhorro(pf.destino)) return;
     const freq=pf.frecuencia||'mensual';
     mesesCalcular.forEach((mk,i)=>{
@@ -11181,9 +11198,16 @@ function calcularProvisionGastos(opts){
   }).filter(Boolean);
   const totalObl=asR2(out.reduce((s,f)=>s+f.totalObligacionesDelMes,0));
   const totalIng=asR2(out.reduce((s,f)=>s+f.ingresosEsperados.solesEquivalentes,0));
+  // ── "¿Para cuántos meses me alcanza?" — Liquidez hoy ÷ promedio mensual de
+  // obligaciones del periodo que se está mostrando (se recalcula si el
+  // usuario cambia el periodo o los toggles de arriba). null = no hay con
+  // qué calcular un promedio (0 meses mostrados o 0 de obligaciones, ej. si
+  // no tienes ningún gasto registrado en el periodo elegido).
+  const promedioMensualObl = out.length ? totalObl/out.length : 0;
+  const mesesAutonomia = promedioMensualObl>0 ? asR2(Math.max(0,liquidezHoySolesEq)/promedioMensualObl) : null;
   return {
     hoy:todayLocalISO(), mesActual:mk0, meses:out, liquidezHoySolesEq:asR2(liquidezHoySolesEq),
-    incluirDispPEN, incluirAhorroPEN, incluirDispUSD, incluirAhorroUSD,
+    incluirDispPEN, incluirAhorroPEN, incluirDispUSD, incluirAhorroUSD, excluirRepo, mesesAutonomia,
     totales:{obligacionesEnElPeriodo:totalObl, ingresosEsperadosEnElPeriodo:totalIng},
     estimados,
   };
@@ -11239,6 +11263,23 @@ function renderProvisionGastos(){
   _syncChk('provision-incluir-ahorro-pen-chk', r.incluirAhorroPEN);
   _syncChk('provision-incluir-disp-usd-chk', r.incluirDispUSD);
   _syncChk('provision-incluir-ahorro-usd-chk', r.incluirAhorroUSD);
+
+  // ── "¿Para cuántos meses me alcanza?" — al costado de Liquidez hoy ──
+  const autoEl=document.getElementById('provision-meses-autonomia');
+  if(autoEl){
+    if(r.liquidezHoySolesEq<=0){
+      autoEl.innerHTML='⚠️ Tu liquidez de hoy ya está en <b style="color:var(--red)">S/ 0 o negativa</b> — no hay meses de autonomía.';
+    } else if(r.mesesAutonomia===null){
+      autoEl.innerHTML='🛟 No tienes obligaciones en este periodo, así que no se puede calcular un promedio de gasto mensual.';
+    } else {
+      const _numMeses=r.mesesAutonomia.toFixed(1).replace('.0','');
+      autoEl.innerHTML='🛟 Esa liquidez te alcanza para <b style="color:var(--accent)">'+_numMeses+(_numMeses==='1'?' mes':' meses')+'</b> de gastos, al ritmo promedio de este periodo.';
+    }
+  }
+  const chkRepo=document.getElementById('provision-excluir-repo-chk');
+  if(chkRepo) chkRepo.checked=r.excluirRepo;
+  const repoBtn=document.getElementById('provision-excluir-repo-chk-btn');
+  if(repoBtn) repoBtn.classList.toggle('active', r.excluirRepo);
 
   // ── Resumen del periodo ──
   const saldoFinal=r.meses.length?r.meses[r.meses.length-1].saldoProyectadoAlFinDelMes:r.liquidezHoySolesEq;
@@ -15947,6 +15988,15 @@ function setCierreIncluyeAhorro(checked){
 function setProvisionIncluirComponente(componente, moneda, checked){
   const clave='provisionIncluir'+(componente==='ahorro'?'Ahorro':'Disp')+moneda;
   state[clave]=!!checked;
+  renderProvisionGastos();
+  saveState();
+}
+// Toggle "👤 Sin reposición" de 🔮 Provisión de gastos: no contar ni como
+// gasto ni como ingreso las cuotas de tarjeta que otra persona te repone
+// (mismo criterio que ya usa el toggle homónimo de Patrimonio Neto —
+// tcGlobalMovEsRepo / cuotasRepoDe). Apagado por defecto.
+function toggleProvisionExcluirRepo(){
+  state.provisionExcluirRepo = !state.provisionExcluirRepo;
   renderProvisionGastos();
   saveState();
 }
