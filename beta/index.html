@@ -5441,9 +5441,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.31';
-const APP_VERSION_DATE = '26/12/26 - 13:25'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '✏️ El editor de "Personalizar Resumen" ahora ordena solo la lista: activos primero (agrupados por fila), inactivos al final.';
+const APP_VERSION = 'v2.93.32';
+const APP_VERSION_DATE = '26/12/26 - 14:21'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🛟 Fix: el widget "Meses que aguanta tu liquidez" ahora usa el mismo cálculo que "Hasta donde alcance tu liquidez" de Provisión de gastos, así que siempre muestran el mismo número.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -26874,17 +26874,22 @@ function renderNuevosWidgetsDashboard(){
   }
 
   // ── Meses que aguanta tu liquidez (sin contar ingresos) ──
-  // Mismo cálculo que "Esa liquidez te alcanza para N meses" de Provisión de
-  // gastos (liquidez / promedio mensual de obligaciones — NO resta ingresos
-  // esperados, a propósito: es "cuánto aguanto si dejara de entrar plata"),
-  // con los mismos filtros ya guardados (Sin reposición, los 4 checkboxes de
-  // Liquidez hoy). Usa una ventana de referencia fija de 12 meses, aparte de
-  // lo que esté seleccionado en el dropdown de Provisión de gastos — este
-  // widget del dashboard no depende de esa página.
+  // Usa el MISMO modo:'alcance' que la opción "Hasta donde alcance tu
+  // liquidez" del selector de periodo de Provisión de gastos (liquidez /
+  // promedio mensual de obligaciones, autoajustando la ventana de meses a
+  // examinar — NO resta ingresos esperados, a propósito: es "cuánto aguanto
+  // si dejara de entrar plata"), con los mismos filtros ya guardados (Sin
+  // reposición, los 4 checkboxes de Liquidez hoy). Antes este widget usaba
+  // su propia ventana fija de 12 meses en vez de modo:'alcance', y como el
+  // promedio mensual de obligaciones puede cambiar de una ventana a otra
+  // (p.ej. una deuda que termina de pagarse en el mes 13), el número no
+  // coincidía con el de esa pantalla — se reporta ese caso real: 16.6 acá
+  // vs 20.4 ahí. Llamando exactamente la misma función con los mismos
+  // argumentos quedan SIEMPRE iguales, por construcción.
   const mesesAutoEl=document.getElementById('kpi-meses-autonomia');
   if(mesesAutoEl){
     const subEl=document.getElementById('kpi-meses-autonomia-sub');
-    const prov=calcularProvisionGastos({modo:'meses', nMeses:12});
+    const prov=calcularProvisionGastos({modo:'alcance'});
     if(prov.liquidezHoySolesEq<=0){
       setValorToggleable(mesesAutoEl, '0 meses');
       mesesAutoEl.style.color='var(--red)';
@@ -26897,7 +26902,7 @@ function renderNuevosWidgetsDashboard(){
       const _n=prov.mesesAutonomia.toFixed(1).replace('.0','');
       setValorToggleable(mesesAutoEl, _n+(_n==='1'?' mes':' meses'));
       mesesAutoEl.style.color='var(--accent)';
-      if(subEl) subEl.textContent='sin contar ingresos, al ritmo del último año';
+      if(subEl) subEl.textContent='sin contar ingresos, al ritmo promedio proyectado';
     }
   }
 
@@ -38353,6 +38358,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.32",
+  "fecha": "26/12/26",
+  "cambios": [
+   "🛟 Fix: el widget de Dashboard \"Meses que aguanta tu liquidez\" calculaba con una ventana fija de 12 meses, distinta de la ventana autoajustada que usa \"Hasta donde alcance tu liquidez\" en Provisión de gastos — por eso a veces mostraban números distintos (ej. 16.6 vs 20.4 meses). Ahora el widget usa exactamente el mismo cálculo, así que siempre coinciden."
+  ]
+ },
  {
   "v": "v2.93.31",
   "fecha": "26/12/26",
