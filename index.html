@@ -5441,9 +5441,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.30';
-const APP_VERSION_DATE = '26/12/26 - 13:02'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🛟 Nuevo widget de Dashboard "Meses que aguanta tu liquidez" (sin contar ingresos) + nueva opción "Hasta donde alcance tu liquidez" en el periodo de Provisión de gastos.';
+const APP_VERSION = 'v2.93.31';
+const APP_VERSION_DATE = '26/12/26 - 13:25'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '✏️ El editor de "Personalizar Resumen" ahora ordena solo la lista: activos primero (agrupados por fila), inactivos al final.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -23848,6 +23848,23 @@ function cerrarEditorWidgets(){
   editorWidgetsTemp=null;
 }
 function renderEditorWidgetsList(){
+  // Reordena automáticamente para que la lista SIEMPRE refleje el mismo
+  // agrupamiento que ya usa el Dashboard real: activos primero (agrupados
+  // por fila, en el orden en que ya estaban), inactivos al final. Antes el
+  // array solo reflejaba el orden en que cada widget se había ido agregando
+  // a state.dashboardWidgets (ni por fila ni por activo/inactivo), así que
+  // la lista no se parecía en nada al resultado real ni se entendía de un
+  // vistazo qué widget iba dónde. Array.prototype.sort es estable, así que
+  // el orden relativo dentro de una misma fila (o entre inactivos) nunca se
+  // pierde — por eso basta con llamar esto en cada render, incluido tras
+  // arrastrar/mover con flechas/cambiar fila: el resultado del usuario queda
+  // tal cual lo dejó, solo se reagrupa visualmente.
+  editorWidgetsTemp.sort((a,b)=>{
+    const av=a.visible?1:0, bv=b.visible?1:0;
+    if(av!==bv) return bv-av; // activos primero
+    if(!a.visible) return 0; // entre inactivos no se reordena por fila (ese número ya no tiene significado mientras están apagados) — se respeta el orden que ya traían
+    return (a.row||1)-(b.row||1); // entre activos sí, por fila
+  });
   const el=document.getElementById('editor-widgets-list');
   const conteoFila={};
   editorWidgetsTemp.forEach(w=>{
@@ -23926,6 +23943,12 @@ function ewSetCols(val){
 function ewMover(idx, dir){
   const swapIdx=idx+dir;
   if(swapIdx<0||swapIdx>=editorWidgetsTemp.length) return;
+  const a=editorWidgetsTemp[idx], b=editorWidgetsTemp[swapIdx];
+  // Si la flecha cruza de una fila a otra, el que se mueve adopta la fila de
+  // su nuevo vecino — si no, el reordenado automático de arriba lo
+  // regresaría a su fila de origen y la flecha parecería no hacer nada.
+  // Dentro de la MISMA fila esto no cambia nada (ambas filas ya son iguales).
+  if((a.row||1)!==(b.row||1)) a.row=b.row||1;
   [editorWidgetsTemp[idx], editorWidgetsTemp[swapIdx]]=[editorWidgetsTemp[swapIdx], editorWidgetsTemp[idx]];
   renderEditorWidgetsList();
 }
@@ -23943,7 +23966,12 @@ function ewDrop(ev){
   const fromIdx=editorWidgetsTemp.findIndex(w=>w.id===ewDragId);
   const toIdx=editorWidgetsTemp.findIndex(w=>w.id===targetId);
   if(fromIdx===-1||toIdx===-1) return;
+  const targetRow=editorWidgetsTemp[toIdx].row||1;
   const [moved]=editorWidgetsTemp.splice(fromIdx,1);
+  // Igual que ewMover: si se suelta sobre un widget de otra fila, adopta esa
+  // fila — si no, el reordenado automático lo regresaría a su fila original
+  // y el arrastre parecería no hacer nada.
+  if((moved.row||1)!==targetRow) moved.row=targetRow;
   editorWidgetsTemp.splice(toIdx,0,moved);
   renderEditorWidgetsList();
 }
@@ -38325,6 +38353,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.31",
+  "fecha": "26/12/26",
+  "cambios": [
+   "✏️ Editor de \"Personalizar Resumen\" (Dashboard): la lista de widgets ahora se ordena automáticamente sola — los activos primero, agrupados por el número de fila que les pusiste, y los inactivos al final. Arrastrar o mover con flechas entre filas distintas ahora mueve el widget a esa fila de verdad, en vez de regresar a su lugar."
+  ]
+ },
  {
   "v": "v2.93.30",
   "fecha": "26/12/26",
