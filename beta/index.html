@@ -3017,9 +3017,17 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
     <div class="section-header"><div class="section-title">💧 Liquidez hoy</div></div>
     <div class="money" id="provision-liquidez-hoy" style="font-family:var(--mono);font-size:30px;font-weight:700;color:var(--accent)">S/ 0.00</div>
     <div style="font-size:11px;color:var(--text3);margin-top:4px" id="provision-liquidez-desc"></div>
-    <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-pen-chk" style="width:auto" onchange="setProvisionIncluirMoneda('PEN',this.checked)"> Incluir el disponible y ahorro en soles en "Liquidez hoy"</label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-usd-chk" style="width:auto" onchange="setProvisionIncluirMoneda('USD',this.checked)"> Incluir el disponible y ahorro en dólares en "Liquidez hoy"</label>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2)">Soles</div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-disp-pen-chk" style="width:auto" onchange="setProvisionIncluirComponente('disp','PEN',this.checked)"> Incluir disponible</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-ahorro-pen-chk" style="width:auto" onchange="setProvisionIncluirComponente('ahorro','PEN',this.checked)"> Incluir ahorro</label>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2)">Dólares</div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-disp-usd-chk" style="width:auto" onchange="setProvisionIncluirComponente('disp','USD',this.checked)"> Incluir disponible</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-ahorro-usd-chk" style="width:auto" onchange="setProvisionIncluirComponente('ahorro','USD',this.checked)"> Incluir ahorro</label>
+      </div>
     </div>
   </div>
 
@@ -5426,9 +5434,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.26';
-const APP_VERSION_DATE = '25/12/26 - 19:56'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔮 Provisión de gastos: los checkboxes de soles/dólares en Liquidez hoy ahora controlan si esa moneda cuenta del todo (disponible + ahorro), no solo el ahorro — si la desmarcas, esa moneda no suma nada.';
+const APP_VERSION = 'v2.93.27';
+const APP_VERSION_DATE = '25/12/26 - 20:00'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔮 Provisión de gastos: Liquidez hoy ahora tiene 4 checkboxes independientes — disponible y ahorro, por separado para soles y para dólares.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -11133,17 +11141,26 @@ function calcularProvisionGastos(opts){
     });
   });
 
-  // ── Punto de partida: "Disponible" + ahorro, por moneda — el usuario
-  // decide, por separado para soles y para dólares, si quiere que esa
-  // moneda cuente del todo en "Liquidez hoy" (disponible + ahorro juntos)
-  // o si prefiere dejarla totalmente afuera (ej. dólares que no piensa
-  // tocar). Por defecto, si nunca se tocó el control de una moneda, esa
-  // moneda SÍ cuenta (igual que antes de que existiera este control).
-  const incluyePEN = typeof state.provisionIncluirPEN==='boolean' ? state.provisionIncluirPEN : true;
-  const incluyeUSD = typeof state.provisionIncluirUSD==='boolean' ? state.provisionIncluirUSD : true;
+  // ── Punto de partida: "Disponible" y "Ahorro", CADA UNO con su propio
+  // checkbox, por moneda — 4 controles independientes en total (disponible
+  // soles, ahorro soles, disponible dólares, ahorro dólares). Por defecto,
+  // si nunca se tocó un control, ese componente SÍ cuenta (igual que antes
+  // de que existiera este nivel de detalle).
+  const incluirDispPEN = typeof state.provisionIncluirDispPEN==='boolean' ? state.provisionIncluirDispPEN : true;
+  const incluirAhorroPEN = typeof state.provisionIncluirAhorroPEN==='boolean' ? state.provisionIncluirAhorroPEN : true;
+  const incluirDispUSD = typeof state.provisionIncluirDispUSD==='boolean' ? state.provisionIncluirDispUSD : true;
+  const incluirAhorroUSD = typeof state.provisionIncluirAhorroUSD==='boolean' ? state.provisionIncluirAhorroUSD : true;
   const y0=hoy.getFullYear(), m0=hoy.getMonth();
-  const dispPen = incluyePEN ? (getDisponibleConAhorro(y0,m0,'PEN') ?? (sumaDisponibleDe(state.cuentas,'PEN')+sumaAhorroDe(state.cuentas,'PEN'))) : 0;
-  const dispUsd = incluyeUSD ? (getDisponibleConAhorro(y0,m0,'USD') ?? (sumaDisponibleDe(state.cuentas,'USD')+sumaAhorroDe(state.cuentas,'USD'))) : 0;
+  // Un solo saldo reconstruido (a hoy) para leer disponible y ahorro por
+  // separado, en vez de llamar dos veces a getDisponible/getDisponibleConAhorro
+  // (que internamente ya hacen esta misma reconstrucción cada una).
+  const saldoHoy = tieneDatosHasta(y0,m0) ? reconstructSaldoAt(y0,m0) : null;
+  const baseDispPen = saldoHoy ? sumaDisponibleDe(saldoHoy,'PEN') : sumaDisponibleDe(state.cuentas,'PEN');
+  const baseAhorroPen = saldoHoy ? sumaAhorroDe(saldoHoy,'PEN') : sumaAhorroDe(state.cuentas,'PEN');
+  const baseDispUsd = saldoHoy ? sumaDisponibleDe(saldoHoy,'USD') : sumaDisponibleDe(state.cuentas,'USD');
+  const baseAhorroUsd = saldoHoy ? sumaAhorroDe(saldoHoy,'USD') : sumaAhorroDe(state.cuentas,'USD');
+  const dispPen = (incluirDispPEN?baseDispPen:0) + (incluirAhorroPEN?baseAhorroPen:0);
+  const dispUsd = (incluirDispUSD?baseDispUsd:0) + (incluirAhorroUSD?baseAhorroUsd:0);
   const liquidezHoySolesEq=dispPen+dispUsd*rate;
 
   let acumOblig=0, acumIng=0;
@@ -11165,7 +11182,8 @@ function calcularProvisionGastos(opts){
   const totalObl=asR2(out.reduce((s,f)=>s+f.totalObligacionesDelMes,0));
   const totalIng=asR2(out.reduce((s,f)=>s+f.ingresosEsperados.solesEquivalentes,0));
   return {
-    hoy:todayLocalISO(), mesActual:mk0, meses:out, liquidezHoySolesEq:asR2(liquidezHoySolesEq), incluyePEN, incluyeUSD,
+    hoy:todayLocalISO(), mesActual:mk0, meses:out, liquidezHoySolesEq:asR2(liquidezHoySolesEq),
+    incluirDispPEN, incluirAhorroPEN, incluirDispUSD, incluirAhorroUSD,
     totales:{obligacionesEnElPeriodo:totalObl, ingresosEsperadosEnElPeriodo:totalIng},
     estimados,
   };
@@ -11202,16 +11220,25 @@ function renderProvisionGastos(){
 
   document.getElementById('provision-liquidez-hoy').textContent=sVal(r.liquidezHoySolesEq);
   document.getElementById('provision-liquidez-hoy').style.color=r.liquidezHoySolesEq>=0?'var(--accent)':'var(--red)';
+  const _descMoneda=(incluyeDisp,incluyeAhorro,etiqueta)=>{
+    if(incluyeDisp&&incluyeAhorro) return 'disponible + ahorro en '+etiqueta;
+    if(incluyeDisp) return 'disponible en '+etiqueta;
+    if(incluyeAhorro) return 'ahorro en '+etiqueta;
+    return null;
+  };
   const _partesLiq=[];
-  if(r.incluyePEN) _partesLiq.push('disponible + ahorro en soles');
-  if(r.incluyeUSD) _partesLiq.push('disponible + ahorro en dólares (al tipo de cambio actual)');
+  const _penDesc=_descMoneda(r.incluirDispPEN, r.incluirAhorroPEN, 'soles');
+  if(_penDesc) _partesLiq.push(_penDesc);
+  const _usdDesc=_descMoneda(r.incluirDispUSD, r.incluirAhorroUSD, 'dólares');
+  if(_usdDesc) _partesLiq.push(_usdDesc+' (al tipo de cambio actual)');
   document.getElementById('provision-liquidez-desc').textContent = _partesLiq.length
     ? _partesLiq.join(' y ')+'.'
-    : 'No hay ninguna moneda marcada abajo — por eso "Liquidez hoy" está en S/ 0.00.';
-  const chkPEN=document.getElementById('provision-incluir-pen-chk');
-  if(chkPEN) chkPEN.checked=r.incluyePEN;
-  const chkUSD=document.getElementById('provision-incluir-usd-chk');
-  if(chkUSD) chkUSD.checked=r.incluyeUSD;
+    : 'No hay nada marcado abajo — por eso "Liquidez hoy" está en S/ 0.00.';
+  const _syncChk=(id,val)=>{ const el=document.getElementById(id); if(el) el.checked=val; };
+  _syncChk('provision-incluir-disp-pen-chk', r.incluirDispPEN);
+  _syncChk('provision-incluir-ahorro-pen-chk', r.incluirAhorroPEN);
+  _syncChk('provision-incluir-disp-usd-chk', r.incluirDispUSD);
+  _syncChk('provision-incluir-ahorro-usd-chk', r.incluirAhorroUSD);
 
   // ── Resumen del periodo ──
   const saldoFinal=r.meses.length?r.meses[r.meses.length-1].saldoProyectadoAlFinDelMes:r.liquidezHoySolesEq;
@@ -15914,12 +15941,12 @@ function setCierreIncluyeAhorro(checked){
   renderCierreProyeccion();
   saveState();
 }
-// Para 🔮 Provisión de gastos: decide, por separado para soles y para
-// dólares, si esa moneda cuenta del todo (disponible + ahorro) en
-// "Liquidez hoy", o si se deja totalmente afuera (ver calcularProvisionGastos).
-function setProvisionIncluirMoneda(moneda, checked){
-  if(moneda==='USD') state.provisionIncluirUSD=!!checked;
-  else state.provisionIncluirPEN=!!checked;
+// Para 🔮 Provisión de gastos: decide si un componente puntual (disponible o
+// ahorro), de una moneda puntual (PEN o USD), cuenta en "Liquidez hoy" — 4
+// checkboxes independientes en total (ver calcularProvisionGastos).
+function setProvisionIncluirComponente(componente, moneda, checked){
+  const clave='provisionIncluir'+(componente==='ahorro'?'Ahorro':'Disp')+moneda;
+  state[clave]=!!checked;
   renderProvisionGastos();
   saveState();
 }
