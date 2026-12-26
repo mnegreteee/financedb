@@ -3016,10 +3016,10 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div class="card" style="padding:20px;margin-bottom:14px">
     <div class="section-header"><div class="section-title">💧 Liquidez hoy</div></div>
     <div class="money" id="provision-liquidez-hoy" style="font-family:var(--mono);font-size:30px;font-weight:700;color:var(--accent)">S/ 0.00</div>
-    <div style="font-size:11px;color:var(--text3);margin-top:4px">Cuentas operativas<span id="provision-ahorro-nota"></span>, en soles + dólares convertidos al tipo de cambio actual.</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:4px" id="provision-liquidez-desc"></div>
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluye-ahorro-pen-chk" style="width:auto" onchange="setProvisionIncluyeAhorro('PEN',this.checked)"> Incluir el ahorro en soles en "Liquidez hoy"</label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluye-ahorro-usd-chk" style="width:auto" onchange="setProvisionIncluyeAhorro('USD',this.checked)"> Incluir el ahorro en dólares en "Liquidez hoy"</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-pen-chk" style="width:auto" onchange="setProvisionIncluirMoneda('PEN',this.checked)"> Incluir el disponible y ahorro en soles en "Liquidez hoy"</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="provision-incluir-usd-chk" style="width:auto" onchange="setProvisionIncluirMoneda('USD',this.checked)"> Incluir el disponible y ahorro en dólares en "Liquidez hoy"</label>
     </div>
   </div>
 
@@ -5426,9 +5426,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.25';
-const APP_VERSION_DATE = '25/12/26 - 19:40'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔮 Provisión de gastos: el toggle de incluir ahorro en Liquidez hoy ahora es independiente para soles y para dólares (antes era uno solo para ambas monedas).';
+const APP_VERSION = 'v2.93.26';
+const APP_VERSION_DATE = '25/12/26 - 19:56'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔮 Provisión de gastos: los checkboxes de soles/dólares en Liquidez hoy ahora controlan si esa moneda cuenta del todo (disponible + ahorro), no solo el ahorro — si la desmarcas, esa moneda no suma nada.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -11133,19 +11133,17 @@ function calcularProvisionGastos(opts){
     });
   });
 
-  // ── Punto de partida: "Disponible", con su PROPIA opción de incluir o no
-  // el ahorro — independiente del toggle de Proyección de Cierre, y además
-  // AJUSTABLE POR SEPARADO para soles y para dólares (el usuario puede querer
-  // sumar el ahorro en una moneda y no en la otra). Por defecto, si nunca se
-  // tocaron estos toggles, heredan: primero el viejo toggle único de
-  // Provisión (si se llegó a usar), si no el de Proyección de Cierre — para
-  // no cambiarle el número a nadie de sorpresa.
-  const heredado = typeof state.provisionIncluyeAhorro==='boolean' ? state.provisionIncluyeAhorro : !!state.cierreIncluyeAhorro;
-  const incluyeAhorroPEN = typeof state.provisionIncluyeAhorroPEN==='boolean' ? state.provisionIncluyeAhorroPEN : heredado;
-  const incluyeAhorroUSD = typeof state.provisionIncluyeAhorroUSD==='boolean' ? state.provisionIncluyeAhorroUSD : heredado;
+  // ── Punto de partida: "Disponible" + ahorro, por moneda — el usuario
+  // decide, por separado para soles y para dólares, si quiere que esa
+  // moneda cuente del todo en "Liquidez hoy" (disponible + ahorro juntos)
+  // o si prefiere dejarla totalmente afuera (ej. dólares que no piensa
+  // tocar). Por defecto, si nunca se tocó el control de una moneda, esa
+  // moneda SÍ cuenta (igual que antes de que existiera este control).
+  const incluyePEN = typeof state.provisionIncluirPEN==='boolean' ? state.provisionIncluirPEN : true;
+  const incluyeUSD = typeof state.provisionIncluirUSD==='boolean' ? state.provisionIncluirUSD : true;
   const y0=hoy.getFullYear(), m0=hoy.getMonth();
-  const dispPen=(incluyeAhorroPEN?getDisponibleConAhorro(y0,m0,'PEN'):getDisponible(y0,m0,'PEN')) ?? (sumaDisponibleDe(state.cuentas,'PEN')+(incluyeAhorroPEN?sumaAhorroDe(state.cuentas,'PEN'):0));
-  const dispUsd=(incluyeAhorroUSD?getDisponibleConAhorro(y0,m0,'USD'):getDisponible(y0,m0,'USD')) ?? (sumaDisponibleDe(state.cuentas,'USD')+(incluyeAhorroUSD?sumaAhorroDe(state.cuentas,'USD'):0));
+  const dispPen = incluyePEN ? (getDisponibleConAhorro(y0,m0,'PEN') ?? (sumaDisponibleDe(state.cuentas,'PEN')+sumaAhorroDe(state.cuentas,'PEN'))) : 0;
+  const dispUsd = incluyeUSD ? (getDisponibleConAhorro(y0,m0,'USD') ?? (sumaDisponibleDe(state.cuentas,'USD')+sumaAhorroDe(state.cuentas,'USD'))) : 0;
   const liquidezHoySolesEq=dispPen+dispUsd*rate;
 
   let acumOblig=0, acumIng=0;
@@ -11167,7 +11165,7 @@ function calcularProvisionGastos(opts){
   const totalObl=asR2(out.reduce((s,f)=>s+f.totalObligacionesDelMes,0));
   const totalIng=asR2(out.reduce((s,f)=>s+f.ingresosEsperados.solesEquivalentes,0));
   return {
-    hoy:todayLocalISO(), mesActual:mk0, meses:out, liquidezHoySolesEq:asR2(liquidezHoySolesEq), incluyeAhorroPEN, incluyeAhorroUSD,
+    hoy:todayLocalISO(), mesActual:mk0, meses:out, liquidezHoySolesEq:asR2(liquidezHoySolesEq), incluyePEN, incluyeUSD,
     totales:{obligacionesEnElPeriodo:totalObl, ingresosEsperadosEnElPeriodo:totalIng},
     estimados,
   };
@@ -11204,15 +11202,16 @@ function renderProvisionGastos(){
 
   document.getElementById('provision-liquidez-hoy').textContent=sVal(r.liquidezHoySolesEq);
   document.getElementById('provision-liquidez-hoy').style.color=r.liquidezHoySolesEq>=0?'var(--accent)':'var(--red)';
-  document.getElementById('provision-ahorro-nota').textContent=
-    (r.incluyeAhorroPEN&&r.incluyeAhorroUSD)?' + ahorro total (soles y dólares)'
-    : r.incluyeAhorroPEN?' + ahorro en soles'
-    : r.incluyeAhorroUSD?' + ahorro en dólares'
-    : '';
-  const chkAhorroPEN=document.getElementById('provision-incluye-ahorro-pen-chk');
-  if(chkAhorroPEN) chkAhorroPEN.checked=r.incluyeAhorroPEN;
-  const chkAhorroUSD=document.getElementById('provision-incluye-ahorro-usd-chk');
-  if(chkAhorroUSD) chkAhorroUSD.checked=r.incluyeAhorroUSD;
+  const _partesLiq=[];
+  if(r.incluyePEN) _partesLiq.push('disponible + ahorro en soles');
+  if(r.incluyeUSD) _partesLiq.push('disponible + ahorro en dólares (al tipo de cambio actual)');
+  document.getElementById('provision-liquidez-desc').textContent = _partesLiq.length
+    ? _partesLiq.join(' y ')+'.'
+    : 'No hay ninguna moneda marcada abajo — por eso "Liquidez hoy" está en S/ 0.00.';
+  const chkPEN=document.getElementById('provision-incluir-pen-chk');
+  if(chkPEN) chkPEN.checked=r.incluyePEN;
+  const chkUSD=document.getElementById('provision-incluir-usd-chk');
+  if(chkUSD) chkUSD.checked=r.incluyeUSD;
 
   // ── Resumen del periodo ──
   const saldoFinal=r.meses.length?r.meses[r.meses.length-1].saldoProyectadoAlFinDelMes:r.liquidezHoySolesEq;
@@ -15915,12 +15914,12 @@ function setCierreIncluyeAhorro(checked){
   renderCierreProyeccion();
   saveState();
 }
-// Igual que setCierreIncluyeAhorro, pero para 🔮 Provisión de gastos — su
-// propio toggle independiente (ver calcularProvisionGastos), AJUSTABLE POR
-// SEPARADO para soles y para dólares.
-function setProvisionIncluyeAhorro(moneda, checked){
-  if(moneda==='USD') state.provisionIncluyeAhorroUSD=!!checked;
-  else state.provisionIncluyeAhorroPEN=!!checked;
+// Para 🔮 Provisión de gastos: decide, por separado para soles y para
+// dólares, si esa moneda cuenta del todo (disponible + ahorro) en
+// "Liquidez hoy", o si se deja totalmente afuera (ver calcularProvisionGastos).
+function setProvisionIncluirMoneda(moneda, checked){
+  if(moneda==='USD') state.provisionIncluirUSD=!!checked;
+  else state.provisionIncluirPEN=!!checked;
   renderProvisionGastos();
   saveState();
 }
