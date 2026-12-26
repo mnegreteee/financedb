@@ -5441,9 +5441,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.32';
-const APP_VERSION_DATE = '26/12/26 - 14:21'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🛟 Fix: el widget "Meses que aguanta tu liquidez" ahora usa el mismo cálculo que "Hasta donde alcance tu liquidez" de Provisión de gastos, así que siempre muestran el mismo número.';
+const APP_VERSION = 'v2.93.33';
+const APP_VERSION_DATE = '26/12/26 - 16:40'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '⛽ Combustible: si tu último medio de pago guardado ya no existe, ahora se avisa en vez de caer en silencio al default.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -29486,7 +29486,10 @@ function openFuelGastoModal(type, rowId){
   const medioSel=document.getElementById('fuel-gasto-medio');
   const hint=document.getElementById('fuel-gasto-medio-hint');
   const ultimo=state.fuelUltimoMedio;
-  let aplicado=false;
+  let aplicado=false, ultimoNoExiste=false; // ultimoNoExiste: SÍ había un último medio guardado,
+  // pero la tarjeta/cuenta a la que apuntaba ya no existe (se borró o se
+  // recreó con otro id) — antes esto se caía al default en silencio, sin
+  // avisar, y parecía que la función simplemente no se acordaba de nada.
   if(ultimo&&ultimo.tipo==='tarjeta'){
     const t=tarjetas.find(x=>x.id===ultimo.tarjetaId);
     if(t){
@@ -29494,16 +29497,16 @@ function openFuelGastoModal(type, rowId){
       document.getElementById('fuel-gasto-tarjeta').value=t.id;
       hint.textContent=`· última vez: 💳 ${t.banco}${t.cat?' '+t.cat:''}`;
       aplicado=true;
-    }
+    } else ultimoNoExiste=true;
   } else if(ultimo&&ultimo.tipo==='cuenta'){
     if(cuentas.includes(ultimo.cuenta)){
       medioSel.value='cuenta';
       document.getElementById('fuel-gasto-cuenta').value=ultimo.cuenta;
       hint.textContent=`· última vez: 🏦 ${accLabel(ultimo.cuenta)}`;
       aplicado=true;
-    }
+    } else ultimoNoExiste=true;
   }
-  if(!aplicado){ medioSel.value='cuenta'; hint.textContent=''; }
+  if(!aplicado){ medioSel.value='cuenta'; hint.textContent=ultimoNoExiste?'· tu último medio de pago guardado ya no existe (se borró o cambió) — elige de nuevo':''; }
 
   onFuelGastoMedioChange();
   document.getElementById('fuel-gasto-overlay').classList.add('open');
@@ -38358,6 +38361,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.33",
+  "fecha": "26/12/26",
+  "cambios": [
+   "⛽ Combustible: al registrar el gasto de una recarga, si ya había un último medio de pago guardado (de una recarga anterior) pero esa tarjeta o cuenta ya no existe, ahora se avisa con un mensaje — antes se caía en silencio al valor por defecto (cuenta) sin ninguna explicación."
+  ]
+ },
  {
   "v": "v2.93.32",
   "fecha": "26/12/26",
