@@ -5441,9 +5441,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.33';
-const APP_VERSION_DATE = '26/12/26 - 16:40'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '⛽ Combustible: si tu último medio de pago guardado ya no existe, ahora se avisa en vez de caer en silencio al default.';
+const APP_VERSION = 'v2.93.34';
+const APP_VERSION_DATE = '28/12/26 - 12:18'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🐛 Fix: "Horas de tu tiempo"/Análisis de Sueldos usaba el sueldo del mes PASADO aunque el del mes actual ya estuviera registrado — ahora usa el más reciente de verdad.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -10027,6 +10027,26 @@ function ultimoMontoRegistradoPF(pf, y, m){
   }
   return null;
 }
+// Mismo propósito que ultimoMontoRegistradoPF, pero para "Horas de tu
+// tiempo"/Análisis de Sueldos, que quieren el ÚLTIMO sueldo que de verdad
+// entró — así sea de ESTE mes (si ya se registró) o de uno anterior.
+// ultimoMontoRegistradoPF SIEMPRE salta el mes actual a propósito (está
+// pensada para "Proyección de cierre": estimar un pago TODAVÍA pendiente
+// este mes, así que de encontrarlo ya registrado no tendría sentido
+// "estimarlo"), pero reusarla acá hacía que, apenas se registraba el sueldo
+// del mes, "Sueldo usado" se quedara mostrando el mes anterior hasta el mes
+// siguiente. Devuelve {y,m,monto} (para poder mostrar de qué mes salió) o
+// null si no hay ningún registro real en los últimos 12 meses + el actual.
+function ultimoMontoRegistradoPFConEsteMes_(pf, y, m){
+  if(!pf.pagosRegistrados) return null;
+  let yy=y, mm=m;
+  for(let i=0;i<13;i++){
+    const reg=pf.pagosRegistrados[tcMonthKey(yy,mm)];
+    if(reg && typeof reg.monto==='number') return {y:yy, m:mm, monto:reg.monto};
+    mm--; if(mm<0){ mm=11; yy--; }
+  }
+  return null;
+}
 // Promedio de los últimos "nMuestras" montos REALES registrados de un
 // pago/ingreso frecuente "Variable" (ej. Sueldo con bono variable) — mismo
 // criterio tolerante a huecos que ultimoMontoRegistradoPF de arriba (busca
@@ -10099,7 +10119,13 @@ function tarifaPorHoraPEN_(){
   const hoy=new Date();
   let totalPen=0, huboAlguno=false;
   for(const pf of pfs){
-    const monto=montoFijoProyectado(pf,hoy.getFullYear(),hoy.getMonth());
+    // Último monto REAL (de este mes si ya se registró, si no el más
+    // reciente anterior) — NO montoFijoProyectado, que siempre salta el mes
+    // actual (ver ultimoMontoRegistradoPFConEsteMes_). Si no hay ninguno real
+    // en los últimos 13 meses, sí se cae a montoFijoProyectado (respeta un
+    // "próximo monto" fijo programado, o el monto fijo configurado).
+    const u=ultimoMontoRegistradoPFConEsteMes_(pf,hoy.getFullYear(),hoy.getMonth());
+    const monto=u?u.monto:montoFijoProyectado(pf,hoy.getFullYear(),hoy.getMonth());
     if(monto>0){ totalPen+=gsPen(monto,pf.currency||'PEN'); huboAlguno=true; }
   }
   if(!huboAlguno) return null;
@@ -34681,12 +34707,11 @@ function renderHorasTiempoResumen(){
   const hoy=new Date();
   const detalle=[];
   for(const pf of pfs){
-    let mesUsado=null, yy=hoy.getFullYear(), mm=hoy.getMonth();
-    for(let i=0;i<12;i++){
-      mm--; if(mm<0){ mm=11; yy--; }
-      const reg=pf.pagosRegistrados&&pf.pagosRegistrados[tcMonthKey(yy,mm)];
-      if(reg&&typeof reg.monto==='number'){ mesUsado={y:yy,m:mm,monto:reg.monto}; break; }
-    }
+    // Busca primero en ESTE mes (si ya se registró el sueldo, es ese el que
+    // se debe mostrar) y si no hacia atrás — antes esto saltaba siempre el
+    // mes actual, así que apenas registrabas el sueldo del mes seguía
+    // mostrando el anterior hasta el mes siguiente.
+    const mesUsado=ultimoMontoRegistradoPFConEsteMes_(pf,hoy.getFullYear(),hoy.getMonth());
     const monto=mesUsado?mesUsado.monto:(pf.montoFijo||0);
     if(!(monto>0)) continue;
     const moneda=pf.currency||'PEN';
@@ -38361,6 +38386,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.34",
+  "fecha": "28/12/26",
+  "cambios": [
+   "🐛 Fix: \"Horas de tu tiempo\"/💼 Análisis de Sueldos (\"Sueldo usado\", tarifa por hora, y las ⏱ horas que se ven junto a cada gasto nuevo) siempre saltaba el mes actual al buscar el último sueldo real registrado — pensado para \"Proyección de cierre\" (que sí necesita saltar el mes en curso, porque ahí se estima un pago TODAVÍA pendiente), pero mal aplicado acá: apenas registrabas el sueldo del mes, seguía mostrando el del mes anterior hasta el mes siguiente. Ahora usa el sueldo de este mes en cuanto lo registras."
+  ]
+ },
  {
   "v": "v2.93.33",
   "fecha": "26/12/26",
