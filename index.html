@@ -5449,9 +5449,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.95.1';
-const APP_VERSION_DATE = '30/12/26 - 13:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: botón "↩️ Deshacer último" en el detalle (sin ir a Historial) y mini-gráfico de los últimos 7 días en cada tarjeta de la lista.';
+const APP_VERSION = 'v2.96.0';
+const APP_VERSION_DATE = '30/12/26 - 14:00'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: la tarjeta "Ver por período" ahora tiene 4 modos — Semana, Mes, Año (barras por mes) y Días (elige cualquier rango de fechas con calendario).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34091,6 +34091,7 @@ function renderCalendario(){
 // ══════════════════════════════════════════════════════
 let CONTADOR_VISTA='lista', CONTADOR_ACTUAL=null;
 let CONTADOR_PER_MODO='semana', CONTADOR_PER_OFFSET=0; // navegación "Ver por período" en el detalle
+let CONTADOR_PER_DESDE=null, CONTADOR_PER_HASTA=null; // rango elegido en el modo "Días" ('YYYY-MM-DD')
 function contadorAsegurar(){
   let _ctdNuevo=false;
   if(!Array.isArray(state.contadores)){
@@ -34247,11 +34248,38 @@ function _contadorRangoSemanaFmt(lunesKey){
 }
 function _contadorMesFmt(mesKey){ const [y,m]=mesKey.split('-').map(Number); return MONTHS[m-1]+' '+y; }
 // Navegación "Ver por período": modo (semana|mes) + offset relativo a hoy (0=actual, -1=anterior, etc).
-function contadorPeriodoInfo(contadorId, modo, offset){
+function contadorPeriodoInfo(contadorId, modo, offset, desdeStr, hastaStr){
   const regsMs=contadorRegs(contadorId);
   const now=new Date();
   const inicioHoy=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const contarEntre=(desde,hasta)=>regsMs.filter(t=>t>=desde.getTime()&&t<hasta.getTime()).length;
+  if(modo==='dias'){
+    const inicio=_contadorDiaDesdeKey(desdeStr||_contadorDiaKey(now.getTime()));
+    const fin=new Date(_contadorDiaDesdeKey(hastaStr||_contadorDiaKey(now.getTime())).getTime()+86400000);
+    const dur=fin.getTime()-inicio.getTime();
+    const inicioPrev=new Date(inicio.getTime()-dur);
+    const total=contarEntre(inicio,fin);
+    const totalPrev=contarEntre(inicioPrev,inicio);
+    const diasMap={};
+    regsMs.filter(t=>t>=inicio.getTime()&&t<fin.getTime()).forEach(t=>{ const k=_contadorDiaKey(t); diasMap[k]=(diasMap[k]||0)+1; });
+    const dias=Object.keys(diasMap).sort().map(k=>({dia:contadorFmtFechaCorta(_contadorDiaDesdeKey(k).getTime()), total:diasMap[k]}));
+    const fmtDM=(d)=>d.toLocaleDateString('es-PE',{day:'2-digit',month:'short'});
+    return {modo, label:`${fmtDM(inicio)} – ${fmtDM(new Date(fin.getTime()-1))}`, total, totalPrev, dias, diasUnicosMes:dias.length, esActual:false};
+  }
+  if(modo==='anio'){
+    const inicio=new Date(now.getFullYear()+offset,0,1);
+    const fin=new Date(now.getFullYear()+offset+1,0,1);
+    const inicioPrev=new Date(now.getFullYear()+offset-1,0,1);
+    const total=contarEntre(inicio,fin);
+    const totalPrev=contarEntre(inicioPrev,inicio);
+    const porMesAnio=[];
+    for(let m=0;m<12;m++){
+      const ini=new Date(inicio.getFullYear(),m,1).getTime();
+      const finM=new Date(inicio.getFullYear(),m+1,1).getTime();
+      porMesAnio.push({label:(MONTHS[m]||'').slice(0,3), total:regsMs.filter(t=>t>=ini&&t<finM).length, esActual: offset===0 && m===now.getMonth()});
+    }
+    return {modo, label:String(inicio.getFullYear()), total, totalPrev, porMesAnio, esActual:offset===0};
+  }
   if(modo==='mes'){
     const inicio=new Date(now.getFullYear(),now.getMonth()+offset,1);
     const fin=new Date(now.getFullYear(),now.getMonth()+offset+1,1);
@@ -34284,15 +34312,26 @@ function contadorPeriodoInfo(contadorId, modo, offset){
   return {modo, label, total, totalPrev, porDia, esActual:offset===0};
 }
 function contadorPeriodoHTML(id){
-  const info=contadorPeriodoInfo(id, CONTADOR_PER_MODO, CONTADOR_PER_OFFSET);
+  const info = CONTADOR_PER_MODO==='dias'
+    ? contadorPeriodoInfo(id, 'dias', 0, CONTADOR_PER_DESDE, CONTADOR_PER_HASTA)
+    : contadorPeriodoInfo(id, CONTADOR_PER_MODO, CONTADOR_PER_OFFSET);
   const delta=info.total-info.totalPrev;
   const deltaTxt=delta===0?'Igual que el período anterior':(delta>0?'+'+delta:delta)+' vs. anterior ('+info.totalPrev+')';
   let cuerpo;
-  if(info.modo==='mes'){
+  if(info.modo==='anio'){
+    const maxM=Math.max(1,...info.porMesAnio.map(x=>x.total));
+    cuerpo=`<div style="display:flex;align-items:flex-end;gap:4px;height:80px;margin-top:12px">
+      ${info.porMesAnio.map(m=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+        <div style="font-size:9px;color:var(--text3);margin-bottom:3px">${m.total}</div>
+        <div style="width:100%;background:${m.esActual?'var(--accent)':'var(--bg3)'};border-radius:3px 3px 0 0;height:${Math.max(Math.round(100*m.total/maxM),4)}%"></div>
+        <div style="font-size:9px;color:var(--text3);margin-top:3px;${m.esActual?'font-weight:700;color:var(--text)':''}">${m.label}</div>
+      </div>`).join('')}
+    </div>`;
+  } else if(info.modo==='mes' || info.modo==='dias'){
     cuerpo=info.dias.length
       ? `<div style="margin-top:10px"><div style="font-size:11px;color:var(--text3);margin-bottom:8px">${info.diasUnicosMes} día${info.diasUnicosMes===1?'':'s'} con registro</div>
          <div style="display:flex;flex-wrap:wrap;gap:6px">${info.dias.map(d=>`<div style="background:var(--bg3);border-radius:6px;padding:4px 8px;font-size:11px;color:var(--text2)">${d.dia}: <b style="color:var(--text)">${d.total}</b></div>`).join('')}</div></div>`
-      : '<div class="dash-empty" style="margin-top:10px">Sin registros en este mes.</div>';
+      : `<div class="dash-empty" style="margin-top:10px">Sin registros en ${info.modo==='mes'?'este mes':'este rango de fechas'}.</div>`;
   } else {
     const maxDia=Math.max(1,...info.porDia.map(d=>d.total));
     cuerpo=`<div style="display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:12px">
@@ -34303,26 +34342,55 @@ function contadorPeriodoHTML(id){
       </div>`).join('')}
     </div>`;
   }
+  const navegador = info.modo==='dias'
+    ? `<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
+        <input type="date" value="${CONTADOR_PER_DESDE||''}" max="${_contadorDiaKey(Date.now())}" onchange="contadorPerRango('desde',this.value)" style="background:var(--bg3);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:12px;padding:6px 8px">
+        <span style="color:var(--text3);font-size:11px">a</span>
+        <input type="date" value="${CONTADOR_PER_HASTA||''}" max="${_contadorDiaKey(Date.now())}" onchange="contadorPerRango('hasta',this.value)" style="background:var(--bg3);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:12px;padding:6px 8px">
+      </div>
+      <div style="text-align:center;margin-top:10px">
+        <div style="font-family:var(--mono);font-size:22px;font-weight:700">${info.total}</div>
+        <div style="font-size:10px;color:var(--text3)">${deltaTxt}</div>
+      </div>`
+    : `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <button class="month-btn" onclick="contadorPerMover(-1)" aria-label="Período anterior">‹</button>
+        <div style="text-align:center;flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${info.label}${info.esActual?' · actual':''}</div>
+          <div style="font-family:var(--mono);font-size:22px;font-weight:700;margin-top:2px">${info.total}</div>
+          <div style="font-size:10px;color:var(--text3)">${deltaTxt}</div>
+        </div>
+        <button class="month-btn" ${CONTADOR_PER_OFFSET>=0?'disabled style="opacity:.35;cursor:default"':''} onclick="contadorPerMover(1)" aria-label="Período siguiente">›</button>
+      </div>`;
   return `<div class="card" style="padding:18px;margin-bottom:16px">
     <div class="dash-section-title">Ver por período</div>
-    <div style="display:flex;gap:6px;margin-bottom:12px">
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
       <button class="btn ${CONTADOR_PER_MODO==='semana'?'btn-primary':''}" style="font-size:11px" onclick="contadorPerModo('semana')">Semana</button>
       <button class="btn ${CONTADOR_PER_MODO==='mes'?'btn-primary':''}" style="font-size:11px" onclick="contadorPerModo('mes')">Mes</button>
+      <button class="btn ${CONTADOR_PER_MODO==='anio'?'btn-primary':''}" style="font-size:11px" onclick="contadorPerModo('anio')">Año</button>
+      <button class="btn ${CONTADOR_PER_MODO==='dias'?'btn-primary':''}" style="font-size:11px" onclick="contadorPerModo('dias')">Días</button>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-      <button class="month-btn" onclick="contadorPerMover(-1)" aria-label="Período anterior">‹</button>
-      <div style="text-align:center;flex:1;min-width:0">
-        <div style="font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${info.label}${info.esActual?' · actual':''}</div>
-        <div style="font-family:var(--mono);font-size:22px;font-weight:700;margin-top:2px">${info.total}</div>
-        <div style="font-size:10px;color:var(--text3)">${deltaTxt}</div>
-      </div>
-      <button class="month-btn" ${CONTADOR_PER_OFFSET>=0?'disabled style="opacity:.35;cursor:default"':''} onclick="contadorPerMover(1)" aria-label="Período siguiente">›</button>
-    </div>
+    ${navegador}
     ${cuerpo}
   </div>`;
 }
-function contadorPerModo(modo){ CONTADOR_PER_MODO=modo; CONTADOR_PER_OFFSET=0; renderContador(); }
+function contadorPerModo(modo){
+  CONTADOR_PER_MODO=modo; CONTADOR_PER_OFFSET=0;
+  if(modo==='dias' && !CONTADOR_PER_DESDE){
+    const hoy=new Date(); const hace6=new Date(hoy); hace6.setDate(hace6.getDate()-6);
+    CONTADOR_PER_DESDE=_contadorDiaKey(hace6.getTime());
+    CONTADOR_PER_HASTA=_contadorDiaKey(hoy.getTime());
+  }
+  renderContador();
+}
 function contadorPerMover(delta){ if(CONTADOR_PER_OFFSET+delta>0) return; CONTADOR_PER_OFFSET+=delta; renderContador(); }
+function contadorPerRango(campo, valor){
+  if(!valor) return;
+  if(campo==='desde') CONTADOR_PER_DESDE=valor; else CONTADOR_PER_HASTA=valor;
+  if(CONTADOR_PER_DESDE && CONTADOR_PER_HASTA && CONTADOR_PER_DESDE>CONTADOR_PER_HASTA){
+    if(campo==='desde') CONTADOR_PER_HASTA=CONTADOR_PER_DESDE; else CONTADOR_PER_DESDE=CONTADOR_PER_HASTA;
+  }
+  renderContador();
+}
 
 function contadorIrLista(){ CONTADOR_VISTA='lista'; CONTADOR_ACTUAL=null; renderContador(); }
 function contadorVerDetalle(id){ CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id; CONTADOR_PER_MODO='semana'; CONTADOR_PER_OFFSET=0; renderContador(); }
@@ -39010,6 +39078,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.96.0",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: la tarjeta \"Ver por período\" ahora tiene 4 modos — Semana, Mes, Año (barras con el total de cada mes) y Días (elige cualquier rango de fechas con dos calendarios)."
+  ]
+ },
  {
   "v": "v2.95.1",
   "fecha": "30/12/26",
