@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.6';
-const APP_VERSION_DATE = '30/12/26 - 15:55'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: widget del Dashboard con números más grandes en chips (S/M/A/D), ahora incluye días únicos del mes.';
+const APP_VERSION = 'v2.97.7';
+const APP_VERSION_DATE = '30/12/26 - 16:30'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: racha con 1 día de perdón (banner verde/rojo) y +1 manual para fechas pasadas.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34117,6 +34117,48 @@ function contadorRegs(contadorId){
 }
 function _contadorDiaKey(ts){ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function _contadorDiaDesdeKey(key){ const [y,m,d]=key.split('-').map(Number); return new Date(y,m-1,d); }
+// Racha con días de perdón: cuenta días consecutivos con >=1 registro, pero
+// tolera hasta "maxPerdones" días sueltos de falta sin cortar la racha (si
+// hay 2 faltas SEGUIDAS, la segunda sí la corta). El día de hoy, mientras no
+// haya terminado, no cuenta como falla (si aún no registras hoy, el conteo
+// empieza desde ayer). No se perdona nada antes del primer registro de siempre.
+function contadorRachaConPerdon(contadorId){
+  const c = contadorListar().find(x=>x.id===contadorId);
+  const maxPerdones = (c && c.perdon!=null) ? Math.max(0, parseInt(c.perdon,10)||0) : 1;
+  const regsMs = contadorRegs(contadorId);
+  if(!regsMs.length) return 0;
+  const diasSet = new Set(regsMs.map(_contadorDiaKey));
+  const diasOrdenados = [...diasSet].sort();
+  const primerDia = diasOrdenados[0];
+  const now = new Date();
+  let cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(!diasSet.has(_contadorDiaKey(cursor.getTime()))) cursor.setDate(cursor.getDate()-1);
+  let racha=0, perdonesUsados=0;
+  while(true){
+    const key=_contadorDiaKey(cursor.getTime());
+    if(key<primerDia) break;
+    if(diasSet.has(key)){ racha++; cursor.setDate(cursor.getDate()-1); continue; }
+    if(perdonesUsados<maxPerdones){ perdonesUsados++; racha++; cursor.setDate(cursor.getDate()-1); continue; }
+    break;
+  }
+  return racha;
+}
+function contadorAyerTuvoRegistro(contadorId){
+  const diasSet = new Set(contadorRegs(contadorId).map(_contadorDiaKey));
+  const now = new Date();
+  const ayer = new Date(now.getFullYear(), now.getMonth(), now.getDate()-1);
+  return diasSet.has(_contadorDiaKey(ayer.getTime()));
+}
+function contadorHoyTuvoRegistro(contadorId){
+  const diasSet = new Set(contadorRegs(contadorId).map(_contadorDiaKey));
+  return diasSet.has(_contadorDiaKey(Date.now()));
+}
+function contadorRachaBannerInfo(contadorId){
+  const racha = contadorRachaConPerdon(contadorId);
+  if(racha<2) return null;
+  const enPeligro = !contadorAyerTuvoRegistro(contadorId) && !contadorHoyTuvoRegistro(contadorId);
+  return {racha, enPeligro};
+}
 function contadorFmtFechaHora(ts){
   const d=new Date(ts);
   return d.toLocaleDateString('es-PE',{day:'2-digit',month:'short'})+' · '+d.toLocaleTimeString('es-PE',{hour:'numeric',minute:'2-digit'});
@@ -34460,6 +34502,7 @@ function _contadorOrigenTxt(r, contadorId){
   const o = r.origen;
   if(o==='bot') return '💬 Telegram';
   if(o==='siri') return '🎙️ Atajo de Siri';
+  if(o==='manual') return '✏️ Agregado a mano';
   if(o==='app') return '📱 App';
   if(String(r.id||'').startsWith(contadorId+'_')) return '📱 App';
   return '📲 Bot / Atajo';
@@ -34639,6 +34682,7 @@ function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
   const esAnioActual = (y===Number(_contadorMesActualKey().split('-')[0]));
   const record = contadorMejorMesExcluyendo(id, mesKey);
   const bannerTxt = contadorRecordBannerTxt(info, record);
+  const rachaInfo = contadorRachaBannerInfo(id);
   const enAnio = (CONTADOR_TOP_VISTA==='anio');
 
   let h = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
@@ -34660,9 +34704,18 @@ function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
       <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
       ${hayUltimo?`<button class="btn" style="font-size:11px" onclick="contadorDeshacerUltimo('${id}')">↩️ Deshacer último</button>`:''}
       <button class="btn btn-primary" style="font-size:11px" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button>
+      <button class="btn" style="font-size:11px" onclick="contadorAbrirModalManual('${id}')" title="Agregar +1 en otra fecha/hora">🕐</button>
     </div>
   </div>`;
 
+  if(rachaInfo){
+    const rColor = rachaInfo.enPeligro ? 'var(--red)' : 'var(--green)';
+    const rBg = rachaInfo.enPeligro ? 'var(--red-bg)' : 'var(--green-bg)';
+    const rTxt = rachaInfo.enPeligro
+      ? `⚠️ Ayer no registraste — hoy tienes que registrar sí o sí para no perder tu racha de ${rachaInfo.racha} días.`
+      : `🔥 Vas ${rachaInfo.racha} días en racha.`;
+    h+=`<div style="background:${rBg};border:1px solid ${rColor};border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:12px;font-weight:700;color:${rColor}">${rTxt}</div>`;
+  }
   if(bannerTxt){
     h+=`<div style="background:var(--amber-bg);border:1px solid var(--amber);border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:12px;font-weight:700;color:var(--amber)">${bannerTxt}</div>`;
   }
@@ -34872,17 +34925,53 @@ function _contadorRefrescarVistasActivas(){
   try{ const p=document.getElementById('page-contador'); if(p&&p.classList.contains('active')) renderContador(); }catch(e){}
   try{ const p=document.getElementById('page-calendario'); if(p&&p.classList.contains('active')) renderCalendario(); }catch(e){}
 }
-function contadorRegistrarAhora(id, ts){
+function contadorRegistrarAhora(id, ts, origen){
   contadorAsegurar();
   const c=contadorListar().find(x=>x.id===id);
   if(!c) return;
   ts=ts||Date.now();
+  origen=origen||'app';
   const regId=id+'_'+ts+'_'+Math.random().toString(36).slice(2,6);
-  state.contadorRegistros.push({id:regId, contadorId:id, ts, origen:'app'});
+  state.contadorRegistros.push({id:regId, contadorId:id, ts, origen});
   saveState();
   logActividad('contador_registro', `${c.emoji||'🔥'} ${c.nombre||'Contador'}: +1 registrado`, {contadorId:id, registroId:regId});
-  toast((c.emoji||'🔥')+' '+(c.nombre||'Contador')+' registrado');
+  if(origen==='manual'){
+    toast((c.emoji||'🔥')+' '+(c.nombre||'Contador')+' registrado ('+contadorFmtFechaHora(ts)+')');
+  } else {
+    toast((c.emoji||'🔥')+' '+(c.nombre||'Contador')+' registrado');
+  }
   _contadorRefrescarVistasActivas();
+}
+// Modal para agregar un +1 en una fecha/hora pasada (por si olvidaste
+// registrar ese día). No permite fechas futuras.
+function contadorAbrirModalManual(id){
+  const c = contadorListar().find(x=>x.id===id);
+  if(!c) return;
+  const ahora = new Date();
+  const fechaDefault = _contadorDiaKey(ahora.getTime());
+  const horaDefault = String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
+  const html = `
+    <div class="modal-title"><span>${c.emoji||'🔥'} Registrar +1 manual</span><button class="modal-close" onclick="_cerrarModalDin('contador-manual-ov')">✕</button></div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Para cuando te olvidaste de registrarlo el mismo día — elige la fecha y hora.</div>
+    <div class="field"><label>Fecha</label><input id="ctd-man-fecha" type="date" max="${_contadorDiaKey(Date.now())}" value="${fechaDefault}"></div>
+    <div class="field"><label>Hora</label><input id="ctd-man-hora" type="time" value="${horaDefault}"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" onclick="_cerrarModalDin('contador-manual-ov')">Cancelar</button>
+      <button class="btn btn-primary" onclick="contadorRegistrarManual('${id}')">Registrar</button>
+    </div>`;
+  _abrirModalDin('contador-manual-ov', html, 320);
+}
+function contadorRegistrarManual(id){
+  const fecha=(document.getElementById('ctd-man-fecha').value||'').trim();
+  const hora=(document.getElementById('ctd-man-hora').value||'00:00').trim();
+  if(!fecha){ toast('Elige una fecha'); return; }
+  const [Y,M,D]=fecha.split('-').map(Number);
+  const [h,m]=(hora||'00:00').split(':').map(Number);
+  const dt=new Date(Y,M-1,D,h||0,m||0,0,0);
+  if(isNaN(dt.getTime())){ toast('Fecha/hora inválida'); return; }
+  if(dt.getTime()>Date.now()){ toast('No puedes registrar una fecha futura'); return; }
+  _cerrarModalDin('contador-manual-ov');
+  contadorRegistrarAhora(id, dt.getTime(), 'manual');
 }
 function contadorEliminarRegistro(registroId){
   const arr=state.contadorRegistros||[];
@@ -34928,6 +35017,9 @@ function contadorAbrirModalEditar(id){
       </div>
     </div>
     <div class="field"><label>Meta mensual (opcional)</label><input id="ctd-meta" type="number" min="0" step="1" placeholder="Ej. 10 — se dibuja como línea en 'Por mes'" value="${c&&c.meta?c.meta:''}"></div>
+    <div class="field"><label>Días de perdón en la racha (opcional)</label><input id="ctd-perdon" type="number" min="0" max="7" step="1" placeholder="1 (por defecto)" value="${c&&c.perdon!=null?c.perdon:''}">
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">Cuántos días puedes faltar sin que se corte tu racha de registro. Ej. con 1, si fallas un día y vuelves al siguiente, la racha sigue.</div>
+    </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
       <button class="btn" onclick="_cerrarModalDin('contador-ov')">Cancelar</button>
       <button class="btn btn-primary" onclick="contadorGuardar(${c?`'${c.id}'`:'null'})">Guardar</button>
@@ -34939,13 +35031,15 @@ function contadorGuardar(id){
   const emoji=(document.getElementById('ctd-emoji').value||'').trim()||'🔥';
   const metaRaw=(document.getElementById('ctd-meta').value||'').trim();
   const meta=metaRaw?Math.max(0,parseInt(metaRaw,10)||0):null;
+  const perdonRaw=(document.getElementById('ctd-perdon').value||'').trim();
+  const perdon=perdonRaw?Math.max(0,parseInt(perdonRaw,10)||0):1;
   contadorAsegurar();
   if(id){
     const c=contadorListar().find(x=>x.id===id);
-    if(c){ c.nombre=nombre; c.emoji=emoji; c.meta=meta; logActividad('contador_editado', `Contador editado: ${emoji} ${nombre}`, {contadorId:id}); }
+    if(c){ c.nombre=nombre; c.emoji=emoji; c.meta=meta; c.perdon=perdon; logActividad('contador_editado', `Contador editado: ${emoji} ${nombre}`, {contadorId:id}); }
   } else {
     const nuevoId='ctd-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    state.contadores.push({id:nuevoId, nombre, emoji, meta, creado:Date.now()});
+    state.contadores.push({id:nuevoId, nombre, emoji, meta, perdon, creado:Date.now()});
     id=nuevoId;
     logActividad('contador_nuevo', `Contador nuevo: ${emoji} ${nombre}`, {contadorId:nuevoId});
   }
@@ -39396,6 +39490,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.7",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: nuevo banner de racha — cuenta días seguidos registrando y perdona 1 día de falta (configurable por contador en ✏️ Editar) sin cortarla; si justo ayer fallaste y hoy aún no registras, el banner se pone rojo avisando que hoy toca registrar sí o sí.",
+   "🔥 Contador: nuevo botón \"🕐\" junto a \"+1 Registrar ahora\" para agregar un registro con fecha y hora pasada (por si te olvidaste de anotarlo el mismo día)."
+  ]
+ },
  {
   "v": "v2.97.6",
   "fecha": "30/12/26",
