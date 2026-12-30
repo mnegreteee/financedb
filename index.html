@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.0';
-const APP_VERSION_DATE = '30/12/26 - 15:00'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: la parte de arriba del detalle ahora es por mes, navegable, con franja de récord, "Días únicos", variaciones vs. el período anterior y botón "Año completo"; el gráfico "Por mes" ahora es de líneas con proyección a 3 meses.';
+const APP_VERSION = 'v2.97.1';
+const APP_VERSION_DATE = '30/12/26 - 15:15'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: "Historial reciente" ahora muestra por dónde se registró cada +1 (📱 App, 💬 Telegram o 🎙️ Atajo de Siri).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34447,6 +34447,21 @@ function contadorListaHTML(){
   h+='</div>';
   return h;
 }
+// Por dónde se registró un "+1": 'app' (botón en la web), 'bot' (botón de
+// Telegram) o 'siri' (Atajo de Siri) — ver contadorRegistrarAhora y
+// _contadorAdoptarEventoBot. Los registros de ANTES de este campo no lo
+// tienen guardado: si el id tiene el formato que arma la propia app
+// (contadorId_ts_random) sí se sabe que fue por la app; si no, vino del
+// bot o del Atajo pero ya no se puede saber cuál de los dos.
+function _contadorOrigenTxt(r, contadorId){
+  const o = r.origen;
+  if(o==='bot') return '💬 Telegram';
+  if(o==='siri') return '🎙️ Atajo de Siri';
+  if(o==='app') return '📱 App';
+  if(String(r.id||'').startsWith(contadorId+'_')) return '📱 App';
+  return '📲 Bot / Atajo';
+}
+
 function _contadorMesActualKey(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); }
 
 // Stats del navegador superior (Hoy/Semana/Mes/Días únicos), para un mes
@@ -34781,7 +34796,7 @@ function contadorDetalleHTML(id){
     <div class="dash-section-title">Historial reciente</div>
     ${historial.length?historial.map(r=>`
       <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)">
-        <span style="font-size:12px;color:var(--text2)">${contadorFmtFechaHora(r.ts)}</span>
+        <span style="font-size:12px;color:var(--text2)">${contadorFmtFechaHora(r.ts)} <span style="color:var(--text3)">· ${_contadorOrigenTxt(r,id)}</span></span>
         <button class="btn" style="font-size:11px;width:26px;height:26px;padding:0" title="Eliminar este registro" onclick="contadorEliminarRegistro('${r.id}')">✕</button>
       </div>`).join(''):'<div class="dash-empty">Sin registros.</div>'}
   </div>`;
@@ -34819,7 +34834,7 @@ function contadorRegistrarAhora(id, ts){
   if(!c) return;
   ts=ts||Date.now();
   const regId=id+'_'+ts+'_'+Math.random().toString(36).slice(2,6);
-  state.contadorRegistros.push({id:regId, contadorId:id, ts});
+  state.contadorRegistros.push({id:regId, contadorId:id, ts, origen:'app'});
   saveState();
   logActividad('contador_registro', `${c.emoji||'🔥'} ${c.nombre||'Contador'}: +1 registrado`, {contadorId:id, registroId:regId});
   toast((c.emoji||'🔥')+' '+(c.nombre||'Contador')+' registrado');
@@ -34933,7 +34948,7 @@ function _contadorAdoptarEventoBot(docId, data){
   if(!contadorId || !ts || isNaN(ts)) return;
   if(!contadorListar().find(x=>x.id===contadorId)) return; // contador ya no existe (borrado)
   if(state.contadorRegistros.some(r=>r.id===docId)) return; // ya adoptado antes
-  state.contadorRegistros.push({id:docId, contadorId, ts});
+  state.contadorRegistros.push({id:docId, contadorId, ts, origen:data.origen||'bot'});
   saveState();
   try{ const c=contadorListar().find(x=>x.id===contadorId); logActividad('contador_registro', `${c?c.emoji||'🔥':'🔥'} ${c?c.nombre||'Contador':'Contador'}: +1 desde ${data.origen||'bot'}`, {contadorId}); }catch(e){}
   _contadorRefrescarVistasActivas();
@@ -39337,6 +39352,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.1",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: \"Historial reciente\" ahora dice por dónde se registró cada +1 — 📱 App, 💬 Telegram o 🎙️ Atajo de Siri (los registros de antes de este cambio, si no se puede saber cuál de los dos últimos fue, se marcan como \"📲 Bot / Atajo\")."
+  ]
+ },
  {
   "v": "v2.97.0",
   "fecha": "30/12/26",
