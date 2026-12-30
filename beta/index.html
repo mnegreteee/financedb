@@ -1942,6 +1942,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <button class="nav-dropdown-item" id="nav-hogar" onclick="showPage('hogar')">🏡 Hogar</button>
         <button class="nav-dropdown-item" id="nav-combustible" onclick="showPage('combustible')">🚗 Auto</button>
         <button class="nav-dropdown-item" id="nav-calendario" onclick="showPage('calendario')">📅 Calendario</button>
+        <button class="nav-dropdown-item" id="nav-contador" onclick="showPage('contador')">🔥 Contador</button>
         <button class="nav-dropdown-item" id="nav-sueldos" onclick="showPage('sueldos')">💼 Análisis de Sueldos</button>
         <button class="nav-dropdown-item" id="nav-afp" onclick="showPage('afp')">🪙 AFP</button>
         <button class="nav-dropdown-item" id="nav-compras" onclick="showPage('compras')">🛒 Lista de Compras</button>
@@ -3402,6 +3403,13 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
   <div class="cal-grid" id="cal-dow-row"></div>
   <div class="cal-grid" id="cal-grid"></div>
 
+</div>
+</div>
+
+<!-- ══ PAGE: CONTADOR (multi-contador personalizable — "Salidas" es solo el primero) ══ -->
+<div class="page" id="page-contador">
+<div class="container">
+  <div id="contador-body"></div>
 </div>
 </div>
 
@@ -5441,9 +5449,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.36';
-const APP_VERSION_DATE = '30/12/26 - 07:58'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🎁 Gratificación y CTS: cada tarjeta ahora muestra ✅ si ya pasó la fecha legal de pago (15 del mes) o ⏳ si todavía no llega.';
+const APP_VERSION = 'v2.94.0-beta1';
+const APP_VERSION_DATE = '30/12/26 - 11:01'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador (NUEVO, solo en beta): crea tus propios contadores (nombre + emoji), con widget en el Dashboard, sección de detalle con estadísticas y emoji en el Calendario. Pendiente de pasar a producción.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -6132,7 +6140,7 @@ function tiempoRelativo(ts){
   const d=new Date(ts);
   return d.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
 }
-const ACTIVIDAD_ICONOS={movimiento:'💵',tc_consumo:'💳',transferencia:'🔄',deuda:'🤝',deuda_compensacion:'⚖️',deuda_liquidada_por_movimiento:'🤝',deuda_item:'🧾',tc_operacion:'💱',pago_frecuente:'💡',combustible_gasto:'⛽',categoria:'🏷️',pago_frecuente_nuevo:'💡',descuento_pendiente:'💸',evento:'📅',inversion:'📈',servicio:'🧾',servicio_pago:'✅',servicio_pago_info:'↩️',combustible_registro:'⛽',km_manual:'🚗',km_manual_editado:'✏️',km_manual_eliminado:'🗑️',cuenta_fusionada:'🏦',cuenta_tipo_cambiado:'🏦',cuenta_banco_cambiado:'🏦',banco_renombrado:'🏦',cuenta_renombrada:'🏦',cuenta_oculta_manual:'🙈',cuenta_forzada_visible:'👁️',pago_frecuente_oculto:'🙈',pago_frecuente_visible:'👁️',tc_consumo_reparado:'🛠️',tc_cuotas_renombradas:'✏️',hogar_prestamo_editado:'🏡',hogar_bolsa_nueva:'🛍️',hogar_bolsa_editada:'🛍️',hogar_bolsa_eliminada:'🛍️',hogar_compra_eliminada:'🛒',hogar_registro_editado:'🏡',hogar_registro_eliminado:'🏡',auto_prestamo_editado:'🚗',auto_repuesto_nuevo:'🔧',auto_repuesto_editado:'🔧',auto_repuesto_eliminado:'🔧',mantenimiento_registro_eliminado:'🧰',deuda_mayor_pf_vinculado:'🔗',deuda_mayor_cuota_fecha:'📅',deuda_mayor_monto_real:'💰',compra_marcada_comprado:'🛒',tc_consumo_convertido_cuotas:'🧩',cuotas_reposicion_vinculada:'🔗',cuotas_reposicion_desvinculada:'🔓',
+const ACTIVIDAD_ICONOS={movimiento:'💵',tc_consumo:'💳',transferencia:'🔄',deuda:'🤝',deuda_compensacion:'⚖️',deuda_liquidada_por_movimiento:'🤝',deuda_item:'🧾',tc_operacion:'💱',pago_frecuente:'💡',combustible_gasto:'⛽',categoria:'🏷️',pago_frecuente_nuevo:'💡',descuento_pendiente:'💸',evento:'📅',inversion:'📈',servicio:'🧾',servicio_pago:'✅',servicio_pago_info:'↩️',combustible_registro:'⛽',km_manual:'🚗',km_manual_editado:'✏️',km_manual_eliminado:'🗑️',cuenta_fusionada:'🏦',cuenta_tipo_cambiado:'🏦',cuenta_banco_cambiado:'🏦',banco_renombrado:'🏦',cuenta_renombrada:'🏦',cuenta_oculta_manual:'🙈',cuenta_forzada_visible:'👁️',pago_frecuente_oculto:'🙈',pago_frecuente_visible:'👁️',tc_consumo_reparado:'🛠️',tc_cuotas_renombradas:'✏️',hogar_prestamo_editado:'🏡',hogar_bolsa_nueva:'🛍️',hogar_bolsa_editada:'🛍️',hogar_bolsa_eliminada:'🛍️',hogar_compra_eliminada:'🛒',hogar_registro_editado:'🏡',hogar_registro_eliminado:'🏡',auto_prestamo_editado:'🚗',auto_repuesto_nuevo:'🔧',auto_repuesto_editado:'🔧',auto_repuesto_eliminado:'🔧',mantenimiento_registro_eliminado:'🧰',deuda_mayor_pf_vinculado:'🔗',deuda_mayor_cuota_fecha:'📅',deuda_mayor_monto_real:'💰',compra_marcada_comprado:'🛒',tc_consumo_convertido_cuotas:'🧩',cuotas_reposicion_vinculada:'🔗',cuotas_reposicion_desvinculada:'🔓',contador_nuevo:'🔥',contador_editado:'🔥',contador_eliminado:'🔥',contador_registro:'🔥',contador_registro_eliminado:'🔥',
   tarjeta_nueva:'💳',tarjeta_editada:'💳',tarjeta_eliminada:'💳',
   meta_nueva:'🎯',meta_editada:'🎯',meta_eliminada:'🎯',
   inversion_editada:'📈',inversion_eliminada:'📈',
@@ -9726,6 +9734,7 @@ function showPage(name){
   if(name==='tc-tracker')  renderTCTracker();
   if(name==='inversiones') renderInversiones();
   if(name==='calendario')  renderCalendario();
+  if(name==='contador')    { CONTADOR_VISTA='lista'; CONTADOR_ACTUAL=null; renderContador(); }
   if(name==='sueldos')     renderSueldos();
   if(name==='afp')         renderAFP();
   if(name==='compras')     renderListaCompras();
@@ -23686,6 +23695,14 @@ const DASHBOARD_WIDGET_DEFS = {
       <div class="dash-kpi-val" id="kpi-minijuegos">—</div>
       <div class="dash-kpi-sub" id="kpi-minijuegos-sub">jugados</div>
     </div>`},
+  'contador': {label:'🔥 Contador', size:'medium', shell:()=>`
+    <div class="card" style="padding:18px" id="dash-contador-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="dash-section-title" style="margin:0">🔥 Contador</div>
+        <button class="btn" style="font-size:11px" onclick="event.stopPropagation();showPage('contador')">Ver todo →</button>
+      </div>
+      <div id="dash-contador-body"><div class="dash-empty">Cargando...</div></div>
+    </div>`},
 };
 // Orden y visibilidad por defecto — igual a como se veía la app antes de
 // que existiera esta opción, para que a nadie se le mueva nada hasta que
@@ -23709,6 +23726,7 @@ const DASHBOARD_WIDGETS_DEFAULT = [
   {id:'tc-comparador', visible:false}, {id:'combustible', visible:false},
   {id:'sueldos', visible:false}, {id:'comparativo', visible:false},
   {id:'anio-completo', visible:false}, {id:'minijuegos', visible:false},
+  {id:'contador', visible:true},
   {id:'kpi-afp', visible:false}, {id:'cuotas-resumen', visible:false},
   {id:'balance-neto-persona', visible:false}, {id:'todo-pendiente', visible:false},
   {id:'alertas-presupuesto', visible:false},
@@ -23722,7 +23740,7 @@ function ensureDashboardWidgetsDefault(){
   } else {
     const idsExistentes=new Set(state.dashboardWidgets.map(w=>w.id));
     DASHBOARD_WIDGETS_DEFAULT.forEach(w=>{
-      if(!idsExistentes.has(w.id)) state.dashboardWidgets.push({id:w.id, visible:(w.id==='wx-conectado'||w.id==='kpi-meses-autonomia')});
+      if(!idsExistentes.has(w.id)) state.dashboardWidgets.push({id:w.id, visible:(w.id==='wx-conectado'||w.id==='kpi-meses-autonomia'||w.id==='contador')});
     });
     state.dashboardWidgets=state.dashboardWidgets.filter(w=>DASHBOARD_WIDGET_DEFS[w.id]);
   }
@@ -26969,6 +26987,9 @@ function renderNuevosWidgetsDashboard(){
       document.getElementById('kpi-tc-comparador-sub').textContent='sin registros';
     }
   }
+
+  // ── Contador ──
+  try{ renderDashboardContadorWidget(); }catch(e){ console.warn('renderDashboardContadorWidget:', e&&e.message); }
 
   // ── Combustible / Mantenimiento ──
   const combEl=document.getElementById('dash-combustible-list');
@@ -33986,6 +34007,23 @@ function renderCalendario(){
     bySDay[day].push(o);
   });
 
+  // Contador: día(1-31) -> {emoji: cantidad} — uno o más contadores pueden
+  // tener registros el mismo día (ver contadorRegs()).
+  const contadorPorDia = {};
+  try{
+    contadorListar().forEach(c=>{
+      contadorRegs(c.id).forEach(ts=>{
+        const d=new Date(ts);
+        if(d.getFullYear()===calViewYear && d.getMonth()===calViewMonth){
+          const day=d.getDate();
+          if(!contadorPorDia[day]) contadorPorDia[day]={};
+          const em=c.emoji||'🔥';
+          contadorPorDia[day][em]=(contadorPorDia[day][em]||0)+1;
+        }
+      });
+    });
+  }catch(e){ console.warn('contadorPorDia:', e&&e.message); }
+
   const cells = [];
   // Días del mes anterior (relleno)
   for(let i=firstDow-1;i>=0;i--){
@@ -34020,11 +34058,389 @@ function renderCalendario(){
       return `<div class="cal-event-chip" style="background:${t.color}${o.event.hecho?';opacity:.5':''}" onclick="event.stopPropagation();${clickAccion}" title="${escapeHtml(o.event.titulo)}${o.event.hecho?' — ya registrado':''}${o.event.auto?' (automático — toca para ver el detalle)':''}">${o.event.icono||t.icon} ${escapeHtml(o.event.titulo)}</div>`;
     }).join('');
     const more = _txtEv.length>maxShow ? `<div class="cal-event-more">+${_txtEv.length-maxShow} más</div>` : '';
+    const ctdDia = contadorPorDia[cell.day];
+    const ctdBadge = ctdDia ? Object.entries(ctdDia).map(([emoji,n])=>`<span title="${n} registro${n===1?'':'s'}">${emoji}${n>1?'×'+n:''}</span>`).join(' ') : '';
     return `<div class="cal-day ${isToday?'cal-today':''}" onclick="openCalEventModal(null,'${dateStr}')">
-      <div class="cal-day-num">${cell.day}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+        <div class="cal-day-num">${cell.day}</div>
+        ${ctdBadge?`<span style="font-size:11px;line-height:1">${ctdBadge}</span>`:''}
+      </div>
       ${logosHtml?`<div class="cal-logos">${logosHtml}</div>`:''}${chips}${more}
     </div>`;
   }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  CONTADOR — contador(es) personalizables de eventos que pasan más de una
+//  vez al día (nombre real: "Contador"; el primero que ves acá es literal-
+//  mente el que antes llamábamos "Salidas" en el chat, pero ahora es un
+//  sistema genérico: puedes crear varios, cada uno con su propio nombre y
+//  emoji — ej. uno para gym, otro para lo que sea). Cada registro es solo
+//  fecha/hora (sin nota ni ubicación); un mismo contador puede tener más de
+//  un registro el mismo día (se guardan todos, por separado).
+//
+//  state.contadores: [{id, nombre, emoji, creado}]
+//  state.contadorRegistros: [{id, contadorId, ts}]  — UN SOLO array plano
+//    (no un mapa id->array) a propósito: así el bot puede agregar un
+//    registro con un simple arrayUnion sobre este único campo de nivel
+//    superior, sin tener que leer-modificar-escribir un mapa anidado (lo
+//    que sí sería propenso a pisar cambios de otro dispositivo). El bot en
+//    realidad ni siquiera escribe acá directo: deja el evento en la
+//    subcolección contadorEventos (ver iniciarListenerTiempoReal más abajo)
+//    y esta app lo adopta — mismo patrón que pendientesBanco.
+// ══════════════════════════════════════════════════════
+let CONTADOR_VISTA='lista', CONTADOR_ACTUAL=null;
+function contadorAsegurar(){
+  if(!Array.isArray(state.contadores)){
+    state.contadores=[{id:'ctd-default', nombre:'Contador', emoji:'🔥', creado:Date.now()}];
+  }
+  if(!Array.isArray(state.contadorRegistros)) state.contadorRegistros=[];
+}
+function contadorListar(){ contadorAsegurar(); return state.contadores; }
+function contadorRegs(contadorId){
+  contadorAsegurar();
+  return state.contadorRegistros.filter(r=>r.contadorId===contadorId).map(r=>r.ts).sort((a,b)=>a-b);
+}
+function _contadorDiaKey(ts){ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _contadorDiaDesdeKey(key){ const [y,m,d]=key.split('-').map(Number); return new Date(y,m-1,d); }
+function contadorFmtFechaHora(ts){
+  const d=new Date(ts);
+  return d.toLocaleDateString('es-PE',{day:'2-digit',month:'short'})+' · '+d.toLocaleTimeString('es-PE',{hour:'numeric',minute:'2-digit'});
+}
+function contadorFmtFechaCorta(ts){ return new Date(ts).toLocaleDateString('es-PE',{day:'2-digit',month:'short'}); }
+
+function contadorStats(contadorId){
+  const regsMs=contadorRegs(contadorId); // ascendente
+  const now=new Date();
+  const inicioHoy=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const finHoy=new Date(inicioHoy.getTime()+86400000);
+  const dowHoy=(now.getDay()+6)%7; // 0=lunes, igual convención que hgLunes()/el resto de la app
+  const inicioSemana=new Date(inicioHoy); inicioSemana.setDate(inicioSemana.getDate()-dowHoy);
+  const finSemana=new Date(inicioSemana.getTime()+7*86400000);
+  const inicioSemanaPrev=new Date(inicioSemana.getTime()-7*86400000);
+  const inicioMes=new Date(now.getFullYear(),now.getMonth(),1);
+  const finMes=new Date(now.getFullYear(),now.getMonth()+1,1);
+  const inicioMesPrev=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const inicioAnio=new Date(now.getFullYear(),0,1);
+  const finAnio=new Date(now.getFullYear()+1,0,1);
+  const inicioAnioPrev=new Date(now.getFullYear()-1,0,1);
+
+  const contarEntre=(desde,hasta)=>regsMs.filter(t=>t>=desde.getTime()&&t<hasta.getTime()).length;
+  const hoy=contarEntre(inicioHoy,finHoy);
+  const semana=contarEntre(inicioSemana,finSemana);
+  const semanaPrev=contarEntre(inicioSemanaPrev,inicioSemana);
+  const mes=contarEntre(inicioMes,finMes);
+  const mesPrev=contarEntre(inicioMesPrev,inicioMes);
+  const anio=contarEntre(inicioAnio,finAnio);
+  const anioPrev=contarEntre(inicioAnioPrev,inicioAnio);
+
+  const ultimo=regsMs.length?regsMs[regsMs.length-1]:null;
+  const totalHist=regsMs.length;
+
+  const diasSet=new Set(regsMs.map(_contadorDiaKey));
+  const diasOrdenados=[...diasSet].sort();
+  const diasConDosOMas=diasOrdenados.filter(k=>regsMs.filter(t=>_contadorDiaKey(t)===k).length>=2).length;
+
+  // Racha actual: días consecutivos SIN registro, contando hacia atrás desde hoy.
+  let rachaActual=0;
+  if(diasOrdenados.length){
+    let cursor=new Date(inicioHoy);
+    const primerDia=_contadorDiaDesdeKey(diasOrdenados[0]);
+    while(!diasSet.has(_contadorDiaKey(cursor.getTime())) && cursor.getTime()>=primerDia.getTime()){
+      rachaActual++;
+      cursor.setDate(cursor.getDate()-1);
+    }
+  }
+  // Récord histórico (máximo gap entre dos días con registro consecutivos).
+  let record=0, recordDesde=null, recordHasta=null;
+  for(let i=1;i<diasOrdenados.length;i++){
+    const a=_contadorDiaDesdeKey(diasOrdenados[i-1]), b=_contadorDiaDesdeKey(diasOrdenados[i]);
+    const gap=Math.round((b-a)/86400000)-1;
+    if(gap>record){ record=gap; recordDesde=diasOrdenados[i-1]; recordHasta=diasOrdenados[i]; }
+  }
+  if(rachaActual>record && diasOrdenados.length){ record=rachaActual; recordDesde=diasOrdenados[diasOrdenados.length-1]; recordHasta=_contadorDiaKey(now.getTime()); }
+
+  // Promedios (sobre el historial completo, desde el primer registro).
+  let promSemana=0, promMes=0;
+  if(totalHist){
+    const primerDia=_contadorDiaDesdeKey(diasOrdenados[0]);
+    const diasTranscurridos=Math.max(1, Math.round((inicioHoy-primerDia)/86400000)+1);
+    promSemana=totalHist/Math.max(1,diasTranscurridos/7);
+    promMes=totalHist/Math.max(1,diasTranscurridos/30.44);
+  }
+
+  // Patrones: día de semana y franja horaria más frecuentes.
+  const porDiaSemana=[0,0,0,0,0,0,0]; // getDay(): 0=domingo..6=sábado
+  const porFranja={madrugada:0,manana:0,tarde:0,noche:0};
+  regsMs.forEach(t=>{
+    const d=new Date(t);
+    porDiaSemana[d.getDay()]++;
+    const h=d.getHours();
+    if(h<6) porFranja.madrugada++; else if(h<12) porFranja.manana++; else if(h<19) porFranja.tarde++; else porFranja.noche++;
+  });
+  const diasNombres=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  let diaTop=null, diaTopPct=0;
+  if(totalHist){
+    let maxIdx=0; porDiaSemana.forEach((v,i)=>{ if(v>porDiaSemana[maxIdx]) maxIdx=i; });
+    if(porDiaSemana[maxIdx]>0){ diaTop=diasNombres[maxIdx]; diaTopPct=Math.round(100*porDiaSemana[maxIdx]/totalHist); }
+  }
+  const franjaLabels={madrugada:'12–6 a.m.',manana:'6 a.m.–12 p.m.',tarde:'12–7 p.m.',noche:'7 p.m.–12 a.m.'};
+  let franjaTop=null, franjaTopPct=0;
+  if(totalHist){
+    let maxK=null; Object.entries(porFranja).forEach(([k,v])=>{ if(maxK===null||v>porFranja[maxK]) maxK=k; });
+    if(porFranja[maxK]>0){ franjaTop=franjaLabels[maxK]; franjaTopPct=Math.round(100*porFranja[maxK]/totalHist); }
+  }
+
+  // Por mes (últimos 6), para el gráfico de barras.
+  const porMes=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const ini=d.getTime(), fin=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();
+    porMes.push({label:(MONTHS[d.getMonth()]||'').slice(0,3), total:regsMs.filter(t=>t>=ini&&t<fin).length, parcial:i===0});
+  }
+
+  return {hoy,semana,semanaPrev,mes,mesPrev,anio,anioPrev,ultimo,totalHist,promSemana,promMes,diasConDosOMas,
+    rachaActual,record,recordDesde,recordHasta,diaTop,diaTopPct,franjaTop,franjaTopPct,porMes,regsMs};
+}
+
+function contadorIrLista(){ CONTADOR_VISTA='lista'; CONTADOR_ACTUAL=null; renderContador(); }
+function contadorVerDetalle(id){ CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id; renderContador(); }
+function renderContador(){
+  const el=document.getElementById('contador-body');
+  if(!el) return;
+  el.innerHTML = (CONTADOR_VISTA==='detalle' && CONTADOR_ACTUAL) ? contadorDetalleHTML(CONTADOR_ACTUAL) : contadorListaHTML();
+}
+function contadorListaHTML(){
+  const items=contadorListar();
+  let h='<div class="section-header" style="margin-bottom:16px"><div class="section-title">🔥 Contador</div><button class="btn btn-primary" style="font-size:11px" onclick="contadorAbrirModalNuevo()">+ Nuevo contador</button></div>';
+  if(!items.length){
+    h+='<div class="dash-empty">Todavía no tienes contadores. Crea el primero con "+ Nuevo contador".</div>';
+    return h;
+  }
+  h+='<div style="display:flex;flex-direction:column;gap:10px">';
+  items.forEach(c=>{
+    const st=contadorStats(c.id);
+    const emoji=escapeHtml(c.emoji||'🔥');
+    h+=`<div class="card" style="padding:16px;cursor:pointer" onclick="contadorVerDetalle('${c.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <div style="width:40px;height:40px;border-radius:10px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${emoji}</div>
+          <div style="min-width:0">
+            <div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.nombre||'Contador')}</div>
+            <div style="font-size:11px;color:var(--text3)">${st.semana} esta semana · ${st.mes} este mes · ${st.anio} este año</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="font-size:12px;flex-shrink:0" onclick="event.stopPropagation();contadorRegistrarAhora('${c.id}')">+1${emoji}</button>
+      </div>
+    </div>`;
+  });
+  h+='</div>';
+  return h;
+}
+function contadorKpiCard(emoji,label,val,sub){
+  return `<div class="dash-kpi kpi-blue"><div class="dash-kpi-icon">${emoji}</div><div class="dash-kpi-label">${escapeHtml(label)}</div><div class="dash-kpi-val">${val}</div><div class="dash-kpi-sub">${escapeHtml(sub||'')}</div></div>`;
+}
+function contadorDetalleHTML(id){
+  const c=contadorListar().find(x=>x.id===id);
+  if(!c) return '<div class="dash-empty">Contador no encontrado.</div>';
+  const st=contadorStats(id);
+  const emoji=escapeHtml(c.emoji||'🔥'), nombre=escapeHtml(c.nombre||'Contador');
+  let h='';
+  h+=`<div class="section-header" style="margin-bottom:16px;flex-wrap:wrap;gap:8px">
+    <div class="section-title"><button class="btn" style="font-size:11px;margin-right:8px" onclick="contadorIrLista()">‹ Todos</button>${emoji} ${nombre}</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="font-size:11px" onclick="contadorAbrirModalEditar('${id}')">✏️ Editar</button>
+      <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
+    </div>
+  </div>`;
+  h+=`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button></div>`;
+  h+=`<div class="dash-split">
+    ${contadorKpiCard(emoji,'Hoy',st.hoy,st.hoy?'':'sin registros hoy')}
+    ${contadorKpiCard(emoji,'Semana',st.semana,'semana pasada: '+st.semanaPrev)}
+    ${contadorKpiCard(emoji,'Mes',st.mes,'mes pasado: '+st.mesPrev)}
+    ${contadorKpiCard(emoji,'Año',st.anio,'año pasado: '+st.anioPrev)}
+  </div>`;
+  h+=`<div class="card" style="padding:18px;margin-bottom:16px">
+    <div class="dash-section-title">Promedios</div>
+    <div style="display:flex;justify-content:space-between;gap:8px;text-align:center">
+      <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.promSemana.toFixed(1)}</div><div style="font-size:10px;color:var(--text3)">por semana</div></div>
+      <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.promMes.toFixed(1)}</div><div style="font-size:10px;color:var(--text3)">por mes</div></div>
+      <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.diasConDosOMas}</div><div style="font-size:10px;color:var(--text3)">días con 2+</div></div>
+    </div>
+  </div>`;
+  h+=`<div class="card" style="padding:18px;margin-bottom:16px">
+    <div class="dash-section-title">Última vez</div>
+    ${st.ultimo?`<div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:9px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:16px">${emoji}</div>
+      <div><div style="font-size:13px;font-weight:600">${contadorFmtFechaHora(st.ultimo)}</div><div style="font-size:11px;color:var(--text3)">${tiempoRelativo(st.ultimo)}</div></div>
+    </div>`:'<div class="dash-empty">Todavía no registras ninguna.</div>'}
+  </div>`;
+  h+=`<div class="card" style="padding:18px;margin-bottom:16px">
+    <div class="dash-section-title">Racha</div>
+    <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="font-size:12px;color:var(--text2)">Sin registrar ahora</span><span style="font-weight:700;font-family:var(--mono)">${st.rachaActual} día${st.rachaActual===1?'':'s'}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="font-size:12px;color:var(--text2)">Récord sin registrar</span><span style="font-weight:700;font-family:var(--mono)">${st.record} día${st.record===1?'':'s'}</span></div>
+    ${st.recordDesde?`<div style="font-size:10px;color:var(--text3)">récord: ${contadorFmtFechaCorta(_contadorDiaDesdeKey(st.recordDesde).getTime())} – ${contadorFmtFechaCorta(_contadorDiaDesdeKey(st.recordHasta).getTime())}</div>`:''}
+  </div>`;
+  if(st.totalHist>0){
+    h+=`<div class="card" style="padding:18px;margin-bottom:16px">
+      <div class="dash-section-title">Patrones</div>
+      ${st.diaTop?`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Día más frecuente: ${st.diaTop}</span><span>${st.diaTopPct}%</span></div><div style="background:var(--bg3);border-radius:6px;height:6px;overflow:hidden"><div style="background:var(--accent);height:100%;width:${st.diaTopPct}%"></div></div></div>`:''}
+      ${st.franjaTop?`<div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px"><span>Franja más frecuente: ${st.franjaTop}</span><span>${st.franjaTopPct}%</span></div><div style="background:var(--bg3);border-radius:6px;height:6px;overflow:hidden"><div style="background:var(--accent);height:100%;width:${st.franjaTopPct}%"></div></div></div>`:''}
+    </div>`;
+  }
+  const maxMes=Math.max(1,...st.porMes.map(x=>x.total));
+  h+=`<div class="card" style="padding:18px;margin-bottom:16px">
+    <div class="dash-section-title">Por mes</div>
+    <div style="display:flex;align-items:flex-end;gap:8px;height:90px">
+      ${st.porMes.map(m=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">${m.total}${m.parcial?'*':''}</div>
+        <div style="width:100%;background:${m.parcial?'var(--accent)':'var(--bg3)'};border-radius:4px 4px 0 0;height:${Math.max(Math.round(100*m.total/maxMes),4)}%"></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px">${m.label}</div>
+      </div>`).join('')}
+    </div>
+    <div style="font-size:10px;color:var(--text3);margin-top:6px">*mes en curso, parcial</div>
+  </div>`;
+  const historial=[...st.regsMs].sort((a,b)=>b-a).slice(0,15).map(ts=>state.contadorRegistros.find(r=>r.contadorId===id&&r.ts===ts)).filter(Boolean);
+  h+=`<div class="card" style="padding:18px">
+    <div class="dash-section-title">Historial reciente</div>
+    ${historial.length?historial.map(r=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:12px;color:var(--text2)">${contadorFmtFechaHora(r.ts)}</span>
+        <button class="btn" style="font-size:11px;width:26px;height:26px;padding:0" title="Eliminar este registro" onclick="contadorEliminarRegistro('${r.id}')">✕</button>
+      </div>`).join(''):'<div class="dash-empty">Sin registros.</div>'}
+  </div>`;
+  return h;
+}
+function renderDashboardContadorWidget(){
+  const el=document.getElementById('dash-contador-body');
+  if(!el) return;
+  contadorAsegurar();
+  const items=contadorListar();
+  if(!items.length){ el.innerHTML='<div class="dash-empty">Sin contadores. Crea uno en la sección 🔥 Contador.</div>'; return; }
+  el.innerHTML=items.map((c,i)=>{
+    const st=contadorStats(c.id);
+    const emoji=escapeHtml(c.emoji||'🔥');
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;${i<items.length-1?'border-bottom:1px solid var(--border)':''}">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer" onclick="showPage('contador');contadorVerDetalle('${c.id}')">
+        <span style="font-size:16px">${emoji}</span>
+        <div style="min-width:0">
+          <div style="font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.nombre||'Contador')}</div>
+          <div style="font-size:10px;color:var(--text3)">${st.semana} sem · ${st.mes} mes · ${st.anio} año</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="font-size:11px;flex-shrink:0;padding:6px 10px" onclick="contadorRegistrarAhora('${c.id}')">+1${emoji}</button>
+    </div>`;
+  }).join('');
+}
+function _contadorRefrescarVistasActivas(){
+  try{ renderDashboardContadorWidget(); }catch(e){}
+  try{ const p=document.getElementById('page-contador'); if(p&&p.classList.contains('active')) renderContador(); }catch(e){}
+  try{ const p=document.getElementById('page-calendario'); if(p&&p.classList.contains('active')) renderCalendario(); }catch(e){}
+}
+function contadorRegistrarAhora(id, ts){
+  contadorAsegurar();
+  const c=contadorListar().find(x=>x.id===id);
+  if(!c) return;
+  ts=ts||Date.now();
+  const regId=id+'_'+ts+'_'+Math.random().toString(36).slice(2,6);
+  state.contadorRegistros.push({id:regId, contadorId:id, ts});
+  saveState();
+  logActividad('contador_registro', `${c.emoji||'🔥'} ${c.nombre||'Contador'}: +1 registrado`, {contadorId:id, registroId:regId});
+  toast((c.emoji||'🔥')+' '+(c.nombre||'Contador')+' registrado');
+  _contadorRefrescarVistasActivas();
+}
+function contadorEliminarRegistro(registroId){
+  const arr=state.contadorRegistros||[];
+  const i=arr.findIndex(r=>r.id===registroId);
+  if(i<0) return;
+  if(!confirm('¿Eliminar este registro?')) return;
+  const r=arr[i];
+  arr.splice(i,1);
+  saveState();
+  try{ const c=contadorListar().find(x=>x.id===r.contadorId); logActividad('contador_registro_eliminado', `${c?c.emoji||'🔥':'🔥'} ${c?c.nombre||'Contador':'Contador'}: registro eliminado`, {contadorId:r.contadorId}); }catch(e){}
+  toast('Registro eliminado');
+  _contadorRefrescarVistasActivas();
+}
+function contadorAbrirModalNuevo(){ contadorAbrirModalEditar(null); }
+function contadorAbrirModalEditar(id){
+  const c = id ? contadorListar().find(x=>x.id===id) : null;
+  const emojisRapidos=['🔥','💪','🏃','🍺','☕','📚','🎮','🧘','🚬','🍷','✈️','🛒'];
+  const html=`
+    <div class="modal-title"><span>${c?'Editar contador':'Nuevo contador'}</span><button class="modal-close" onclick="_cerrarModalDin('contador-ov')">✕</button></div>
+    <div class="field"><label>Nombre</label><input id="ctd-nombre" type="text" placeholder="Ej. Contador" maxlength="40" value="${c?escapeHtml(c.nombre||''):''}"></div>
+    <div class="field">
+      <label>Emoji</label>
+      <input id="ctd-emoji" type="text" placeholder="Ej. 🔥" maxlength="4" style="width:70px;text-align:center;font-size:18px" value="${c?escapeHtml(c.emoji||'🔥'):'🔥'}">
+      <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
+        ${emojisRapidos.map(e=>`<span onclick="document.getElementById('ctd-emoji').value='${e}'" style="cursor:pointer;font-size:18px;padding:3px 5px;border-radius:6px;background:var(--bg3)">${e}</span>`).join('')}
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" onclick="_cerrarModalDin('contador-ov')">Cancelar</button>
+      <button class="btn btn-primary" onclick="contadorGuardar(${c?`'${c.id}'`:'null'})">Guardar</button>
+    </div>`;
+  _abrirModalDin('contador-ov', html, 360);
+}
+function contadorGuardar(id){
+  const nombre=(document.getElementById('ctd-nombre').value||'').trim()||'Contador';
+  const emoji=(document.getElementById('ctd-emoji').value||'').trim()||'🔥';
+  contadorAsegurar();
+  if(id){
+    const c=contadorListar().find(x=>x.id===id);
+    if(c){ c.nombre=nombre; c.emoji=emoji; logActividad('contador_editado', `Contador editado: ${emoji} ${nombre}`, {contadorId:id}); }
+  } else {
+    const nuevoId='ctd-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    state.contadores.push({id:nuevoId, nombre, emoji, creado:Date.now()});
+    id=nuevoId;
+    logActividad('contador_nuevo', `Contador nuevo: ${emoji} ${nombre}`, {contadorId:nuevoId});
+  }
+  saveState();
+  _cerrarModalDin('contador-ov');
+  toast('Contador guardado');
+  CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id;
+  renderContador();
+  try{ renderDashboardContadorWidget(); }catch(e){}
+}
+function contadorConfirmarEliminar(id){
+  const c=contadorListar().find(x=>x.id===id);
+  if(!c) return;
+  const n=(state.contadorRegistros||[]).filter(r=>r.contadorId===id).length;
+  const html=`
+    <div class="modal-title"><span>⚠️ Eliminar "${escapeHtml(c.emoji||'🔥')} ${escapeHtml(c.nombre||'Contador')}"</span><button class="modal-close" onclick="_cerrarModalDin('contador-del-ov')">✕</button></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Esto borra también su historial (${n} registro${n===1?'':'s'}). No se puede deshacer.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" onclick="_cerrarModalDin('contador-del-ov')">Cancelar</button>
+      <button class="config-action-btn danger" onclick="contadorEliminar('${id}')">Eliminar definitivamente</button>
+    </div>`;
+  _abrirModalDin('contador-del-ov', html, 380);
+}
+function contadorEliminar(id){
+  const c=contadorListar().find(x=>x.id===id);
+  state.contadores=(state.contadores||[]).filter(x=>x.id!==id);
+  state.contadorRegistros=(state.contadorRegistros||[]).filter(r=>r.contadorId!==id);
+  saveState();
+  _cerrarModalDin('contador-del-ov');
+  toast('Contador eliminado');
+  if(c) logActividad('contador_eliminado', `Contador eliminado: ${c.emoji||'🔥'} ${c.nombre||'Contador'}`, {contadorId:id});
+  contadorIrLista();
+  try{ renderDashboardContadorWidget(); }catch(e){}
+}
+// ── Relevo del bot/Atajo de Siri: el bot deja el evento en la subcolección
+// contadorEventos (nunca toca state.contadorRegistros directo, para no
+// arriesgarse a pisar un cambio hecho acá al mismo tiempo); esta app lo
+// adopta en tiempo real vía el listener de iniciarListenerTiempoReal() y
+// borra el documento ya procesado. Mismo patrón que pendientesBanco.
+function _contadorAdoptarEventoBot(docId, data){
+  contadorAsegurar();
+  const contadorId=data.contadorId;
+  const ts=Number(data.ts);
+  if(!contadorId || !ts || isNaN(ts)) return;
+  if(!contadorListar().find(x=>x.id===contadorId)) return; // contador ya no existe (borrado)
+  if(state.contadorRegistros.some(r=>r.id===docId)) return; // ya adoptado antes
+  state.contadorRegistros.push({id:docId, contadorId, ts});
+  saveState();
+  try{ const c=contadorListar().find(x=>x.id===contadorId); logActividad('contador_registro', `${c?c.emoji||'🔥':'🔥'} ${c?c.nombre||'Contador':'Contador'}: +1 desde ${data.origen||'bot'}`, {contadorId}); }catch(e){}
+  _contadorRefrescarVistasActivas();
 }
 
 // ══════════════════════════════════════════════════════
@@ -38426,6 +38842,13 @@ function seedDemo(){
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
  {
+  "v": "v2.94.0-beta1",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador (NUEVO, solo en beta): nueva sección para llevar la cuenta de cosas que pasan más de una vez al día. Puedes crear varios contadores, cada uno con su propio nombre y emoji (✏️ Editar). Cada uno trae: widget en el Dashboard con un botón \"+1\" para registrar al toque, su propia página de detalle (hoy/semana/mes/año con comparativas, promedios, última vez, racha actual y récord sin registrar, patrones de día/hora más frecuentes, gráfico por mes e historial editable), y el emoji del contador aparece junto al número del día en el Calendario. Pendiente de pasar a producción — primero a probarlo acá."
+  ]
+ },
+ {
   "v": "v2.93.36",
   "fecha": "30/12/26",
   "cambios": [
@@ -40662,6 +41085,7 @@ async function initFirebase(){
 let _tcUnsubscribeListener = null;
 let _movsUnsubscribeListener = null;
 let _pendientesBancoUnsub = null;
+let _contadorEventosUnsub = null;
 function iniciarListenerTiempoReal(){
   detenerListenerTiempoReal(); // por si quedó uno de una sesión anterior
   if(!DOC_REF) return;
@@ -40719,6 +41143,20 @@ function iniciarListenerTiempoReal(){
     const pageEl=document.getElementById('page-aprobaciones');
     if(pageEl && pageEl.classList.contains('active')) renderAprobacionesBanco();
   }, err=>console.warn('Listener de pendientes bancarios desconectado:', err));
+
+  // Eventos de "+1" dejados por el bot / Atajo de Siri — se adoptan a
+  // state.contadorRegistros y el documento se borra ya procesado. Mismo
+  // patrón que pendientesBanco, pero sin pasar por Aprobaciones (acá no
+  // hace falta revisar nada: un "+1" no tiene ambigüedad que aprobar).
+  _contadorEventosUnsub = DOC_REF.collection('contadorEventos').onSnapshot(snap=>{
+    if(demoMode) return;
+    _lec.listener += snap.docChanges().length;
+    snap.docChanges().forEach(change=>{
+      if(change.type!=='added' || change.doc.metadata.hasPendingWrites) return;
+      try{ _contadorAdoptarEventoBot(change.doc.id, change.doc.data()); }catch(e){ console.warn('contadorEventos:', e&&e.message); }
+      DOC_REF.collection('contadorEventos').doc(change.doc.id).delete().catch(()=>{});
+    });
+  }, err=>console.warn('Listener de contadorEventos desconectado:', err));
 }
 
 // ── Listener de movimientos ACOTADO a los 2 últimos meses (el actual y el anterior) ──
@@ -40845,6 +41283,7 @@ function detenerListenerTiempoReal(){
   if(_tcUnsubscribeListener){ _tcUnsubscribeListener(); _tcUnsubscribeListener=null; }
   if(_movsUnsubscribeListener){ _movsUnsubscribeListener(); _movsUnsubscribeListener=null; }
   if(_pendientesBancoUnsub){ _pendientesBancoUnsub(); _pendientesBancoUnsub=null; }
+  if(_contadorEventosUnsub){ _contadorEventosUnsub(); _contadorEventosUnsub=null; }
 }
 
 // ══════════════════════════════════════════════════════
