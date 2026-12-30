@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.4';
-const APP_VERSION_DATE = '30/12/26 - 15:35'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: en "Año completo" ahora se navega año por año (‹ ›) y el botón cambia a "🗓️ Mes a Mes".';
+const APP_VERSION = 'v2.97.5';
+const APP_VERSION_DATE = '30/12/26 - 15:45'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: "Ver por período" ahora sigue al mes/año que estás viendo arriba (antes era independiente).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34398,7 +34398,7 @@ function contadorPerRango(campo, valor){
 }
 
 function contadorIrLista(){ CONTADOR_VISTA='lista'; CONTADOR_ACTUAL=null; renderContador(); }
-function contadorVerDetalle(id){ CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id; CONTADOR_PER_MODO='semana'; CONTADOR_PER_OFFSET=0; CONTADOR_TOP_MES=null; CONTADOR_TOP_VISTA='mes'; renderContador(); }
+function contadorVerDetalle(id){ CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id; CONTADOR_PER_MODO='mes'; CONTADOR_PER_OFFSET=0; CONTADOR_TOP_MES=null; CONTADOR_TOP_VISTA='mes'; renderContador(); }
 function renderContador(){
   const el=document.getElementById('contador-body');
   if(!el) return;
@@ -34560,6 +34560,22 @@ function contadorAnioInfo(contadorId, anio){
   return {anio, total:contarEntre(inicio,fin), totalPrev:contarEntre(inicioPrev,inicio)};
 }
 
+// Sincroniza "Ver por período" con lo que se está viendo en el navegador
+// superior: si estás en vista "Mes" muestra ese mismo mes ahí abajo; si
+// estás en "Año completo" muestra ese mismo año. Se llama cada vez que
+// cambia la selección del navegador superior.
+function _contadorSyncPeriodoConTop(){
+  const key = CONTADOR_TOP_MES || _contadorMesActualKey();
+  const [y,mo] = key.split('-').map(Number);
+  const now = new Date();
+  if(CONTADOR_TOP_VISTA==='anio'){
+    CONTADOR_PER_MODO='anio';
+    CONTADOR_PER_OFFSET = y - now.getFullYear();
+  } else {
+    CONTADOR_PER_MODO='mes';
+    CONTADOR_PER_OFFSET = (y*12+(mo-1)) - (now.getFullYear()*12+now.getMonth());
+  }
+}
 function contadorTopMesMover(delta){
   const actual=CONTADOR_TOP_MES||_contadorMesActualKey();
   const [y,mo]=actual.split('-').map(Number);
@@ -34567,10 +34583,11 @@ function contadorTopMesMover(delta){
   const nuevaKey=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
   if(nuevaKey>_contadorMesActualKey()) return; // no se navega al futuro
   CONTADOR_TOP_MES=nuevaKey;
+  _contadorSyncPeriodoConTop();
   renderContador();
 }
-function contadorTopIrHoy(){ CONTADOR_TOP_MES=_contadorMesActualKey(); renderContador(); }
-function contadorTopToggleAnio(){ CONTADOR_TOP_VISTA = CONTADOR_TOP_VISTA==='anio' ? 'mes' : 'anio'; renderContador(); }
+function contadorTopIrHoy(){ CONTADOR_TOP_MES=_contadorMesActualKey(); _contadorSyncPeriodoConTop(); renderContador(); }
+function contadorTopToggleAnio(){ CONTADOR_TOP_VISTA = CONTADOR_TOP_VISTA==='anio' ? 'mes' : 'anio'; _contadorSyncPeriodoConTop(); renderContador(); }
 // Navega de año en año mientras se está en la vista "Año completo" (conserva
 // el mes guardado en CONTADOR_TOP_MES para volver al mismo mes al salir).
 function contadorTopAnioMover(delta){
@@ -34580,6 +34597,7 @@ function contadorTopAnioMover(delta){
   const anioActual=Number(_contadorMesActualKey().split('-')[0]);
   if(nuevoY>anioActual) return; // no se navega a un año futuro
   CONTADOR_TOP_MES=nuevoY+'-'+String(mo).padStart(2,'0');
+  _contadorSyncPeriodoConTop();
   renderContador();
 }
 
@@ -34925,7 +34943,7 @@ function contadorGuardar(id){
   saveState();
   _cerrarModalDin('contador-ov');
   toast('Contador guardado');
-  CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id; CONTADOR_PER_MODO='semana'; CONTADOR_PER_OFFSET=0; CONTADOR_TOP_MES=null; CONTADOR_TOP_VISTA='mes';
+  CONTADOR_VISTA='detalle'; CONTADOR_ACTUAL=id; CONTADOR_PER_MODO='mes'; CONTADOR_PER_OFFSET=0; CONTADOR_TOP_MES=null; CONTADOR_TOP_VISTA='mes';
   renderContador();
   try{ renderDashboardContadorWidget(); }catch(e){}
 }
@@ -39369,6 +39387,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.5",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: \"Ver por período\" ahora se sincroniza con el navegador de arriba — si estás viendo un mes, el gráfico es de ese mes; si estás en \"Año completo\", el gráfico es de ese año."
+  ]
+ },
  {
   "v": "v2.97.4",
   "fecha": "30/12/26",
