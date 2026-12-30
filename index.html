@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.2';
-const APP_VERSION_DATE = '30/12/26 - 15:20'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: Editar, Eliminar, Deshacer último y +1 Registrar ahora ahora están en la misma fila del mes/Año completo (ya no queda ese espacio vacío entre el nombre y el mes).';
+const APP_VERSION = 'v2.97.3';
+const APP_VERSION_DATE = '30/12/26 - 15:25'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: "Año completo" se movió junto a "Hoy" en el navegador de mes.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34613,13 +34613,13 @@ function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
       <b style="min-width:128px;text-align:center;font-size:14px">${MONTHS[mo-1]} ${y}</b>
       <button class="month-btn" ${esActual?'disabled style="opacity:.35;cursor:default"':''} onclick="contadorTopMesMover(1)" aria-label="Mes siguiente">›</button>
       <button class="btn" style="font-size:11px;color:var(--accent);border-color:var(--accent)" onclick="contadorTopIrHoy()">📅 Hoy</button>
+      <button class="btn ${CONTADOR_TOP_VISTA==='anio'?'btn-primary':''}" style="font-size:11px;font-weight:700" onclick="contadorTopToggleAnio()">📅 Año completo</button>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <button class="btn" style="font-size:11px" onclick="contadorAbrirModalEditar('${id}')">✏️ Editar</button>
       <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
       ${hayUltimo?`<button class="btn" style="font-size:11px" onclick="contadorDeshacerUltimo('${id}')">↩️ Deshacer último</button>`:''}
       <button class="btn btn-primary" style="font-size:11px" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button>
-      <button class="btn ${CONTADOR_TOP_VISTA==='anio'?'btn-primary':''}" style="font-size:11px;font-weight:700" onclick="contadorTopToggleAnio()">📅 Año completo</button>
     </div>
   </div>`;
 
@@ -39350,6 +39350,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.3",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: el botón \"📅 Año completo\" se movió junto a \"📅 Hoy\", dentro del grupo del navegador de mes."
+  ]
+ },
  {
   "v": "v2.97.2",
   "fecha": "30/12/26",
