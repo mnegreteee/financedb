@@ -5441,9 +5441,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.93.34';
-const APP_VERSION_DATE = '28/12/26 - 12:18'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Fix: "Horas de tu tiempo"/Análisis de Sueldos usaba el sueldo del mes PASADO aunque el del mes actual ya estuviera registrado — ahora usa el más reciente de verdad.';
+const APP_VERSION = 'v2.93.35';
+const APP_VERSION_DATE = '30/12/26 - 07:47'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '📊 Análisis de Sueldos: UIT 2027 (S/5,700, D.S. 325-2026-EF) y prima de AFP 2027 (1.12%, antes 1.37%) agregadas como default — y el default de años nuevos ya no se queda pegado en los valores de 2026 para siempre.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34050,8 +34050,34 @@ function sueldoTramosDe(p){
   if(Array.isArray(t)&&t.length>=2&&t.every(x=>x&&typeof x.tasa==='number')) return t.map(x=>({hastaUIT:(x.hasta===null||x.hasta===undefined)?Infinity:x.hasta,tasa:x.tasa/100}));
   return SUELDO_TRAMOS_UIT;
 }
+// UIT por año (valores oficiales, D.S. del MEF) — antes esto estaba fijo en
+// el de 2026 para siempre (bug: un año nuevo sin parámetros editados a mano
+// se quedaba con la UIT vieja). Si pasan los años y no se agrega uno nuevo
+// aquí, se usa el más reciente que haya — nunca se "traba" en 2026, aunque
+// tampoco acierta solo: cuando salga la UIT de un año que no está en esta
+// tabla, hay que agregarla (o Miguel la edita a mano en Parámetros del año,
+// que siempre manda sobre este default).
+const SUELDO_UIT_POR_ANIO={2024:5150, 2025:5350, 2026:5500, 2027:5700};
+// Prima del seguro de invalidez/sobrevivencia/sepelio que cobra la AFP (SBS,
+// licitación Sisco): baja de 1.37% a 1.12% desde el 1/1/2027 (vigente hasta
+// el 31/12/2028) — no es una comisión propia de cada AFP (esa sigue en
+// cfg.comisionFlujoPct, configurable aparte), es la misma para todas.
+const SUELDO_AFP_PRIMA_POR_ANIO={2026:1.37, 2027:1.12};
+function sueldoValorPorAnio_(tabla,anio){
+  if(tabla[anio]!=null) return tabla[anio];
+  const anios=Object.keys(tabla).map(Number);
+  const anteriores=anios.filter(a=>a<=anio);
+  return tabla[anteriores.length?Math.max(...anteriores):Math.min(...anios)];
+}
 function sueldoParametrosDefault(anio){
-  return {anio, uit:5500, deduccionUIT:7, afpAporte:10, afpPrima:1.37, onpTasa:13};
+  return {
+    anio,
+    uit:sueldoValorPorAnio_(SUELDO_UIT_POR_ANIO,anio),
+    deduccionUIT:7,
+    afpAporte:10,
+    afpPrima:sueldoValorPorAnio_(SUELDO_AFP_PRIMA_POR_ANIO,anio),
+    onpTasa:13,
+  };
 }
 function getSueldoParametros(anio){
   if(!state.sueldoParametros) state.sueldoParametros={};
@@ -38386,6 +38412,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.93.35",
+  "fecha": "30/12/26",
+  "cambios": [
+   "📊 Análisis de Sueldos: se confirmó la UIT 2027 (S/5,700, Decreto Supremo N° 325-2026-EF, publicado el 30/12/26) y la nueva prima de AFP 2027 (1.12%, antes 1.37% — baja por la licitación Sisco IX de la SBS, vigente hasta el 31/12/28). Se agregaron como default para años sin parámetros editados a mano — y de paso se corrigió que ese default se quedaba pegado en los valores de 2026 para siempre en cualquier año futuro sin agregar; ahora usa el más reciente conocido. Recuerda: si ya editaste los parámetros de un año a mano, eso sigue mandando sobre este default — puedes verificarlo/ajustarlo en Análisis de Sueldos → ‹ › hasta 2027 → ✏ Editar parámetros."
+  ]
+ },
  {
   "v": "v2.93.34",
   "fecha": "28/12/26",
