@@ -5449,9 +5449,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.95.0';
-const APP_VERSION_DATE = '30/12/26 - 12:50'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: nueva sección "Ver por período" (navega semana a semana o mes a mes para ver cualquier período pasado) y "🏆 Récords" (mejor día, mejor semana y mejor mes).';
+const APP_VERSION = 'v2.95.1';
+const APP_VERSION_DATE = '30/12/26 - 13:00'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: botón "↩️ Deshacer último" en el detalle (sin ir a Historial) y mini-gráfico de los últimos 7 días en cada tarjeta de la lista.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34331,6 +34331,21 @@ function renderContador(){
   if(!el) return;
   el.innerHTML = (CONTADOR_VISTA==='detalle' && CONTADOR_ACTUAL) ? contadorDetalleHTML(CONTADOR_ACTUAL) : contadorListaHTML();
 }
+// Conteo de los últimos 7 días (incluye hoy), para el mini-sparkline de la lista.
+function contadorSparklineDias(regsMs){
+  const hoy=new Date(); const inicioHoy=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
+  const dias=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(inicioHoy); d.setDate(d.getDate()-i);
+    const fin=new Date(d.getTime()+86400000);
+    dias.push(regsMs.filter(t=>t>=d.getTime()&&t<fin.getTime()).length);
+  }
+  return dias;
+}
+function contadorSparklineHTML(dias){
+  const max=Math.max(1,...dias);
+  return `<div style="display:flex;align-items:flex-end;gap:2px;height:16px;margin-top:5px">${dias.map(n=>`<div style="width:5px;background:var(--bg3);border-radius:1px;height:${n?Math.max(Math.round(100*n/max),20):8}%"></div>`).join('')}</div>`;
+}
 function contadorListaHTML(){
   const items=contadorListar();
   let h='<div class="section-header" style="margin-bottom:16px"><div class="section-title">🔥 Contador</div><button class="btn btn-primary" style="font-size:11px" onclick="contadorAbrirModalNuevo()">+ Nuevo contador</button></div>';
@@ -34349,6 +34364,7 @@ function contadorListaHTML(){
           <div style="min-width:0">
             <div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.nombre||'Contador')}</div>
             <div style="font-size:11px;color:var(--text3)">${st.semana} esta semana · ${st.mes} este mes · ${st.anio} este año</div>
+            ${contadorSparklineHTML(contadorSparklineDias(st.regsMs))}
           </div>
         </div>
         <button class="btn btn-primary" style="font-size:12px;flex-shrink:0" onclick="event.stopPropagation();contadorRegistrarAhora('${c.id}')">+1${emoji}</button>
@@ -34374,7 +34390,10 @@ function contadorDetalleHTML(id){
       <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
     </div>
   </div>`;
-  h+=`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button></div>`;
+  h+=`<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px">
+    ${st.ultimo?`<button class="btn" onclick="contadorDeshacerUltimo('${id}')">↩️ Deshacer último</button>`:''}
+    <button class="btn btn-primary" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button>
+  </div>`;
   h+=`<div class="dash-split">
     ${contadorKpiCard(emoji,'Hoy',st.hoy,st.hoy?'':'sin registros hoy')}
     ${contadorKpiCard(emoji,'Semana',st.semana,'semana pasada: '+st.semanaPrev)}
@@ -34492,6 +34511,23 @@ function contadorEliminarRegistro(registroId){
   saveState();
   try{ const c=contadorListar().find(x=>x.id===r.contadorId); logActividad('contador_registro_eliminado', `${c?c.emoji||'🔥':'🔥'} ${c?c.nombre||'Contador':'Contador'}: registro eliminado`, {contadorId:r.contadorId}); }catch(e){}
   toast('Registro eliminado');
+  _contadorRefrescarVistasActivas();
+}
+// Deshace el +1 más reciente de un contador, sin pasar por Historial reciente.
+// A propósito SIN modal de confirmación (ver nota en contadorDetalleHTML): el
+// toast dice la hora de lo que se borró, y si fue sin querer el registro real
+// seguía estando en Historial reciente hasta este mismo momento.
+function contadorDeshacerUltimo(id){
+  const regs=(state.contadorRegistros||[]).filter(r=>r.contadorId===id);
+  if(!regs.length) return;
+  const ultimo=regs.reduce((a,b)=>b.ts>a.ts?b:a);
+  const i=state.contadorRegistros.findIndex(r=>r.id===ultimo.id);
+  if(i<0) return;
+  state.contadorRegistros.splice(i,1);
+  saveState();
+  const c=contadorListar().find(x=>x.id===id);
+  try{ logActividad('contador_registro_eliminado', `${c?c.emoji||'🔥':'🔥'} ${c?c.nombre||'Contador':'Contador'}: deshecho el último registro`, {contadorId:id}); }catch(e){}
+  toast('Deshecho: '+contadorFmtFechaHora(ultimo.ts));
   _contadorRefrescarVistasActivas();
 }
 function contadorAbrirModalNuevo(){ contadorAbrirModalEditar(null); }
@@ -38974,6 +39010,14 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.95.1",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: botón \"↩️ Deshacer último\" en el detalle de cada contador — corrige un +1 sin ir a Historial reciente a buscarlo.",
+   "🔥 Contador: mini-gráfico de los últimos 7 días en cada tarjeta de la lista general."
+  ]
+ },
  {
   "v": "v2.95.0",
   "fecha": "30/12/26",
