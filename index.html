@@ -5449,9 +5449,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.94.1';
-const APP_VERSION_DATE = '30/12/26 - 12:14'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🐛 Contador: el contador sembrado por defecto ("Contador" 🔥) ahora se guarda en la nube apenas se crea, en vez de quedarse solo en memoria — así el bot y el Atajo de Siri ya lo encuentran sin que tengas que editar nada primero.';
+const APP_VERSION = 'v2.94.2';
+const APP_VERSION_DATE = '30/12/26 - 12:35'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: nuevo dato "días únicos" en Promedios — distingue cuántos días distintos registraste algo (útil si registras varias veces el mismo día).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34147,6 +34147,7 @@ function contadorStats(contadorId){
   const diasSet=new Set(regsMs.map(_contadorDiaKey));
   const diasOrdenados=[...diasSet].sort();
   const diasConDosOMas=diasOrdenados.filter(k=>regsMs.filter(t=>_contadorDiaKey(t)===k).length>=2).length;
+  const diasUnicos=diasOrdenados.length;
 
   // Racha actual: días consecutivos SIN registro, contando hacia atrás desde hoy.
   let rachaActual=0;
@@ -34206,7 +34207,7 @@ function contadorStats(contadorId){
     porMes.push({label:(MONTHS[d.getMonth()]||'').slice(0,3), total:regsMs.filter(t=>t>=ini&&t<fin).length, parcial:i===0});
   }
 
-  return {hoy,semana,semanaPrev,mes,mesPrev,anio,anioPrev,ultimo,totalHist,promSemana,promMes,diasConDosOMas,
+  return {hoy,semana,semanaPrev,mes,mesPrev,anio,anioPrev,ultimo,totalHist,promSemana,promMes,diasConDosOMas,diasUnicos,
     rachaActual,record,recordDesde,recordHasta,diaTop,diaTopPct,franjaTop,franjaTopPct,porMes,regsMs};
 }
 
@@ -34273,6 +34274,7 @@ function contadorDetalleHTML(id){
       <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.promSemana.toFixed(1)}</div><div style="font-size:10px;color:var(--text3)">por semana</div></div>
       <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.promMes.toFixed(1)}</div><div style="font-size:10px;color:var(--text3)">por mes</div></div>
       <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.diasConDosOMas}</div><div style="font-size:10px;color:var(--text3)">días con 2+</div></div>
+      <div style="flex:1"><div style="font-family:var(--mono);font-size:16px;font-weight:700">${st.diasUnicos}</div><div style="font-size:10px;color:var(--text3)">días únicos</div></div>
     </div>
   </div>`;
   h+=`<div class="card" style="padding:18px;margin-bottom:16px">
@@ -38848,6 +38850,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.94.2",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: nuevo dato \"días únicos\" en la tarjeta de Promedios de cada contador — cuenta cuántos días distintos tienen al menos un registro (si haces 20 registros en 5 días, ahora ves el 5 además del 20)."
+  ]
+ },
  {
   "v": "v2.94.1",
   "fecha": "30/12/26",
