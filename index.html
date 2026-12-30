@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.1';
-const APP_VERSION_DATE = '30/12/26 - 15:15'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: "Historial reciente" ahora muestra por dónde se registró cada +1 (📱 App, 💬 Telegram o 🎙️ Atajo de Siri).';
+const APP_VERSION = 'v2.97.2';
+const APP_VERSION_DATE = '30/12/26 - 15:20'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔥 Contador: Editar, Eliminar, Deshacer último y +1 Registrar ahora ahora están en la misma fila del mes/Año completo (ya no queda ese espacio vacío entre el nombre y el mes).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34601,7 +34601,7 @@ function contadorKpiCard(emoji,label,val,sub,dim,extraHtml){
 // récord + 4 recuadros + enlace a "Ver por período".
 // Recibe `info` ya calculado (contadorTopMesInfo) para no recalcularlo de
 // nuevo en la tarjeta de Promedios, que usa el mismo mes seleccionado.
-function contadorTopHTML(id, emoji, mesKey, info){
+function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
   const [y,mo]=mesKey.split('-').map(Number);
   const esActual = (mesKey===_contadorMesActualKey());
   const record = contadorMejorMesExcluyendo(id, mesKey);
@@ -34614,7 +34614,13 @@ function contadorTopHTML(id, emoji, mesKey, info){
       <button class="month-btn" ${esActual?'disabled style="opacity:.35;cursor:default"':''} onclick="contadorTopMesMover(1)" aria-label="Mes siguiente">›</button>
       <button class="btn" style="font-size:11px;color:var(--accent);border-color:var(--accent)" onclick="contadorTopIrHoy()">📅 Hoy</button>
     </div>
-    <button class="btn ${CONTADOR_TOP_VISTA==='anio'?'btn-primary':''}" style="font-size:11px;font-weight:700" onclick="contadorTopToggleAnio()">📅 Año completo</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="btn" style="font-size:11px" onclick="contadorAbrirModalEditar('${id}')">✏️ Editar</button>
+      <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
+      ${hayUltimo?`<button class="btn" style="font-size:11px" onclick="contadorDeshacerUltimo('${id}')">↩️ Deshacer último</button>`:''}
+      <button class="btn btn-primary" style="font-size:11px" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button>
+      <button class="btn ${CONTADOR_TOP_VISTA==='anio'?'btn-primary':''}" style="font-size:11px;font-weight:700" onclick="contadorTopToggleAnio()">📅 Año completo</button>
+    </div>
   </div>`;
 
   if(bannerTxt){
@@ -34746,18 +34752,10 @@ function contadorDetalleHTML(id){
   let h='';
   h+=`<div class="section-header" style="margin-bottom:16px;flex-wrap:wrap;gap:8px">
     <div class="section-title"><button class="btn" style="font-size:11px;margin-right:8px" onclick="contadorIrLista()">‹ Todos</button>${emoji} ${nombre}</div>
-    <div style="display:flex;gap:8px">
-      <button class="btn" style="font-size:11px" onclick="contadorAbrirModalEditar('${id}')">✏️ Editar</button>
-      <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
-    </div>
-  </div>`;
-  h+=`<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px">
-    ${st.ultimo?`<button class="btn" onclick="contadorDeshacerUltimo('${id}')">↩️ Deshacer último</button>`:''}
-    <button class="btn btn-primary" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button>
   </div>`;
   const topMesKey = CONTADOR_TOP_MES || _contadorMesActualKey();
   const topInfo = contadorTopMesInfo(id, topMesKey);
-  h+=contadorTopHTML(id, emoji, topMesKey, topInfo);
+  h+=contadorTopHTML(id, emoji, topMesKey, topInfo, !!st.ultimo);
   h+=contadorPeriodoHTML(id);
   h+=contadorPromediosMesHTML(topInfo);
   h+=`<div class="card" style="padding:18px;margin-bottom:16px">
@@ -39352,6 +39350,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.2",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔥 Contador: ✏️ Editar, 🗑️ Eliminar, ↩️ Deshacer último y +1 Registrar ahora se movieron a la misma fila del navegador de mes/Año completo — se quita el espacio vacío que quedaba entre el nombre del contador y el mes."
+  ]
+ },
  {
   "v": "v2.97.1",
   "fecha": "30/12/26",
