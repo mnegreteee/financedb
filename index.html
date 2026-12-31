@@ -798,6 +798,21 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
 .dash-kpi-val{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-0.5px;}
 .dash-kpi-sub{font-size:11px;color:var(--text3);margin-top:3px;}
 
+/* Recuadros compactos del Contador (Hoy/Semana/Mes/Días únicos) — mismo
+   estilo de tarjeta que .dash-kpi (borde + línea de color arriba) pero
+   mucho más bajos: ícono y etiqueta comparten una sola línea. Clases
+   propias (no .dash-kpi) para no afectar los KPI de otras secciones. */
+.ctd-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px;}
+@media(max-width:700px){.ctd-kpi-grid{grid-template-columns:repeat(2,1fr);}}
+.ctd-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;position:relative;overflow:hidden;}
+.ctd-kpi.dim{opacity:.45;}
+.ctd-kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);}
+.ctd-kpi-top{display:flex;align-items:center;gap:5px;margin-bottom:2px;}
+.ctd-kpi-icon{font-size:13px;}
+.ctd-kpi-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}
+.ctd-kpi-val{font-family:var(--mono);font-size:17px;font-weight:600;line-height:1.1;}
+.ctd-kpi-sub{font-size:9px;color:var(--text3);margin-top:1px;}
+
 .dash-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px;}
 .dash-widgets-container{display:flex;flex-direction:column;gap:14px;margin-bottom:22px;}
 .dash-widgets-row{display:flex;gap:14px;align-items:stretch;}
@@ -5452,9 +5467,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.9';
-const APP_VERSION_DATE = '30/12/26 - 20:05'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔢 Contador: el botón "🗑️ Eliminar" ahora está dentro de "✏️ Editar" (ya no suelto junto a Editar) para evitar borrar sin querer.';
+const APP_VERSION = 'v2.97.10';
+const APP_VERSION_DATE = '30/12/26 - 20:11'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔢 Contador: los recuadros Hoy/Semana/Mes/Días únicos son más compactos (menos altos).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34669,7 +34684,7 @@ function _contadorDeltaTxt(actual, prev, etiqueta){
 }
 
 function contadorKpiCard(emoji,label,val,sub,dim,extraHtml){
-  return `<div class="dash-kpi kpi-blue${dim?' dim':''}"><div class="dash-kpi-icon">${emoji}</div><div class="dash-kpi-label">${escapeHtml(label)}</div><div class="dash-kpi-val">${val}</div><div class="dash-kpi-sub">${escapeHtml(sub||'')}</div>${extraHtml||''}</div>`;
+  return `<div class="ctd-kpi${dim?' dim':''}"><div class="ctd-kpi-top"><span class="ctd-kpi-icon">${emoji}</span><span class="ctd-kpi-label">${escapeHtml(label)}</span></div><div class="ctd-kpi-val">${val}</div><div class="ctd-kpi-sub">${escapeHtml(sub||'')}</div>${extraHtml||''}</div>`;
 }
 
 // Bloque superior completo: navegador de mes + "Año completo" + franja de
@@ -34729,10 +34744,10 @@ function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
     return h;
   }
 
-  const mesExtra = `<div style="font-size:10px;color:var(--text3);margin-top:3px">vs. ${MONTHS_SHORT[mo-1]} ${y-1}: ${info.anioPasadoMes} (${info.mes-info.anioPasadoMes===0?'igual':(info.mes-info.anioPasadoMes>0?'+':'')+(info.mes-info.anioPasadoMes)})</div>`;
-  const diasUnicosExtra = `<div style="font-size:10px;color:var(--text3);margin-top:3px">racha: ${info.rachaMesTxt}</div>`;
+  const mesExtra = `<div style="font-size:9px;color:var(--text3);margin-top:1px">vs. ${MONTHS_SHORT[mo-1]} ${y-1}: ${info.anioPasadoMes} (${info.mes-info.anioPasadoMes===0?'igual':(info.mes-info.anioPasadoMes>0?'+':'')+(info.mes-info.anioPasadoMes)})</div>`;
+  const diasUnicosExtra = `<div style="font-size:9px;color:var(--text3);margin-top:1px">racha: ${info.rachaMesTxt}</div>`;
 
-  h+=`<div class="dash-split4">`;
+  h+=`<div class="ctd-kpi-grid">`;
   if(esActual){
     h+=contadorKpiCard(emoji,'Hoy', info.hoy, _contadorDeltaTxt(info.hoy, info.ayer, 'ayer'));
     h+=contadorKpiCard(emoji,'Semana', info.semana, _contadorDeltaTxt(info.semana, info.semanaPrev, 'semana pasada'));
@@ -39492,6 +39507,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.10",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔢 Contador: los recuadros Hoy/Semana/Mes/Días únicos ahora son compactos — ícono y etiqueta en la misma línea, bastante menos altos que antes (mismo estilo de tarjeta, solo más chico)."
+  ]
+ },
  {
   "v": "v2.97.9",
   "fecha": "30/12/26",
