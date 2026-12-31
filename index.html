@@ -5467,9 +5467,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.12';
-const APP_VERSION_DATE = '30/12/26 - 20:19'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔢 Contador: espacio entre los recuadros y "Ver por período" ahora es igual al de las demás secciones.';
+const APP_VERSION = 'v2.97.13';
+const APP_VERSION_DATE = '30/12/26 - 20:22'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔢 Contador: en la vista "Año completo" también se corrigió el espacio hacia "Ver por período" (era muy chico).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34736,7 +34736,7 @@ function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
 
   if(CONTADOR_TOP_VISTA==='anio'){
     const ai = contadorAnioInfo(id, y);
-    h+=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:22px;text-align:center;margin-bottom:4px">
+    h+=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:22px;text-align:center;margin-bottom:16px">
       <div class="dash-kpi-label">${emoji} AÑO ${ai.anio} (ACUMULADO)</div>
       <div class="dash-kpi-val" style="font-size:34px">${ai.total}</div>
       <div class="dash-kpi-sub">${_contadorDeltaTxt(ai.total, ai.totalPrev, 'año anterior')}</div>
@@ -39504,6 +39504,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.13",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔢 Contador: la tarjeta \"🏆 AÑO (ACUMULADO)\" (vista \"Año completo\") tenía solo 4px de espacio hacia \"Ver por período\" en vez de 16px como el resto — ya quedó igual."
+  ]
+ },
  {
   "v": "v2.97.12",
   "fecha": "30/12/26",
