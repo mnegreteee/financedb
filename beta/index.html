@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.8';
-const APP_VERSION_DATE = '30/12/26 - 19:56'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔢 Contador: el emoji de la sección cambió de 🔥 a 🔢 (menú y título de página).';
+const APP_VERSION = 'v2.97.9';
+const APP_VERSION_DATE = '30/12/26 - 20:05'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔢 Contador: el botón "🗑️ Eliminar" ahora está dentro de "✏️ Editar" (ya no suelto junto a Editar) para evitar borrar sin querer.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -34701,7 +34701,6 @@ function contadorTopHTML(id, emoji, mesKey, info, hayUltimo){
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <button class="btn" style="font-size:11px" onclick="contadorAbrirModalEditar('${id}')">✏️ Editar</button>
-      <button class="config-action-btn danger" style="font-size:11px" onclick="contadorConfirmarEliminar('${id}')">🗑️ Eliminar</button>
       ${hayUltimo?`<button class="btn" style="font-size:11px" onclick="contadorDeshacerUltimo('${id}')">↩️ Deshacer último</button>`:''}
       <button class="btn btn-primary" style="font-size:11px" onclick="contadorRegistrarAhora('${id}')">+1 ${emoji} Registrar ahora</button>
       <button class="btn" style="font-size:11px" onclick="contadorAbrirModalManual('${id}')" title="Agregar +1 en otra fecha/hora">🕐</button>
@@ -35020,9 +35019,12 @@ function contadorAbrirModalEditar(id){
     <div class="field"><label>Días de perdón en la racha (opcional)</label><input id="ctd-perdon" type="number" min="0" max="7" step="1" placeholder="1 (por defecto)" value="${c&&c.perdon!=null?c.perdon:''}">
       <div style="font-size:10px;color:var(--text3);margin-top:4px">Cuántos días puedes faltar sin que se corte tu racha de registro. Ej. con 1, si fallas un día y vuelves al siguiente, la racha sigue.</div>
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-      <button class="btn" onclick="_cerrarModalDin('contador-ov')">Cancelar</button>
-      <button class="btn btn-primary" onclick="contadorGuardar(${c?`'${c.id}'`:'null'})">Guardar</button>
+    <div style="display:flex;gap:8px;justify-content:${c?'space-between':'flex-end'};align-items:center;margin-top:14px">
+      ${c?`<button class="btn" style="font-size:11px;color:var(--red);border-color:var(--red)" onclick="_cerrarModalDin('contador-ov');contadorConfirmarEliminar('${c.id}')">🗑️ Eliminar</button>`:''}
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="_cerrarModalDin('contador-ov')">Cancelar</button>
+        <button class="btn btn-primary" onclick="contadorGuardar(${c?`'${c.id}'`:'null'})">Guardar</button>
+      </div>
     </div>`;
   _abrirModalDin('contador-ov', html, 360);
 }
@@ -39490,6 +39492,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.9",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔢 Contador: el botón \"🗑️ Eliminar\" ya no está suelto junto a \"✏️ Editar\" en la fila de acciones — ahora está dentro del modal de Editar, para evitar borrar un contador sin querer."
+  ]
+ },
  {
   "v": "v2.97.8",
   "fecha": "30/12/26",
