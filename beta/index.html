@@ -802,7 +802,7 @@ select.ct-otras{background-color:var(--bg4);color:var(--text3);}
    estilo de tarjeta que .dash-kpi (borde + línea de color arriba) pero
    mucho más bajos: ícono y etiqueta comparten una sola línea. Clases
    propias (no .dash-kpi) para no afectar los KPI de otras secciones. */
-.ctd-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px;}
+.ctd-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
 @media(max-width:700px){.ctd-kpi-grid{grid-template-columns:repeat(2,1fr);}}
 .ctd-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;position:relative;overflow:hidden;}
 .ctd-kpi.dim{opacity:.45;}
@@ -5467,9 +5467,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.11';
-const APP_VERSION_DATE = '30/12/26 - 20:14'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔢 Contador: se quitó el botón "Ver estos días en \'Ver por período\'" debajo de los recuadros.';
+const APP_VERSION = 'v2.97.12';
+const APP_VERSION_DATE = '30/12/26 - 20:19'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔢 Contador: espacio entre los recuadros y "Ver por período" ahora es igual al de las demás secciones.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -39504,6 +39504,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.12",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔢 Contador: el espacio entre los recuadros Hoy/Semana/Mes/Días únicos y la tarjeta \"Ver por período\" era la mitad del que separa a las demás secciones — ahora es el mismo (16px) en toda la página."
+  ]
+ },
  {
   "v": "v2.97.11",
   "fecha": "30/12/26",
