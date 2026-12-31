@@ -1945,7 +1945,7 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
         <button class="nav-dropdown-item" id="nav-hogar" onclick="showPage('hogar')">🏡 Hogar</button>
         <button class="nav-dropdown-item" id="nav-combustible" onclick="showPage('combustible')">🚗 Auto</button>
         <button class="nav-dropdown-item" id="nav-calendario" onclick="showPage('calendario')">📅 Calendario</button>
-        <button class="nav-dropdown-item" id="nav-contador" onclick="showPage('contador')">🔥 Contador</button>
+        <button class="nav-dropdown-item" id="nav-contador" onclick="showPage('contador')">🔢 Contador</button>
         <button class="nav-dropdown-item" id="nav-sueldos" onclick="showPage('sueldos')">💼 Análisis de Sueldos</button>
         <button class="nav-dropdown-item" id="nav-afp" onclick="showPage('afp')">🪙 AFP</button>
         <button class="nav-dropdown-item" id="nav-compras" onclick="showPage('compras')">🛒 Lista de Compras</button>
@@ -5452,9 +5452,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.7';
-const APP_VERSION_DATE = '30/12/26 - 16:30'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '🔥 Contador: racha con 1 día de perdón (banner verde/rojo) y +1 manual para fechas pasadas.';
+const APP_VERSION = 'v2.97.8';
+const APP_VERSION_DATE = '30/12/26 - 19:56'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '🔢 Contador: el emoji de la sección cambió de 🔥 a 🔢 (menú y título de página).';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -23698,10 +23698,10 @@ const DASHBOARD_WIDGET_DEFS = {
       <div class="dash-kpi-val" id="kpi-minijuegos">—</div>
       <div class="dash-kpi-sub" id="kpi-minijuegos-sub">jugados</div>
     </div>`},
-  'contador': {label:'🔥 Contador', size:'medium', shell:()=>`
+  'contador': {label:'🔢 Contador', size:'medium', shell:()=>`
     <div class="card" style="padding:18px" id="dash-contador-card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div class="dash-section-title" style="margin:0">🔥 Contador</div>
+        <div class="dash-section-title" style="margin:0">🔢 Contador</div>
         <button class="btn" style="font-size:11px" onclick="event.stopPropagation();showPage('contador')">Ver todo →</button>
       </div>
       <div id="dash-contador-body"><div class="dash-empty">Cargando...</div></div>
@@ -34466,7 +34466,7 @@ function contadorSparklineHTML(dias){
 }
 function contadorListaHTML(){
   const items=contadorListar();
-  let h='<div class="section-header" style="margin-bottom:16px"><div class="section-title">🔥 Contador</div><button class="btn btn-primary" style="font-size:11px" onclick="contadorAbrirModalNuevo()">+ Nuevo contador</button></div>';
+  let h='<div class="section-header" style="margin-bottom:16px"><div class="section-title">🔢 Contador</div><button class="btn btn-primary" style="font-size:11px" onclick="contadorAbrirModalNuevo()">+ Nuevo contador</button></div>';
   if(!items.length){
     h+='<div class="dash-empty">Todavía no tienes contadores. Crea el primero con "+ Nuevo contador".</div>';
     return h;
@@ -34898,7 +34898,7 @@ function renderDashboardContadorWidget(){
   if(!el) return;
   contadorAsegurar();
   const items=contadorListar();
-  if(!items.length){ el.innerHTML='<div class="dash-empty">Sin contadores. Crea uno en la sección 🔥 Contador.</div>'; return; }
+  if(!items.length){ el.innerHTML='<div class="dash-empty">Sin contadores. Crea uno en la sección 🔢 Contador.</div>'; return; }
   const chip=(val,label)=>`<div style="text-align:center;background:var(--bg3);border-radius:8px;padding:3px 7px;min-width:28px"><div style="font-family:var(--mono);font-size:15px;font-weight:700;line-height:1.1;color:var(--text)">${val}</div><div style="font-size:8px;color:var(--text3);font-weight:700">${label}</div></div>`;
   el.innerHTML=items.map((c,i)=>{
     const st=contadorStats(c.id);
@@ -39490,6 +39490,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.8",
+  "fecha": "30/12/26",
+  "cambios": [
+   "🔢 Contador: el emoji de la sección cambió de 🔥 a 🔢 (menú \"Otros\", título de la página y dashboard)."
+  ]
+ },
  {
   "v": "v2.97.7",
   "fecha": "30/12/26",
