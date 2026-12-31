@@ -2266,6 +2266,13 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
               <button class="config-action-btn neutral" onclick="openTCHistoricoModal();closeConfig()">📂 Cargar Excel</button>
             </div>
           </div>
+          <div class="config-row">
+            <div class="config-row-label">Ocultar tarjetas inactivas tras<small>Sin consumos ni deuda por esta cantidad de meses</small></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" id="cfg-tc-inactiva-meses" min="0" max="24" step="1" value="2" style="width:56px;height:34px;text-align:center;padding:0 6px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" onchange="setTCInactivaMeses(this.value)">
+              <span style="font-size:12px;color:var(--text3)">meses</span>
+            </div>
+          </div>
         </div>
 
         <!-- SECCIÓN: Categorías -->
@@ -5467,9 +5474,9 @@ body.compact-mode .fecha-imp-grid{grid-template-columns:repeat(3,1fr)!important;
 //  VERSIÓN DE LA APP — actualizar en cada cambio solicitado
 //  Formato: vMAYOR.MENOR.PARCHE — fecha del último cambio
 // ══════════════════════════════════════════════════════
-const APP_VERSION = 'v2.97.14';
-const APP_VERSION_DATE = '31/12/26 - 14:24'; // hora de Lima, Perú (UTC-5)
-const APP_VERSION_NOTE = '💳 Tarjetas de Crédito: las que no tienen deuda ni consumos hace 2+ meses ahora se ocultan solas (sin eliminarlas) — abajo de la grilla hay un link para mostrarlas cuando quieras.';
+const APP_VERSION = 'v2.97.15';
+const APP_VERSION_DATE = '31/12/26 - 14:32'; // hora de Lima, Perú (UTC-5)
+const APP_VERSION_NOTE = '💳 Tarjetas de Crédito: ahora puedes configurar cuántos meses sin consumos ni deuda toma ocultar una tarjeta (antes era fijo en 2) — Config → Tarjetas de Crédito.';
 
 // ══════════════════════════════════════════════════════
 //  MODO BETA (prueba) — se detecta solo por la URL (/beta/ en la ruta), sin
@@ -11439,6 +11446,7 @@ function render(){
   aplicarChatIAIcono(); // sincroniza el ícono del botón flotante del chat con lo elegido en Config → Apariencia
   aplicarChatIAColor(); // sincroniza el color del botón flotante del chat con lo elegido en Config → Apariencia
   try{ aplicarTCTintColors(); }catch(e){ console.warn('Colores de vínculo (Tarjetas) omitidos:', e&&e.message); }
+  try{ syncTCInactivaMesesCfgInput(); }catch(e){ console.warn('Umbral de tarjetas inactivas omitido:', e&&e.message); }
   // Las siguientes son específicas de la página Finanzas — evita recalcularlas
   // (incl. la tabla anual, que reconstruye saldos de los 12 meses) cuando el
   // usuario está viendo otra página, donde ese trabajo sería invisible.
@@ -19807,11 +19815,29 @@ let editingTCMovId=null;    // ID of mov being edited
 let pendingPayMovIds=[];    // mov IDs pending payment
 let tcSearchQuery='';       // texto/monto escrito en el buscador de Consumos — solo UI, no se persiste
 // Oculta automáticamente, en la grilla de Tarjetas, las que no tengan deuda
-// pendiente NI un consumo registrado (pagado o no) en los últimos
-// TC_INACTIVA_MESES meses — para ocupar menos espacio sin eliminarlas. Es
-// solo una vista: tcMostrarInactivas no se persiste, cada vez que se entra
-// a la página arranca colapsada.
-const TC_INACTIVA_MESES=2;
+// pendiente NI un consumo registrado (pagado o no) en los últimos N meses —
+// para ocupar menos espacio sin eliminarlas. Es solo una vista:
+// tcMostrarInactivas no se persiste, cada vez que se entra a la página
+// arranca colapsada. El umbral SÍ se persiste (state.tarjetasInactivaMeses,
+// configurable en Config → Tarjetas de Crédito), default 2 meses.
+function tcInactivaMesesCfg(){
+  const v=state.tarjetasInactivaMeses;
+  return (v!=null && !isNaN(v) && v>=0) ? v : 2;
+}
+function setTCInactivaMeses(valor){
+  let n=parseInt(valor,10);
+  if(isNaN(n)||n<0) n=0;
+  if(n>24) n=24;
+  state.tarjetasInactivaMeses=n;
+  saveState();
+  const input=document.getElementById('cfg-tc-inactiva-meses');
+  if(input && document.activeElement!==input) input.value=n;
+  if(isPageActive('tarjetas')) renderTarjetas();
+}
+function syncTCInactivaMesesCfgInput(){
+  const input=document.getElementById('cfg-tc-inactiva-meses');
+  if(input && document.activeElement!==input) input.value=tcInactivaMesesCfg();
+}
 let tcMostrarInactivas=false;
 function tcToggleMostrarInactivas(){ tcMostrarInactivas=!tcMostrarInactivas; renderTarjetas(); }
 // Filtro por color de vínculo en Consumos: 'todos' | 'repo' (👤 reponen) |
@@ -19921,7 +19947,7 @@ function renderTarjetas(){
     if(inactivas.length){
       html+=`<div style="grid-column:1/-1;text-align:center;padding:4px 0 2px">
         <span onclick="tcToggleMostrarInactivas()" style="cursor:pointer;font-size:11px;color:var(--text3);border-bottom:1px dashed var(--text3)">
-          ${tcMostrarInactivas?'▲ Ocultar':'▼ Mostrar'} ${inactivas.length} ${inactivas.length===1?'tarjeta inactiva':'tarjetas inactivas'} <span style="opacity:.7">(sin consumos ni deuda hace ${TC_INACTIVA_MESES}+ meses)</span>
+          ${tcMostrarInactivas?'▲ Ocultar':'▼ Mostrar'} ${inactivas.length} ${inactivas.length===1?'tarjeta inactiva':'tarjetas inactivas'} <span style="opacity:.7">(sin consumos ni deuda hace ${tcInactivaMesesCfg()}+ meses)</span>
         </span></div>`;
     }
     grid.innerHTML=html;
@@ -20332,14 +20358,15 @@ function getAllTCMovs(tid){
 }
 
 // true si la tarjeta no tiene deuda pendiente (ningún mov sin pagar, en
-// ninguna moneda) Y su consumo más reciente (pagado o no) tiene más de
-// TC_INACTIVA_MESES meses — o nunca tuvo ningún consumo.
+// ninguna moneda) Y su consumo más reciente (pagado o no) tiene más del
+// umbral configurado (tcInactivaMesesCfg(), default 2 meses) — o nunca
+// tuvo ningún consumo.
 function tcEsInactiva(t){
   const allMovs=getAllTCMovs(t.id);
   const deuda=sumTCByCurrency(allMovs.filter(m=>!m.pagado), t.currency);
   if(Math.abs(deuda.pen)>0.004||Math.abs(deuda.usd)>0.004) return false;
   if(!allMovs.length) return true;
-  const limite=new Date(); limite.setMonth(limite.getMonth()-TC_INACTIVA_MESES);
+  const limite=new Date(); limite.setMonth(limite.getMonth()-tcInactivaMesesCfg());
   const limiteStr=limite.getFullYear()+'-'+String(limite.getMonth()+1).padStart(2,'0')+'-'+String(limite.getDate()).padStart(2,'0');
   const ultimaFecha=allMovs.reduce((max,m)=>(m.fecha&&m.fecha>max)?m.fecha:max,'');
   return !ultimaFecha||ultimaFecha<limiteStr;
@@ -39537,6 +39564,13 @@ function seedDemo(){
 // Al publicar una versión nueva: agregar una entrada AL INICIO de APP_CHANGELOG
 // y actualizar APP_VERSION / APP_VERSION_DATE (el aviso compara APP_VERSION_DATE).
 const APP_CHANGELOG = [
+ {
+  "v": "v2.97.15",
+  "fecha": "31/12/26",
+  "cambios": [
+   "💳 Tarjetas de Crédito: el umbral de meses sin consumos ni deuda para ocultar una tarjeta ahora es configurable (Config → Tarjetas de Crédito → \"Ocultar tarjetas inactivas tras\"), en vez de estar fijo en 2 meses."
+  ]
+ },
  {
   "v": "v2.97.14",
   "fecha": "31/12/26",
